@@ -4,4 +4,5 @@ AIPM - PUSH - Pushes this skill, its version archive, this command list, its cha
 AIPM - PULL - Pulls this skill from GitHub and replaces the saved skill if the pulled version is higher.
 AIPM - SYNC - Reads the other AIs' changes files and offers every change not yet synced for approval
 AIPM - COMPARE - Compares the other AIs' skills (all, or only those named) with mine and shows commands that work differently or are missing. Changes nothing.
+AIPM - DIR PATHS - Saves, lists or removes save-to folder paths for the open project (AIPM - DIR PATHS: <path>, AIPM - DIR PATHS REMOVE: <path>); each download shows the saved folder matching the file's path
 AIPM - CMDS - Lists the AIPM actions only, one line each. Changes no files.

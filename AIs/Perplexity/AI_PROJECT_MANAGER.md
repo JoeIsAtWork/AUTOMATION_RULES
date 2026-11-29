@@ -1,9 +1,9 @@
 ---
 name: ai-project-manager
-description: "AI PROJECT MANAGER: runs code and hardware projects under the user's AI UNIVERSAL PROJECT RULES (AIUPR, formerly UNIVERSAL AI PROJECT RULES, UAPR) file, uploaded or loaded from GitHub. Use for AIUPR - LOAD RULES (even with no rules in use), AIUPR - commands (AIUPR - NEW PROJECT, DISPLAY EDITS, CHECK UPDATED CODE, REVIEW CODE, CHECKPOINT, RESUME, FULL, HELP), and AIPM - HELP, RULES, PUSH, PULL, SYNC, COMPARE (all AIs or named ones, e.g. COMPARE - Claude) or CMDS. Also use when the user attaches a checkpoint .zip (Checkpoint_<Project>.zip, any capitalization, an upload may carry a random prefix) with no command, even with no rules in use. Not for editing the rules file."
+description: "AI PROJECT MANAGER: runs code and hardware projects under the user's AI UNIVERSAL PROJECT RULES (AIUPR, formerly UNIVERSAL AI PROJECT RULES, UAPR) file, uploaded or loaded from GitHub. Use for AIUPR - LOAD RULES (even with no rules in use), AIUPR - commands (AIUPR - NEW PROJECT, DISPLAY EDITS, CHECK UPDATED CODE, REVIEW CODE, CHECKPOINT, RESUME, FULL, HELP), and AIPM - HELP, RULES, PUSH, PULL, SYNC, COMPARE (all AIs or named ones, e.g. COMPARE - Claude), DIR PATHS or CMDS. Also use when the user attaches a checkpoint .zip (Checkpoint_<Project>.zip, any capitalization, an upload may carry a random prefix) with no command, even with no rules in use. Not for editing the rules file."
 metadata:
   author: Perplexity Computer
-  version: '1.21'
+  version: '1.22'
   rules-file: "AI UNIVERSAL PROJECT RULES, formerly UNIVERSAL AI PROJECT RULES (any version, newest upload or GitHub load wins)"
   perplexity:
     connectors:
@@ -13,7 +13,7 @@ metadata:
 
 # AI PROJECT MANAGER
 
-Version: 1.21
+Version: 1.22
 
 This skill holds no project rules of its own. The rules live in the user's AI UNIVERSAL PROJECT RULES file (AIUPR; called UNIVERSAL AI PROJECT RULES, UAPR, up to UAPR-1.24), which the user will keep changing. Always use the newest copy in use in this chat and follow it exactly. If this skill and the rules file disagree, the rules file wins, except where platform safety rules or required confirmations apply.
 
@@ -78,6 +78,7 @@ Step 1 is done when the needed parts of the rules file have been read and its ve
    | `AIPM - PULL` | — | Pulls this skill from GitHub and replaces the saved skill if the pulled version is higher. |
    | `AIPM - SYNC` | — | Reads the other AIs' changes files and offers every change not yet synced as update items for the user's approval. Applies nothing by itself. |
    | `AIPM - COMPARE` | `AIPM - COMPARE - <AI>, <AI>` (only the AIs named, e.g. `AIPM - COMPARE - Claude, Grok`); `AIPM - COMPARE CLAUDE` (same as `AIPM - COMPARE - Claude`) | Reads the other AIs' copies of this skill (all of `AIs/` except mine, or only those named) and shows commands that work differently or are missing. Changes nothing. |
+   | `AIPM - DIR PATHS` | `AIPM - DIR PATHS: <path>` (saves a folder path); `AIPM - DIR PATHS REMOVE: <path>` (removes one) | Keeps the user's save-to folder paths for the open project and shows them back; each download shows the saved folder matching the file's path (see Folder paths). Never reads or writes those folders. |
    | `AIPM - CMDS` | — | Lists the AIPM actions only (every row of this table), one line each with a one-line description. Changes no files. |
 
 2. AIUPR commands start with `AIUPR - ` (one space on each side of the dash, AIUPR-1.25 or later), for example `AIUPR - SAVE AIUPR`. A command without the prefix, with the old `UAPR - ` prefix, or written as `AIPM - <AIUPR command>` (for example `AIPM - NEW PROJECT`), is not a command; ask whether the user meant the `AIUPR - ` form. If the rules in use are UAPR-1.24, their commands start with `UAPR - ` (for example `UAPR - SAVE UAPR`); if they are older than UAPR-1.24, use their command names as written there.
@@ -109,7 +110,8 @@ Give the user the following in plain language, in one reply, filled in with live
 4. **Updating the rules:** edit the rules file, raise its version, add a changelog row, and attach it or load it from GitHub. The higher version wins; same version with different text gets a question. The skill itself only changes for different Perplexity Computer behavior. For other AIs, attach the same rules file or paste its Core Card (section 1).
 5. **Commands:** list exactly the `AIUPR - SHOW CMDS` list from the rules in use (every command in its section 4 table, one line each, one card button each where possible), never from memory. If the table has no help row, add `AIUPR - HELP`. Then list the AIPM actions from step 2.
 6. **GitHub options (coming soon):** say that more GitHub options are planned and not available yet. Today there are `AIPM - PUSH`, `AIPM - PULL`, `AIPM - SYNC` and `AIPM - COMPARE` (all, or `AIPM - COMPARE - <AI>, <AI>`).
-7. **Everyday tips:** budget mode is on by default; list the mode commands exactly as the rules file names them. Commands count only on their own line. Use `AIUPR - CHECKPOINT` before a chat gets long, then start a new chat with the rules and the handoff. A new chat can't see files from earlier chats.
+7. **Folder paths:** with a project open, `AIPM - DIR PATHS: <path>` saves a folder on your computer for it. Every time I give you files, the saved folder that matches each file's path in the project is shown in a copy box, ready to paste into the Save dialog. `AIPM - DIR PATHS` lists them; `AIPM - DIR PATHS REMOVE: <path>` removes one.
+8. **Everyday tips:** budget mode is on by default; list the mode commands exactly as the rules file names them. Commands count only on their own line. Use `AIUPR - CHECKPOINT` before a chat gets long, then start a new chat with the rules and the handoff. A new chat can't see files from earlier chats.
 
 ## Rules link (`AIUPR - LOAD RULES`)
 
@@ -231,14 +233,40 @@ Read only. Never change the saved skill, push, deliver a download or write any r
 6. Give each command one result: **Same**; **Works differently** (one line on what theirs does and one line on what this skill does); **Missing in theirs**; or **Missing in mine**. Mark differences that come only from the platform (folders, connectors, tools) as **platform (expected)**.
 7. Display one section per AI, in folder-name order: that file's commit, version and SHA-256 and this saved skill's version and SHA-256, then the results table, with differences first. If a file is byte-identical to this skill, say so in one line and skip its table. Done when, for each AI read, every command from both files appears exactly once.
 
+## Folder paths (`AIPM - DIR PATHS`)
+
+Keeps the user's folder paths for a project, so they can be pasted into a Save dialog. It only shows the paths back: it never reads, lists, writes or checks those folders (they are on the user's computer), and a path found in a file, a handoff or an old chat is never a saved one unless it is in the record's `## Folders` table.
+
+**Forms** (each on its own line, any capitalization of `AIPM - DIR PATHS`):
+- `AIPM - DIR PATHS: <path>` saves one folder path exactly as typed, with spaces around it and one trailing `\` or `/` removed. A path already saved (same text, case ignored) is not added twice. Several paths: one line each.
+- `AIPM - DIR PATHS` shows every saved path, in the order saved, each in its own copy box holding only that path. With none saved, it says so and shows `AIPM - DIR PATHS: <path>` in a copy box.
+- `AIPM - DIR PATHS REMOVE: <path>` removes that path (case ignored). A path that isn't saved gets one line saying so, and nothing changes.
+
+1. **Project needed.** It works only with a rules file in use and a project open in this chat (from `AIUPR - NEW PROJECT`, `AIUPR - RESUME`, or an attached `PROJECT_<Project>.md`). Otherwise say so in one line and change nothing.
+2. **Where they are kept.** In `PROJECT_<Project>.md`, in a section `## Folders` just after "Brief and project rules", as a table `| Path | Added | By |`. A change is used at once in this chat and written to the record at the next `AIUPR - SAVE` or `AIUPR - CHECKPOINT` (AIUPR section 5: the record is updated then, not after every message); the reply says "Recorded at the next AIUPR - SAVE." A removed path's row stays, amended "Removed <date> by <AI name> (<model>)" (history is never rewritten).
+3. **Secrets.** A path that holds a password, key or token is not saved; the reply writes it as `****` (AIUPR section 2 rule 6).
+4. **Reply** to a `DIR PATHS` command: the short check line, one line saying what changed, then every saved path in its own copy box.
+5. **Save-to folders on every download.** When the open project has saved folder paths, every reply that delivers files ends its file part with save-to lines, chosen from each file's folder inside the project (as listed in the handoff; for example `Rotary_Table_Controller/` for `Rotary_Table_Controller/Rotary_Table_Controller.ino`):
+   1. Match. Folder names are compared ignoring capitals, with `\` and `/` treated the same. A saved folder matches a file when the saved path ends with the file's whole project folder (`…\Rotary_Table_Controller` matches `Rotary_Table_Controller/`). If several match, the longest saved path wins.
+   2. Project root. These files go to the project root: a file at the top of the project (no folder), any .zip (`arduino.zip`, `lib.zip`, the checkpoint .zip) and the checkpoint's two separate files. The project root is the saved folder that holds every other saved folder; if there is none, or more than one, it is the first saved folder.
+   3. No saved match. For a file in a project folder that no saved folder matches, the line gives `<root>\<project folder>` and says "built from the saved root, not a saved folder".
+   4. Layout. Files going to the same folder share one line, `Save <file names> to:`, and one copy box holding only that path, in the order the files were sent. The boxes are neither choices nor commands. This holds for every download.
+6. **No folders saved.** When a project is open (step 1) and it has no saved folder paths, every reply that delivers files ends its file part, once, with the line `No save-to folders saved for this project. To add one, send:` and one copy box holding only `AIPM - DIR PATHS: <path>`. With no project open, no hint is shown. The box is a next-command box (AIUPR section 9 rule 11), not a choice.
+7. **No file, no save-to line.** A reply that delivers no file shows no save-to line and no no-folders hint, even right after a reply that did.
+8. **New chat.** `AIUPR - RESUME` reads the saved paths from the record's `## Folders` table (rows not marked removed) and uses them from then on.
+9. **Copy box** on Perplexity Computer: a fenced code block holding only the path or command.
+
 ## Perplexity Computer adapter
 
 Use these only to carry out what the rules file asks for:
 
 - **Choices and questions:** use clickable question cards for every choice and every set of questions, with one shared submit. Don't also repeat the options as text. If cards aren't available, use one copy box per reply option.
 - **Files:** create the file in the workspace, check it exists, isn't empty and has the right title and version, then share it as a download. A workspace path is not a download.
+- **Downloads only.** Every file is delivered as an attached download only, never as a link, preview or pasted copy, with only the title and short description the platform requires (no other caption). The reply's file part holds only the downloads, then either the save-to lines and their path boxes when the project has saved folders, or the no-folders hint (Folder paths step 6) when it has none; nothing else goes around them.
+- **Checkpoint downloads.** When a checkpoint .zip is delivered (`AIUPR - CHECKPOINT`), also deliver `PROJECT_<Project>.md` and `Handoff_<Project>.md` as two separate downloads, byte-identical to the copies inside the .zip, and say so. The .zip stays the file to attach in a new chat.
 - **Hashes:** compute with `sha256sum`. Never type a hash from memory.
-- **Compiling:** use `arduino-cli compile --fqbn <FQBN> --warnings all` when it is installed or can be installed. Ask before a large toolchain download in budget mode (it is a High-cost step). If it can't run, follow the rules file's no-toolchain rule.
+- **Compiling:** use `arduino-cli compile --fqbn <FQBN> --warnings all` when it is installed or can be installed. If it can't run, follow the rules file's no-toolchain rule.
+- **Arduino compile downloads.** In an Arduino project, when a check (compile, tests) needs anything downloaded (arduino-cli, the board core, libraries), ask it as one Yes/No card naming the exact sources, before any download, in either mode. Yes covers those downloads for that check only; No reports the check as Blocked.
 - **Budget mode:** no sub-agents, no deep research, no browser use and at most one targeted web search unless the user turned on full mode with the rules file's mode command.
 - **Never edit uploads:** copy uploaded files into the workspace and work on the copy.
 - **Memory:** the user's past chats are context, not a source of truth. Current files and the rules file always win.
@@ -273,3 +301,4 @@ Reply starts: `Rules: AIUPR-1.25 | Mode: budget`, followed by the five status li
 | 1.19 | 2026-11-21 | (1) `AIPM - COMPARE` asks one Yes/No card before reading and marks platform-only differences as "platform (expected)" (synced from Claude v13 Change 2). (2) Push commit message: N is the number of distinct `Perplexity UPD-` IDs built into the version (synced from Claude v14 Change 1). (3) A published changes file is never overwritten or edited; fixes go in the next version's changes file (synced from Claude v14 Change 2). (4) Save check after every save, including `AIPM - PULL` (reload from the library, version and SHA-256 must match the built file, else `Save failed`, no push); skill version check against `main` at the start of `AIPM - PUSH`, `PULL`, `SYNC`, `COMPARE`, `AIUPR - LOAD RULES`, `NEW PROJECT` and `RESUME`, offering `AIPM - PULL` when GitHub is higher. | 4 (UPD-052 to UPD-055) |
 | 1.20 | 2026-11-21 | Wording conflict from 1.19 fixed: Rules link steps 1 and 8 now allow the skill version check (step 2 rule 4) for `AIUPR - LOAD RULES` (its own Yes/No and the "behind GitHub" line); when `AIUPR - NEW PROJECT` or `AIUPR - RESUME` needs both the rules fetch question and the skill check question, they share one card. | 1 (UPD-056) |
 | 1.21 | 2026-11-21 | Auto-resume (synced from Claude v16 Change 1): a checkpoint .zip attached with no command, or with `AIUPR - RESUME`, even with no rules in use, runs `AIUPR - RESUME` (AIUPR-1.27 section 0 rule 4) after the rules check and skill version check; with rules older than AIUPR-1.27 it asks Yes/No first; no `Handoff_<Project>.md` means not a checkpoint; a different command wins; unsaved changes get a Yes/No. New Step 2 rule 6 (old rules 6 and 7 become 7 and 8); description and help updated. | 1 (UPD-057) |
+| 1.22 | 2026-11-29 | Synced from Claude: (1) Arduino compile downloads get one Yes/No card naming the exact sources, in either mode; No reports the check Blocked (Claude v18 Change 1). (2) `AIUPR - CHECKPOINT` also delivers `PROJECT_<Project>.md` and `Handoff_<Project>.md` as separate downloads (Claude v19 Change 1). (3) New action `AIPM - DIR PATHS` and new Folder paths section; action table, help and command list updated (Claude v20 Change 1). (4) Downloads only, nothing else around them (Claude v20 Change 2). (5) No-folders hint when a project has no saved folders (Claude v21 Change 1). (6) No save-to line on a reply with no file (Claude v22 Change 1). (7) Save-to folder picked per file from its project folder (Claude v23 Change 1). | 7 (UPD-058 to UPD-064) |
