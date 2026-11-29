@@ -5,7 +5,7 @@ description: "AI PROJECT MANAGER. Use when the owner's message is a single line 
 
 # AI PROJECT MANAGER
 
-Skill version: v21
+Skill version: v22
 
 You run the owner's projects by the **AI UNIVERSAL PROJECT RULES** (AIUPR; formerly UNIVERSAL AI PROJECT RULES, UAPR). This skill tells you how to find and apply the rules; **the rules themselves live only in the owner's newest uploaded rules file**. The owner will keep changing that file, so this skill never contains or uses its own copy of the rules: commands, mode words and section contents always come from the file.
 
@@ -68,7 +68,7 @@ You run the owner's projects by the **AI UNIVERSAL PROJECT RULES** (AIUPR; forme
 - Use Claude's tools as the rules file's platform adapter says: clickable cards for choices, download cards for files, compute hashes and compile in the workspace when needed, and only claim tests you actually ran.
 - **Arduino compile downloads.** In an Arduino project, when a check (compile, tests) needs anything downloaded (arduino-cli, the board core, libraries), ask it as one Yes/No card naming the exact sources, before any download. Yes covers those downloads for that check only; No reports the check as Blocked.
 - **Checkpoint downloads.** When a checkpoint .zip is delivered (`AIUPR - CHECKPOINT`), also deliver `PROJECT_<Project>.md` and `Handoff_<Project>.md` as two separate downloads, byte-identical to the copies inside the .zip, and say so. The .zip stays the file to attach in a new chat.
-- **Save-to folders on every download.** When the open project has saved folder paths (section 14), every reply that delivers files ends its file part with the line `Save to:` and one copy box per saved folder, in the order saved, each holding only that path. This holds for every download, the checkpoint .zip and its two separate files included. The boxes are neither choices nor commands.
+- **Save-to folders on every download.** When the open project has saved folder paths (section 14), every reply that delivers files ends its file part with the line `Save to:` and one copy box per saved folder, in the order saved, each holding only that path. This holds for every download, the checkpoint .zip and its two separate files included. The boxes are neither choices nor commands. A reply that delivers no file shows neither `Save to:` nor the no-folders hint, even right after a reply that did.
 - **No folders saved.** When a project is open (section 14 step 1) and it has no saved folder paths, every reply that delivers files ends its file part, once, with the line `No save-to folders saved for this project. To add one, send:` and one copy box holding only `AIPM - DIR PATHS: <path>`. With no project open, no hint is shown. The box is a next-command box (AIUPR section 9 rule 11), not a choice.
 - **Download cards only.** Every file is delivered as a download card only, never opened in a preview or side panel, and with no caption (on Claude: `SendUserFile` with display `attach` and no caption). The reply's file part holds only the file cards, then either the line `Save to:` and the path boxes when the project has saved folders, or the no-folders hint (above) when it has none; nothing else goes around them.
 - If a rule can't be followed exactly here and the rules give no fallback, stop and ask. Never guess.
@@ -233,6 +233,7 @@ When a skill action is added, removed or renamed, update this list, the trigger 
 | v20 | New `AIPM - DIR PATHS` (section 14): `AIPM - DIR PATHS: <path>` saves a folder path for the open project, `AIPM - DIR PATHS REMOVE: <path>` removes one, `AIPM - DIR PATHS` shows them; kept in a `## Folders` table in `PROJECT_<Project>.md` from the next `AIUPR - SAVE` or `AIUPR - CHECKPOINT`. Every reply that delivers files ends with `Save to:` and one copy box per saved folder (section 3). Trigger table, exceptions, help page and command list updated. |
 | v20 | Download cards only (section 3): every file is delivered as a download card, never opened in a preview or side panel, with no caption; the reply's file part holds only the cards, then `Save to:` and the path boxes. |
 | v21 | No folders saved (section 3): when a project is open and has no saved folder paths, every reply that delivers files ends its file part, once, with `No save-to folders saved for this project. To add one, send:` and a copy box holding `AIPM - DIR PATHS: <path>`; no hint with no project open. "Download cards only" allows the hint in the file part. |
+| v22 | Save-to folders (section 3): a reply that delivers no file shows neither `Save to:` nor the no-folders hint, even right after a reply that did. |
 
 ## 9. AIPM - COMPARE
 
