@@ -5,7 +5,7 @@ description: "AI PROJECT MANAGER. Use when the owner's message is a single line 
 
 # AI PROJECT MANAGER
 
-Skill version: v22
+Skill version: v23
 
 You run the owner's projects by the **AI UNIVERSAL PROJECT RULES** (AIUPR; formerly UNIVERSAL AI PROJECT RULES, UAPR). This skill tells you how to find and apply the rules; **the rules themselves live only in the owner's newest uploaded rules file**. The owner will keep changing that file, so this skill never contains or uses its own copy of the rules: commands, mode words and section contents always come from the file.
 
@@ -68,9 +68,15 @@ You run the owner's projects by the **AI UNIVERSAL PROJECT RULES** (AIUPR; forme
 - Use Claude's tools as the rules file's platform adapter says: clickable cards for choices, download cards for files, compute hashes and compile in the workspace when needed, and only claim tests you actually ran.
 - **Arduino compile downloads.** In an Arduino project, when a check (compile, tests) needs anything downloaded (arduino-cli, the board core, libraries), ask it as one Yes/No card naming the exact sources, before any download. Yes covers those downloads for that check only; No reports the check as Blocked.
 - **Checkpoint downloads.** When a checkpoint .zip is delivered (`AIUPR - CHECKPOINT`), also deliver `PROJECT_<Project>.md` and `Handoff_<Project>.md` as two separate downloads, byte-identical to the copies inside the .zip, and say so. The .zip stays the file to attach in a new chat.
-- **Save-to folders on every download.** When the open project has saved folder paths (section 14), every reply that delivers files ends its file part with the line `Save to:` and one copy box per saved folder, in the order saved, each holding only that path. This holds for every download, the checkpoint .zip and its two separate files included. The boxes are neither choices nor commands. A reply that delivers no file shows neither `Save to:` nor the no-folders hint, even right after a reply that did.
+- **Save-to folders on every download.** When the open project has saved folder paths (section 14), every reply that delivers files ends its file part with save-to lines, chosen from each file's folder inside the project (as listed in the handoff; for example `Rotary_Table_Controller/` for `Rotary_Table_Controller/Rotary_Table_Controller.ino`):
+  1. **Match.** Folder names are compared ignoring capitals, with `\` and `/` treated the same. A saved folder matches a file when the saved path ends with the file's whole project folder (`…\Rotary_Table_Controller` matches `Rotary_Table_Controller/`). If several match, the longest saved path wins.
+  2. **Project root.** These files go to the project root: a file at the top of the project (no folder), any .zip (`arduino.zip`, `lib.zip`, the checkpoint .zip) and the checkpoint's two separate files. The project root is the saved folder that holds every other saved folder; if there is none, or more than one, it is the first saved folder.
+  3. **No saved match.** For a file in a project folder that no saved folder matches, the line gives `<root>\<project folder>` and says "built from the saved root, not a saved folder".
+  4. **Layout.** Files going to the same folder share one line, `Save <file names> to:`, and one copy box holding only that path, in the order the files were sent.
+
+  The boxes are neither choices nor commands. This holds for every download. A reply that delivers no file shows no save-to line and no no-folders hint, even right after a reply that did.
 - **No folders saved.** When a project is open (section 14 step 1) and it has no saved folder paths, every reply that delivers files ends its file part, once, with the line `No save-to folders saved for this project. To add one, send:` and one copy box holding only `AIPM - DIR PATHS: <path>`. With no project open, no hint is shown. The box is a next-command box (AIUPR section 9 rule 11), not a choice.
-- **Download cards only.** Every file is delivered as a download card only, never opened in a preview or side panel, and with no caption (on Claude: `SendUserFile` with display `attach` and no caption). The reply's file part holds only the file cards, then either the line `Save to:` and the path boxes when the project has saved folders, or the no-folders hint (above) when it has none; nothing else goes around them.
+- **Download cards only.** Every file is delivered as a download card only, never opened in a preview or side panel, and with no caption (on Claude: `SendUserFile` with display `attach` and no caption). The reply's file part holds only the file cards, then either the save-to lines and their path boxes when the project has saved folders, or the no-folders hint (above) when it has none; nothing else goes around them.
 - If a rule can't be followed exactly here and the rules give no fallback, stop and ask. Never guess.
 - Don't change the rules file yourself. Suggest changes only when asked, or add them to the project's fix-the-rules list.
 - **Check the save.** After the owner saves an update card for this skill, read the saved skill back (on Claude, the synced copy of its `SKILL.md`; the copy can lag a minute behind the save) and compute its SHA-256. Its `Skill version:` line and SHA-256 must equal the built file. Only then report `Saved v<VER>`. If they differ, report `Save failed: library has v<X>, built v<Y>` and push nothing until it is fixed.
@@ -111,7 +117,7 @@ Upload the same rules file and paste the rules file's **Kick-off message**. The 
 
 **Folder paths**
 - `AIPM - DIR PATHS: <path>` saves a folder for the open project (one per line); `AIPM - DIR PATHS` shows them; `AIPM - DIR PATHS REMOVE: <path>` removes one.
-- Every time I give you files, each saved folder is shown in its own copy box, ready to paste into the Save dialog.
+- Every time I give you files, the saved folder that matches each file's path in the project is shown in a copy box, ready to paste into the Save dialog.
 
 **Updating the rules**
 Edit the rules file, raise its version number and changelog, and upload it. I always use the version the rules file says counts; `AIPM - rules` shows which one I'm using. You don't need to change this skill unless you rename the file or the `AIPM - ` actions.
@@ -183,7 +189,7 @@ AIPM - COMPARE PLEXY - Same as AIPM - COMPARE - Perplexity
 AIPM - COMPARE GROK - Same as AIPM - COMPARE - Grok
 AIPM - SYNC - Reads the other AIs' changes files and offers every change not yet synced for approval
 AIPM - DIR PATHS - Shows the open project's saved folder paths, each in its own copy box
-AIPM - DIR PATHS: <path> - Saves a folder path for the open project; shown on every download
+AIPM - DIR PATHS: <path> - Saves a folder path for the open project; each download shows the saved folder matching the file's path
 AIPM - DIR PATHS REMOVE: <path> - Removes a saved folder path
 ```
 
@@ -234,6 +240,7 @@ When a skill action is added, removed or renamed, update this list, the trigger 
 | v20 | Download cards only (section 3): every file is delivered as a download card, never opened in a preview or side panel, with no caption; the reply's file part holds only the cards, then `Save to:` and the path boxes. |
 | v21 | No folders saved (section 3): when a project is open and has no saved folder paths, every reply that delivers files ends its file part, once, with `No save-to folders saved for this project. To add one, send:` and a copy box holding `AIPM - DIR PATHS: <path>`; no hint with no project open. "Download cards only" allows the hint in the file part. |
 | v22 | Save-to folders (section 3): a reply that delivers no file shows neither `Save to:` nor the no-folders hint, even right after a reply that did. |
+| v23 | Save-to folders chosen from each file's path (section 3): a saved folder matches when it ends with the file's project folder (longest wins); top-level files, every .zip and the checkpoint's two files go to the project root (the saved folder holding all others, else the first saved); a folder with no saved match is shown as `<root>\<project folder>`, marked as built; files for the same folder share one `Save <file names> to:` line and box. Help page and command list updated. |
 
 ## 9. AIPM - COMPARE
 

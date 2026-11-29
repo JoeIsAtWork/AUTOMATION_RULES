@@ -1,0 +1,13 @@
+# AIPM Changes v23
+Origin: Claude, skill v23, 2026-11-29
+Parent: d09d5bbc27c092951cd99b1a71a3d4aaae3d8171
+
+Change 1: Applying the rules — the save-to folder for each delivered file is chosen from the file's path inside the project, instead of showing every saved folder on every download. The owner keeps more than one folder per project (the project root and sub-folders such as the Controller sketch folder) and wants the right one picked for each file.
+          Applies to: all AIs
+          IDs: Claude UPD-045 (Rotary_Table project UPD-101)
+          Commands: every reply that delivers files; AIPM - DIR PATHS: <path>
+          New text (section 3, "Save-to folders on every download", replaces the old text): "When the open project has saved folder paths (section 14), every reply that delivers files ends its file part with save-to lines, chosen from each file's folder inside the project (as listed in the handoff; for example `Rotary_Table_Controller/` for `Rotary_Table_Controller/Rotary_Table_Controller.ino`): 1. Match. Folder names are compared ignoring capitals, with `\` and `/` treated the same. A saved folder matches a file when the saved path ends with the file's whole project folder (`…\Rotary_Table_Controller` matches `Rotary_Table_Controller/`). If several match, the longest saved path wins. 2. Project root. These files go to the project root: a file at the top of the project (no folder), any .zip (`arduino.zip`, `lib.zip`, the checkpoint .zip) and the checkpoint's two separate files. The project root is the saved folder that holds every other saved folder; if there is none, or more than one, it is the first saved folder. 3. No saved match. For a file in a project folder that no saved folder matches, the line gives `<root>\<project folder>` and says "built from the saved root, not a saved folder". 4. Layout. Files going to the same folder share one line, `Save <file names> to:`, and one copy box holding only that path, in the order the files were sent. The boxes are neither choices nor commands. This holds for every download. A reply that delivers no file shows no save-to line and no no-folders hint, even right after a reply that did."
+          New text ("Download cards only"): "then either the save-to lines and their path boxes when the project has saved folders,"
+          New text (help page, "Folder paths"): "Every time I give you files, the saved folder that matches each file's path in the project is shown in a copy box, ready to paste into the Save dialog."
+          New text (command list): "AIPM - DIR PATHS: <path> - Saves a folder path for the open project; each download shows the saved folder matching the file's path"
+          Platform parts: none.
