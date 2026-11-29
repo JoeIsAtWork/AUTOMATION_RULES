@@ -5,7 +5,7 @@ description: "AI PROJECT MANAGER. Use when the owner's message is a single line 
 
 # AI PROJECT MANAGER
 
-Skill version: v23
+Skill version: v24
 
 You run the owner's projects by the **AI UNIVERSAL PROJECT RULES** (AIUPR; formerly UNIVERSAL AI PROJECT RULES, UAPR). This skill tells you how to find and apply the rules; **the rules themselves live only in the owner's newest uploaded rules file**. The owner will keep changing that file, so this skill never contains or uses its own copy of the rules: commands, mode words and section contents always come from the file.
 
@@ -68,14 +68,14 @@ You run the owner's projects by the **AI UNIVERSAL PROJECT RULES** (AIUPR; forme
 - Use Claude's tools as the rules file's platform adapter says: clickable cards for choices, download cards for files, compute hashes and compile in the workspace when needed, and only claim tests you actually ran.
 - **Arduino compile downloads.** In an Arduino project, when a check (compile, tests) needs anything downloaded (arduino-cli, the board core, libraries), ask it as one Yes/No card naming the exact sources, before any download. Yes covers those downloads for that check only; No reports the check as Blocked.
 - **Checkpoint downloads.** When a checkpoint .zip is delivered (`AIUPR - CHECKPOINT`), also deliver `PROJECT_<Project>.md` and `Handoff_<Project>.md` as two separate downloads, byte-identical to the copies inside the .zip, and say so. The .zip stays the file to attach in a new chat.
-- **Save-to folders on every download.** When the open project has saved folder paths (section 14), every reply that delivers files ends its file part with save-to lines, chosen from each file's folder inside the project (as listed in the handoff; for example `Rotary_Table_Controller/` for `Rotary_Table_Controller/Rotary_Table_Controller.ino`):
+- **Save-to folders on every download.** When the open project has Active saved folder paths (section 14), every reply that delivers files ends its file part with save-to lines, chosen from each file's folder inside the project (as listed in the handoff; for example `Rotary_Table_Controller/` for `Rotary_Table_Controller/Rotary_Table_Controller.ino`):
   1. **Match.** Folder names are compared ignoring capitals, with `\` and `/` treated the same. A saved folder matches a file when the saved path ends with the file's whole project folder (`…\Rotary_Table_Controller` matches `Rotary_Table_Controller/`). If several match, the longest saved path wins.
   2. **Project root.** These files go to the project root: a file at the top of the project (no folder), any .zip (`arduino.zip`, `lib.zip`, the checkpoint .zip) and the checkpoint's two separate files. The project root is the saved folder that holds every other saved folder; if there is none, or more than one, it is the first saved folder.
   3. **No saved match.** For a file in a project folder that no saved folder matches, the line gives `<root>\<project folder>` and says "built from the saved root, not a saved folder".
   4. **Layout.** Files going to the same folder share one line, `Save <file names> to:`, and one copy box holding only that path, in the order the files were sent.
 
   The boxes are neither choices nor commands. This holds for every download. A reply that delivers no file shows no save-to line and no no-folders hint, even right after a reply that did.
-- **No folders saved.** When a project is open (section 14 step 1) and it has no saved folder paths, every reply that delivers files ends its file part, once, with the line `No save-to folders saved for this project. To add one, send:` and one copy box holding only `AIPM - DIR PATHS: <path>`. With no project open, no hint is shown. The box is a next-command box (AIUPR section 9 rule 11), not a choice.
+- **No folders saved.** When a project is open (section 14 step 1) and it has no Active saved folder paths, every reply that delivers files ends its file part, once, with the line `No save-to folders saved for this project. To add one, send:` and one copy box holding only `AIPM - DIR PATHS: <path>`. With no project open, no hint is shown. The box is a next-command box (AIUPR section 9 rule 11), not a choice.
 - **Download cards only.** Every file is delivered as a download card only, never opened in a preview or side panel, and with no caption (on Claude: `SendUserFile` with display `attach` and no caption). The reply's file part holds only the file cards, then either the save-to lines and their path boxes when the project has saved folders, or the no-folders hint (above) when it has none; nothing else goes around them.
 - If a rule can't be followed exactly here and the rules give no fallback, stop and ask. Never guess.
 - Don't change the rules file yourself. Suggest changes only when asked, or add them to the project's fix-the-rules list.
@@ -90,7 +90,7 @@ Show this text, filling in the bracketed parts from the attached rules file. The
 
 ---
 
-**AI PROJECT MANAGER — help** (skill v19)
+**AI PROJECT MANAGER — help** (skill [the version on this skill's "Skill version:" line])
 
 **Rules in use:** [file name or `GitHub <commit ID>`, version, date — or "none in use; upload the newest AI UNIVERSAL PROJECT RULES file or send `AIUPR - LOAD RULES`"]
 
@@ -241,6 +241,7 @@ When a skill action is added, removed or renamed, update this list, the trigger 
 | v21 | No folders saved (section 3): when a project is open and has no saved folder paths, every reply that delivers files ends its file part, once, with `No save-to folders saved for this project. To add one, send:` and a copy box holding `AIPM - DIR PATHS: <path>`; no hint with no project open. "Download cards only" allows the hint in the file part. |
 | v22 | Save-to folders (section 3): a reply that delivers no file shows neither `Save to:` nor the no-folders hint, even right after a reply that did. |
 | v23 | Save-to folders chosen from each file's path (section 3): a saved folder matches when it ends with the file's project folder (longest wins); top-level files, every .zip and the checkpoint's two files go to the project root (the saved folder holding all others, else the first saved); a folder with no saved match is shown as `<root>\<project folder>`, marked as built; files for the same folder share one `Save <file names> to:` line and box. Help page and command list updated. |
+| v24 | Folders in the AIUPR-1.33 form (section 14 steps 2, 5 and 6; section 3): rows with the columns ID, Date, Path, State and By, DIR- IDs and State Active; a removal is a "Removed" amendment to the State cell; rows of an older Path, Added, By table count as Active; only Active rows are shown, used and checked for duplicates; paths stay as typed (FR-001). Help page header shows the skill's own version, not v19. |
 
 ## 9. AIPM - COMPARE
 
@@ -337,13 +338,13 @@ Reads the other AIs' changes files and offers their changes for this skill. It a
 Keeps the owner's folder paths for a project, so they can be pasted into a Save dialog. It only shows the paths back: it never reads, lists, writes or checks those folders (the AI usually can't reach them), and a path found in a file, a handoff or an old chat is never a saved one unless it is in the record's `## Folders` table.
 
 **Forms** (each on its own line, any capitalization of `AIPM - DIR PATHS`):
-- `AIPM - DIR PATHS: <path>` saves one folder path exactly as typed, with spaces around it and one trailing `\` or `/` removed. A path already saved (same text, case ignored) is not added twice. Several paths: one line each.
-- `AIPM - DIR PATHS` shows every saved path, in the order saved, each in its own copy box holding only that path. With none saved, it says so and shows `AIPM - DIR PATHS: <path>` in a copy box.
-- `AIPM - DIR PATHS REMOVE: <path>` removes that path (case ignored). A path that isn't saved gets one line saying so, and nothing changes.
+- `AIPM - DIR PATHS: <path>` saves one folder path exactly as typed, with spaces around it and one trailing `\` or `/` removed. A path already saved and Active (same text, case ignored) is not added twice. Several paths: one line each.
+- `AIPM - DIR PATHS` shows every Active saved path, in the order saved, each in its own copy box holding only that path. With none saved, it says so and shows `AIPM - DIR PATHS: <path>` in a copy box.
+- `AIPM - DIR PATHS REMOVE: <path>` marks that path Removed (case ignored; step 2). A path that isn't saved and Active gets one line saying so, and nothing changes.
 
 1. **Project needed.** It works only with a rules file in use and a project open in this chat (from `AIUPR - NEW PROJECT`, `AIUPR - RESUME`, or an attached `PROJECT_<Project>.md`). Otherwise say so in one line and change nothing.
-2. **Where they are kept.** In `PROJECT_<Project>.md`, in a section `## Folders` just after "Brief and project rules", as a table `| Path | Added | By |`. A change is used at once in this chat and written to the record at the next `AIUPR - SAVE` or `AIUPR - CHECKPOINT` (AIUPR section 5: the record is updated then, not after every message); the reply says "Recorded at the next AIUPR - SAVE." A removed path's row stays, amended "Removed <date> by <AI name> (<model>)" (history is never rewritten).
+2. **Where they are kept.** In `PROJECT_<Project>.md`, in the `## Folders` section the rules define (AIUPR-1.33 section 5, Record format rule 13), just after "Brief and project rules", as a table `| ID | Date | Path | State | By |`. ID is the next `DIR-NNN`, Date is `YYYY-MM-DD HH:MM` read from a clock, Path is the path in a code span exactly as typed (with back slashes; the rules' forward-slash form doesn't fit a Save dialog, rules gap FR-001), State is `Active`, By is `Owner`. A change is used at once in this chat and written to the record at the next `AIUPR - SAVE` or `AIUPR - CHECKPOINT` (AIUPR section 5: the record is updated then, not after every message); the reply says "Recorded at the next AIUPR - SAVE." A removal is an amendment to that row's State cell in the rules' form: `**Amended YYYY-MM-DD HH:MM** by <AI name> (<model>): Removed: AIPM - DIR PATHS REMOVE by the owner` (history is never rewritten). Rows of an older `| Path | Added | By |` table count as Active unless amended "Removed" (AIUPR-1.33 Record format rule 15). With rules older than AIUPR-1.33, new rows use the old `| Path | Added | By |` form.
 3. **Secrets.** A path that holds a password, key or token is not saved; the reply writes it as `****` (AIUPR section 2 rule 6).
 4. **On every download:** as section 3 "Save-to folders on every download" says.
-5. **Reply** to a `DIR PATHS` command: the short check line, one line saying what changed, then every saved path in its own copy box.
-6. **New chat.** `AIUPR - RESUME` reads the saved paths from the record's `## Folders` table (rows not marked removed) and uses them from then on.
+5. **Reply** to a `DIR PATHS` command: the short check line, one line saying what changed, then every Active saved path in its own copy box.
+6. **New chat.** `AIUPR - RESUME` reads the saved paths from the record's `## Folders` table (rows whose current State is Active; rows of an older `| Path | Added | By |` table count as Active unless amended "Removed") and uses them from then on.
