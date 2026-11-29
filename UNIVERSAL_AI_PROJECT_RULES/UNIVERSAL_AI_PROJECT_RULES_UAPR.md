@@ -1,7 +1,7 @@
 # AI UNIVERSAL PROJECT RULES
 
-**Rules version:** AIUPR-1.32
-**Date:** November 26, 2026
+**Rules version:** AIUPR-1.33
+**Date:** November 29, 2026
 **Prepared by:** Perplexity Computer, for the owner
 **Built from:** four combined proposals: `AIs-general-project-rules-Grok.md`, `AIs-general-project-rules-ChatGpt.md` (GPR-0.2), `AIs-general-project-rules-Claude.md` (GPR-0.2) and `AIs-General-Project-Rules-Perplexity-Computer.md` (GPR-C-0.1)
 **Works with:** any AI (Claude, ChatGPT, Grok, Perplexity, Gemini, Copilot, local models)
@@ -49,6 +49,7 @@ If an AI limits how long its instructions can be, paste only this section and at
 16. **No internet without asking.** Ask first, naming the exact source and why, before any download, repository clone, package install, web search or page fetch. Files the owner attached are the only outside input.
 17. **Rules on GitHub.** The rules may also be loaded from the rules link (section 2 rule 13; `AIUPR - LOAD RULES`, which also switches to a newer version during a chat; checked automatically before `AIUPR - NEW PROJECT` and `AIUPR - RESUME`, including a resume started by an attached checkpoint .zip, rule 13g), and a rules version the owner adopts with `AIUPR - SAVE AIUPR` is published to GitHub (section 2 rule 14); a rules file the owner uploads is checked against GitHub automatically (rule 14h); the AI PROJECT MANAGER skill, with its changes file and sync record, is pushed right after the `AIUPR - BUILD` that changes it (rule 16). Nothing else on GitHub is touched without asking.
 18. **Sign every entry.** Every log entry or documented change an AI makes names that AI (section 5).
+19. **One record format.** Records and handoffs use the fixed header, sections, ledger columns, ID forms, state words, amendment form and date form of section 5 ("Record format") and section 10, and the AI checks the record before every save.
 
 ---
 
@@ -116,6 +117,7 @@ If an AI limits how long its instructions can be, paste only this section and at
        2. Shared behavior is never a platform part. Anything every AI should do the same way (file names, commit messages, version-bump rules, record formats) is written as shared text, in the change itself and in `AIs/AIPM Changes TEMPLATE.md` or these rules. `Platform parts:` lists only what really differs between AIs, such as folder names, tools and buttons.
        3. Exact text, not descriptions. `New text:` gives the literal words to use (for example the exact commit message), never "the AI's choice".
 17. **No rules in platform memory.** An AI never saves this rules file, any part or summary of it, a rules draft or a rule change to its platform's memory, saved preferences or custom instructions. Memory never counts as the rules (Core Card rule 5). If the AI notices that its platform saved one on its own, it tells the owner where, so the owner can delete it.
+18. **AI names.** The AI names these rules use are: Claude, ChatGPT, Grok, Perplexity, Gemini, Copilot. Entries name the AI as `<AI name> (<model>)` (section 5). An ID from another AI's own list (for example its AI PROJECT MANAGER changes, rule 16d) is written with that AI's name in front, for example `Claude UPD-041`, so it is never taken for an ID of the record. A new AI is added to this list only by a new rules version.
 
 ---
 
@@ -259,30 +261,69 @@ The AI fills in what it can find itself, records the answers, and never assumes 
 
 | Section | Holds |
 |---|---|
+| Record header | The fixed header table (Record format rule 1) |
+| Current state | At most 10 lines on where the project stands, replaced at each save (Record format rule 2) |
 | Brief and project rules | Setup answers, standing preferences, safety notes at the top |
-| Current versions | Each file, version, size and SHA-256 |
+| Folders | Only when the project has saved folders: the owner's folder paths (Record format rule 13) |
+| Current versions | One row per file: version, size and SHA-256 (Record format rule 6) |
 | Update list | ID, item, reason, files touched, batch, state, applied version, verification |
 | Request ledger | Every owner request: open, done, or declined with reason |
 | Decisions | ID, date, question, options, owner's choice, reason |
-| Problems and risks | ID, type (confirmed defect, suspected defect, design, compatibility, security, hardware-dependent, accepted limitation), severity, evidence, status |
+| Problems and risks | ID, type (confirmed defect, suspected defect, design, compatibility, security, hardware-dependent, accepted limitation), severity, evidence, state |
 | Error ledger | Every corrected AI claim, with the fix |
 | Pin map, wiring, settings | Hardware projects only |
 | Test record | What was tested, at what level, with what result; what wasn't |
-| Sources | Links, and claims still marked [M] or [A], with file and line for those in project files (section 7 rule 11) |
+| Sources | Links, and the SHA-256 of sample or reference files |
+| Unverified claims | Every claim still marked [M] or [A], with file and line for those in project files (section 7 rule 11) |
 | Changelog | Version → version, what changed and why |
 | Fix-the-rules list | Gaps in these rules found during sims or real work |
 | Addendum | Project-specific rules (section 13) |
+| Project notes | Only when needed: sections that belong to this project alone, each under a `###` heading |
 
 Records rules:
 
 - Update `PROJECT_<Project>.md` at `AIUPR - SAVE`, `AIUPR - CHECKPOINT`, a release or a pause, not after every message.
 - Never keep parallel docs. Mark any superseded doc OUTDATED with a pointer to `PROJECT_<Project>.md`. A large project may split it into `PROJECT_STATE.md`, `CHANGELOG.md`, `REVIEWS/` and `TESTS.md`; don't create empty files to fill a template.
-- History is never rewritten; corrections are added as dated amendments.
+- History is never rewritten; corrections are added as dated amendments (Record format rule 8). The only parts that are overwritten are the Current state section (rule 2) and Current versions rows (rule 6).
 - **Name on every entry.** Every log entry or documented change an AI makes names the AI that made it, as `<AI name> (<model>)`, for example `Claude (Opus 5.5)` or `Perplexity Computer (Claude Opus 5.5)`. This covers changelog rows, update-list, request-ledger, decision, problem, error-ledger and test-record entries, handoffs, checkpoint blocks, reviews, rules-changelog rows, AIPM changes-file entries and commit messages. Each entry names the AI, even when one AI makes several in one reply. Owner entries name the owner. Older entries without a name are left as they are (history is never rewritten).
 - Settled decisions aren't reopened without new evidence. A newly found serious risk is raised clearly.
 - Check the request ledger before saying a task is finished.
 - If two AIs disagree, `PROJECT_<Project>.md` wins, then a cited source decides, then the owner.
 - If two files look like different versions of the same thing, don't pick one; ask.
+
+### Record format
+
+These rules make every record read the same way for every AI and every tool. They apply to `PROJECT_<Project>.md`; section 10 applies them to the handoff.
+
+1. **Header.** The file starts with the tag legend (section 7 rule 12) in an HTML comment, then the title `# PROJECT_<Project>`, then a `## Record header` section holding one table `| Key | Value |` with these keys, in this order: Project, Rules version, Rules source (`GitHub <commit ID>`, or the attached file's SHA-256), Saved (`YYYY-MM-DD HH:MM`), Saved by, Save count, Mode, Main file and version, Time zone, Encoding (`UTF-8, LF`). Saved, Saved by and Save count are updated at every `AIUPR - SAVE` and `AIUPR - CHECKPOINT`.
+2. **Current state.** `## Current state` holds at most 10 lines: what works, what is being worked on, what waits for the owner, and the next action. It is a summary, not history: it is replaced in full at each save, and what changed goes in a Changelog row. No other running status paragraph is kept.
+3. **Section names.** The `##` headings are exactly the names in the table above, in that order, with no numbers. Folders, Pin map and Project notes appear only when needed; every other section is always there and holds "None." when empty. A section that belongs to this project alone goes under `## Project notes`, as a `###` heading.
+4. **Ledgers.** Each ledger is one table under its heading, with exactly the columns below, in this order. A batch is a column, never a separate table.
+
+| Ledger | ID prefix | Columns | State words |
+|---|---|---|---|
+| Folders | `DIR-` | ID, Date, Path, State, By | Active, Removed |
+| Update list | `UPD-` | ID, Date, Item, Reason, Files, Batch, State, Applied, Verification, By | Proposed, Approved, Applied, Verified, Deferred, Rejected, Reverted, Superseded by UPD-NNN (section 6 rule 2) |
+| Request ledger | `R-` | ID, Date, Request, State, By | Open, Done, Declined |
+| Decisions | `D-` | ID, Date, Question, Options, Choice, Reason, By | none: a decision is changed only by a new decision |
+| Problems and risks | `P-` | ID, Date, Type, Severity, Evidence, State, By | Open, Closed |
+| Error ledger | `E-` | ID, Date, Wrong claim, Fix, By | none |
+| Test record | `T-` | ID, Date, What, Level, Result, By | The result words of section 7: Passed, Failed, Partially passed, Not run, Blocked, Requires hardware test |
+| Unverified claims | `U-` | ID, Date, Claim, Where, To check, State, By | Open, Verified, Wrong |
+| Changelog | `C-` | ID, Date, Version, Change, By | none |
+| Fix-the-rules list | `FR-` | ID, Date, Gap, State, By | Open, Done, Declined |
+
+5. **IDs.** `<PREFIX>-<3 or more digits>` with a prefix from the table above, or `F-` for review findings (section 8), for example `UPD-001` or `T-1004`; no letter suffix. A project-only prefix is defined in the project's Addendum (section 13). An ID is defined only in the ID column of its ledger, and is never reused or renumbered. An ID from another AI's own list is written with that AI's name (section 2 rule 18).
+6. **Current versions.** One row per file, `| File | Version | Size | SHA-256 |`, overwritten when the file changes. Before a row is overwritten, its file, version, size and SHA-256 are copied into that change's Changelog row, so no version is lost.
+7. **State.** A row's state is written in its State cell only, never in another column. The State cell starts with exactly one state word from the table above. A change of state is an amendment to that cell whose text starts with the new state word; the last amendment is the current state.
+8. **Amendments.** Exactly `**Amended YYYY-MM-DD HH:MM** by <AI name> (<model>): <text>`, or `by Owner` for the owner. When the form is written as an example, it goes in a code span, so no tool takes it for an amendment.
+9. **Dates and times.** `YYYY-MM-DD HH:MM`, 24-hour, in the time zone of the header, taken from a clock command and never estimated. No time is written without its date.
+10. **Tables.** No blank line or text line inside a table; every row has as many cells as its header; nothing after a row's last pipe; a pipe inside a cell is written `\|`. A cell longer than about 500 characters keeps a short summary, and its detail goes in a `### <ID> notes` block under the table.
+11. **Values.** Sizes in whole bytes, digits only; SHA-256 as 64 lowercase hex characters in a code span; file names and paths in a code span, with forward slashes.
+12. **Encoding.** UTF-8 without a byte-order mark, with LF line endings.
+13. **Folders.** `## Folders` holds the owner's folder paths for this project, for example the save-to folders of the AI PROJECT MANAGER skill. A removal is an amendment to the State cell that starts with "Removed". A path that holds a password, key or token is written `****` (section 2 rule 6).
+14. **Check before saving.** Before `AIUPR - SAVE` and `AIUPR - CHECKPOINT`, the AI checks the record for duplicate IDs, references to IDs the record doesn't define (other AIs' IDs excepted, rule 5), rows with the wrong cell count, rows cut off from their table, dates and times not in rule 9's form, state words not in the table above, and Current versions rows that don't match the current files. It checks by script where it can (for example `md_project_reader_check.py` when the owner has attached it), reports every finding, and records the result in one Test record row.
+15. **Older records.** These rules apply to rows written from AIUPR-1.33 on. Rows written before stay as written (history is never rewritten), including old ID forms, old amendment forms and a Folders table with the columns `| Path | Added | By |`, whose rows count as Active. An old ledger table keeps its columns, and new rows in it follow those columns and rules 5 to 11; it is moved to the new columns only when the owner asks. The Record header and Current state sections are added at the next save.
 
 A shared `BOARDS.md` of verified board facts (reserved pins, power quirks) and a parts list with source links and dates checked can be reused across projects so each fact is checked once.
 
@@ -293,7 +334,7 @@ A shared `BOARDS.md` of verified board facts (reserved pins, power quirks) and a
 ### Update list
 
 1. Each proposed change gets a stable ID: `UPD-001`, `UPD-002`, and so on. IDs are never reused or renumbered, and an item keeps its ID when it carries over to a later version.
-2. States: **Proposed** → **Approved** → **Applied** → **Verified**, or **Deferred**, **Rejected** or **Reverted**, each with a reason. Applied means edited; Verified means the stated checks passed.
+2. States: **Proposed** → **Approved** → **Applied** → **Verified**, or **Deferred**, **Rejected**, **Reverted** or **Superseded by UPD-NNN** (replaced by a later item), each with a reason. Applied means edited; Verified means the stated checks passed.
 3. An item becomes Approved only when the owner sends `AIUPR - APPROVE <IDs>`, answers `yes` to an `AIUPR - EDITS:` restatement, sends a section 4 rule 9 request naming its ID, or presses an Approve button the AI showed. A review finding becomes approved only through `AIUPR - UPDATE FROM REVIEWS <IDs>` or a section 4 rule 9 request naming its `F-` ID; either one also creates its linked `UPD-` item. Discussing a change, "looks good" or a reviewer's recommendation is not approving it. Approval for one item never covers another.
 4. Unrelated improvements the AI notices are added as Proposed and listed separately, never slipped into the active batch.
 
@@ -374,8 +415,8 @@ Next:           <only if the owner must decide or act>
     a. A statement about the file's own code is checked against the current code just before it is written (section 6 rule 5).
     b. An outside fact (pin, spec, limit, timing, part number, setting, wiring, library or API behavior) is looked up first (Core Card rule 7, "Facts first") and written with its source as `[V] <source>`, for example `[V] MAX31855 datasheet, p. 4`.
     c. Anything not verified gets a disclaimer tag right where it is stated: `[M]` (from memory, not verified) or `[A]` (assumed, not verified), followed by what to check, for example `[M] max SPI clock 5 MHz; check the datasheet`. A constant or setting whose value isn't verified carries the tag in the comment on its own line.
-    d. Every [M] and [A] in a project file is also listed in the Sources section of `PROJECT_<Project>.md` with file and line, until it is verified (the tag becomes `[V] <source>`) or removed.
-    e. A file format that can't hold comments (for example JSON or CSV) gets no tags in the file; its unverified values are listed in Sources with file and key or row.
+    d. Every [M] and [A] in a project file is also listed in the Unverified claims section of `PROJECT_<Project>.md` (section 5) with file and line, until it is verified (the tag becomes `[V] <source>`) or removed.
+    e. A file format that can't hold comments (for example JSON or CSV) gets no tags in the file; its unverified values are listed in Unverified claims with file and key or row.
     f. Untagged, unverified statements the AI finds in lines it didn't write are reported and added to the update list as Proposed; they are never changed without approval (Core Card rule 4).
 12. **Tag legend in every file header.** When the AI creates a project file, or edits one, the top of the file header holds the tag legend, in the file's own comment style, with exactly these two lines:
 
@@ -479,7 +520,7 @@ The command being run sets the role. One AI may hold several roles, one at a tim
 - Markdown is the canonical record. A PDF is made from it when the owner asks or a project addendum requires it, and its words are checked to match.
 - Header line: `Reviewed by <actual AI name>`. Never impersonate another AI.
 - File name: `<AI>_<Project>_Review_For_v<XX>_<ReviewID>_r<revision>.md` (and `.pdf` if made).
-- Disagree file: `<AI>_<OtherAI>_Disagree_v<XX>.md`; response file: `<AI>_<OtherAI>_Response_v<XX>.md`.
+- Disagree file: `<AI>_<OtherAI>_<Project>_Disagree_v<XX>.md`; response file: `<AI>_<OtherAI>_<Project>_Response_v<XX>.md`.
 - A wording or file-name-only update keeps the Review ID and findings and bumps only the report revision. It never implies a new review happened.
 - End every review with the checkpoint block (section 10).
 
@@ -512,6 +553,7 @@ The command being run sets the role. One AI may hold several roles, one at a tim
 6. When revising a report, keep the full substantive record unless the owner asks for a shorter one. If an earlier file is unavailable, say so; never present a shortened rebuild as the same file.
 7. Preparing a download never means publishing, deploying, buying, installing on the owner's device or flashing hardware.
 8. Never paste long copyrighted text (vendor manuals) into project files; link to it.
+9. Markdown files an AI writes are UTF-8 without a byte-order mark, with LF line endings (section 5, Record format rule 12).
 
 ### Mockups
 
@@ -557,9 +599,9 @@ For a wording-only update, give only the changed fields.
 
 Name: `Handoff_<Project>.md`, with no date, so each new handoff replaces the last one. It holds:
 
-1. The date and time the handoff was made (in the owner's time zone), this rules file's name and version, and where it was read from (attached, or GitHub with the commit ID).
+1. Right after its title (`# Handoff_<Project>`), a header table `| Key | Value |` with these keys, in this order: Project, Made (`YYYY-MM-DD HH:MM`, in the owner's time zone), Made by, Rules version, Rules source (the attached file's name, or `GitHub <commit ID>`), Checkpoint name.
 2. A five-line project summary and the current mode.
-3. Current files with versions and SHA-256.
+3. Current files in one table `| File | Version | Size | SHA-256 |`. File is the path inside the checkpoint folder, with forward slashes, alone in a code span; a note goes in Version; Size and SHA-256 are written as in section 5 (Record format rule 11). The handoff lists itself with Version `this file` and SHA-256 `none`, because a file can't hold its own hash.
 4. Owner decisions the next AI must not change.
 5. Update list states, open requests and open review findings with dispositions.
 6. Test level and last results, and which version they apply to.
@@ -575,7 +617,7 @@ Name: `Checkpoint_<Project>.zip`, with no date, made after the handoff file. Its
 
 1. It holds `PROJECT_<Project>.md`, the handoff file, the current code files, the test or example files, and the latest review and any Disagree or Response files, each under its own file name in one folder.
 2. It never holds the rules file, secrets, caches, build output or files from older versions.
-3. The handoff lists every file in the .zip with its version and SHA-256, so `AIUPR - RESUME` can check them.
+3. The handoff's file table (handoff item 3) lists every file in the .zip with its version, size and SHA-256, so `AIUPR - RESUME` can check them.
 4. Before sending, the AI opens the .zip it made and checks that every listed file is in it and matches its hash.
 5. An AI that can't make a .zip says so in one line and lists the files the owner must attach one by one instead.
 
@@ -700,3 +742,4 @@ Project-specific rules go in a short, versioned Addendum section at the end of `
 | AIUPR-1.30 | 2026-11-22 | Drafted by Perplexity Computer (Claude Opus 5.5) for the owner (UPD-028). Name on every entry: every log entry or documented change an AI makes (changelog rows, update-list, request-ledger, decision, problem, error-ledger and test-record entries, handoffs, checkpoint blocks, reviews, rules-changelog rows, AIPM changes-file entries and commit messages) names the AI as `<AI name> (<model>)`; owner entries name the owner; older entries are left as they are. New Core Card rule 18 and a new section 5 records-rules bullet. Sections changed: top (version line), Core Card, section 5, and this changelog. Nothing else changed. |
 | AIUPR-1.31 | 2026-11-26 | Drafted by Claude (Opus 5.5) for the owner. Facts everywhere, no exceptions: everything an AI writes, including every comment, docstring, file header, setting, value and message it writes or changes in source code and other project files, states only checked facts; outside facts name their source as [V], and anything not verified carries a disclaimer tag, [M] from memory or [A] assumed, where it is stated. New section 7 rule 11 says how tags are written in files (source with [V], what to check with [M] or [A], tagged constants, every [M] and [A] listed in Sources with file and line, files without comments, untagged claims in lines the AI didn't write are reported, not changed). New section 7 rule 12: when the AI creates or edits a project file, the top of its header holds a fixed two-line tag legend; adding a missing legend is part of the approved edit. Core Card rule 7 rewritten; section 5 Sources row, section 6 `AIUPR - CHECK UPDATED CODE` step 4, section 7 rules 1 and 6, section 8 review rule 7 (new) and the finding classification (new "untagged claim") updated to match. Sections changed: top (version line and date), Core Card rule 7, sections 5, 6, 7 and 8, and this changelog. Nothing else changed. |
 | AIUPR-1.32 | 2026-11-26 | Drafted by Claude (Opus 5.5) for the owner. Active code, comments and inactive code: new section 7 rule 13 makes every read, check, review, test and edit of a source file sort each line, by the language's own syntax, into active code, comment (including docstrings), commented-out code or inactive code (a preprocessor branch not taken for the recorded build settings); comment markers inside strings don't count and C/C++ block comments don't nest; only active code counts as what the program does (pin map, duplicate pins, libraries, settings, reviews, tests), and inactive mentions of pins, settings or libraries are listed separately; unclear lines are called build-dependent and asked about or tagged [A]; commenting out, uncommenting, deleting commented-out code or switching a preprocessor branch is its own update item and never cleanup; commented-out code needs no fact tag. Section 6 "Before editing" new step 6 (name the kind of each changed line; code changes go into active code), section 6 `AIUPR - CHECK UPDATED CODE` step 3 (an edit in the wrong kind of line is applied with differences), section 7 rule 3 (only active code uses a pin), section 8 new review rule 8 and the new finding classification "inactive code note" updated to match. Sections changed: top (version line), sections 6, 7 and 8, and this changelog. Nothing else changed. |
+| AIUPR-1.33 | 2026-11-29 | Drafted by Claude (Opus 5.5) for the owner, from the merged proposal of Claude and Perplexity (M-01 to M-27) built on md-Project Reader's format log. One record format: new Core Card rule 19; new section 2 rule 18 (the list of AI names, and IDs from another AI's list written with its name); in section 5 the sections table gains Record header, Current state, Folders, Unverified claims and Project notes (Sources keeps links and file hashes; Problems and risks has a State, not a Status), the "history is never rewritten" bullet names the two overwritten parts, and a new "Record format" part sets the header table, the Current state block, exact section names and order, fixed ledger columns with ID prefixes and state words, the ID pattern, one row per file in Current versions, the state in the State cell only, one amendment form, one date and time form, table hygiene and a cell length limit, value forms, UTF-8 with LF line endings, the Folders table, a check before every save, and how older records are kept; section 6 rule 2 adds the state Superseded by UPD-NNN; section 7 rule 11d and 11e list unverified claims in the new Unverified claims section; section 8 puts the project name in Disagree and Response file names; section 9 adds Files rule 9 (encoding); section 10 gives the handoff a header table and a fixed file table that lists the handoff itself, and checkpoint rule 3 points to it. Sections changed: top (version line and date), Core Card, sections 2, 5, 6, 7, 8, 9 and 10, and this changelog. The file itself now has LF line endings, as Files rule 9 asks (AIUPR-1.32 had CRLF); the diff ignores line endings (section 2 rule 3). Nothing else changed. |
