@@ -7,6 +7,3 @@ AIPM - COMPARE - Compares the other AIs' skills (all, or only those named) with 
 AIPM - COMPARE PLEXY - Same as AIPM - COMPARE - Perplexity
 AIPM - COMPARE GROK - Same as AIPM - COMPARE - Grok
 AIPM - SYNC - Reads the other AIs' changes files and offers every change not yet synced for approval
-AIPM - DIR PATHS - Shows the open project's saved folder paths, each in its own copy box
-AIPM - DIR PATHS: <path> - Saves a folder path for the open project; each download shows the saved folder matching the file's path
-AIPM - DIR PATHS REMOVE: <path> - Removes a saved folder path
