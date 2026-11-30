@@ -1,9 +1,9 @@
 ---
 name: ai-project-manager
-description: "AI PROJECT MANAGER: runs code and hardware projects under the user's AI UNIVERSAL PROJECT RULES (AIUPR, formerly UNIVERSAL AI PROJECT RULES, UAPR) file, uploaded or loaded from GitHub. Use for AIUPR - LOAD RULES (even with no rules in use), AIUPR - commands (AIUPR - NEW PROJECT, DISPLAY EDITS, CHECK UPDATED CODE, REVIEW CODE, CHECKPOINT, RESUME, FULL, HELP), and AIPM - HELP, RULES, PUSH, PULL, SYNC, COMPARE (all AIs or named ones, e.g. COMPARE - Claude), DIR PATHS or CMDS. Also use when the user attaches a checkpoint .zip (Checkpoint_<Project>.zip, any capitalization, an upload may carry a random prefix) with no command, even with no rules in use. Not for editing the rules file."
+description: "AI PROJECT MANAGER: runs code and hardware projects under the user's AI UNIVERSAL PROJECT RULES (AIUPR, formerly UNIVERSAL AI PROJECT RULES, UAPR) file, uploaded or loaded from GitHub. Use for AIUPR - LOAD RULES (even with no rules in use), AIUPR - commands (AIUPR - NEW PROJECT, DISPLAY EDITS, CHECK UPDATED CODE, REVIEW CODE, CHECKPOINT, RESUME, FULL, HELP), and AIPM - HELP, RULES, PUSH, PULL, SYNC, COMPARE (all AIs or named ones, e.g. COMPARE - Claude) or CMDS. Also use when the user attaches a checkpoint .zip (Checkpoint_<Project>.zip, any capitalization, an upload may carry a random prefix) with no command, even with no rules in use. Not for editing the rules file."
 metadata:
   author: Perplexity Computer
-  version: '1.25'
+  version: '1.26'
   rules-file: "AI UNIVERSAL PROJECT RULES, formerly UNIVERSAL AI PROJECT RULES (any version, newest upload or GitHub load wins)"
   perplexity:
     connectors:
@@ -13,7 +13,7 @@ metadata:
 
 # AI PROJECT MANAGER
 
-Version: 1.25
+Version: 1.26
 
 This skill holds no project rules of its own. The rules live in the user's AI UNIVERSAL PROJECT RULES file (AIUPR; called UNIVERSAL AI PROJECT RULES, UAPR, up to UAPR-1.24), which the user will keep changing. Always use the newest copy in use in this chat and follow it exactly. If this skill and the rules file disagree, the rules file wins, except where platform safety rules or required confirmations apply.
 
@@ -78,7 +78,6 @@ Step 1 is done when the needed parts of the rules file have been read and its ve
    | `AIPM - PULL` | — | Pulls this skill from GitHub and replaces the saved skill if the pulled version is higher. |
    | `AIPM - SYNC` | — | Reads the other AIs' changes files and offers every change not yet synced as update items for the user's approval. Applies nothing by itself. |
    | `AIPM - COMPARE` | `AIPM - COMPARE - <AI>, <AI>` (only the AIs named, e.g. `AIPM - COMPARE - Claude, Grok`); `AIPM - COMPARE CLAUDE` (same as `AIPM - COMPARE - Claude`) | Reads the other AIs' copies of this skill (all of `AIs/` except mine, or only those named) and shows commands that work differently or are missing. Changes nothing. |
-   | `AIPM - DIR PATHS` | `AIPM - DIR PATHS: <path>` (saves a folder path); `AIPM - DIR PATHS REMOVE: <path>` (removes one) | Keeps the user's save-to folder paths for the open project and shows them back; each download shows the saved folder matching the file's path (see Folder paths). Never reads or writes those folders. |
    | `AIPM - CMDS` | — | Lists the AIPM actions only (every row of this table), one line each with a one-line description. Changes no files. |
 
 2. AIUPR commands start with `AIUPR - ` (one space on each side of the dash, AIUPR-1.25 or later), for example `AIUPR - SAVE AIUPR`. A command without the prefix, with the old `UAPR - ` prefix, or written as `AIPM - <AIUPR command>` (for example `AIPM - NEW PROJECT`), is not a command; ask whether the user meant the `AIUPR - ` form. If the rules in use are UAPR-1.24, their commands start with `UAPR - ` (for example `UAPR - SAVE UAPR`); if they are older than UAPR-1.24, use their command names as written there.
@@ -110,7 +109,7 @@ Give the user the following in plain language, in one reply, filled in with live
 4. **Updating the rules:** edit the rules file, raise its version, add a changelog row, and attach it or load it from GitHub. The higher version wins; same version with different text gets a question. The skill itself only changes for different Perplexity Computer behavior. For other AIs, attach the same rules file or paste its Core Card (section 1).
 5. **Commands:** list exactly the `AIUPR - SHOW CMDS` list from the rules in use (every command in its section 4 table, one line each, one card button each where possible), never from memory. If the table has no help row, add `AIUPR - HELP`. Then list the AIPM actions from step 2.
 6. **GitHub options (coming soon):** say that more GitHub options are planned and not available yet. Today there are `AIPM - PUSH`, `AIPM - PULL`, `AIPM - SYNC` and `AIPM - COMPARE` (all, or `AIPM - COMPARE - <AI>, <AI>`).
-7. **Folder paths:** with a project open, `AIPM - DIR PATHS: <path>` saves a folder on your computer for it. Every time I give you files, the saved folder that matches each file's path in the project is shown in a copy box, ready to paste into the Save dialog. `AIPM - DIR PATHS` lists them; `AIPM - DIR PATHS REMOVE: <path>` removes one.
+7. **Save-to folders:** save-to folders are set with `AIUPR - SAVE TO DIR` (AIUPR section 4); the skill no longer keeps its own.
 8. **Everyday tips:** budget mode is on by default; list the mode commands exactly as the rules file names them. Commands count only on their own line. Use `AIUPR - CHECKPOINT` before a chat gets long, then start a new chat with the rules and the handoff. A new chat can't see files from earlier chats.
 
 ## Rules link (`AIUPR - LOAD RULES`)
@@ -233,40 +232,15 @@ Read only. Never change the saved skill, push, deliver a download or write any r
 6. Give each command one result: **Same**; **Works differently** (one line on what theirs does and one line on what this skill does); **Missing in theirs**; or **Missing in mine**. Mark differences that come only from the platform (folders, connectors, tools) as **platform (expected)**.
 7. Display one section per AI, in folder-name order: that file's commit, version and SHA-256 and this saved skill's version and SHA-256, then the results table, with differences first. If a file is byte-identical to this skill, say so in one line and skip its table. Done when, for each AI read, every command from both files appears exactly once.
 
-## Folder paths (`AIPM - DIR PATHS`)
-
-Keeps the user's folder paths for a project, so they can be pasted into a Save dialog. It only shows the paths back: it never reads, lists, writes or checks those folders (they are on the user's computer), and a path found in a file, a handoff or an old chat is never a saved one unless it is in the record's `## Folders` table.
-
-**Forms** (each on its own line, any capitalization of `AIPM - DIR PATHS`):
-- `AIPM - DIR PATHS: <path>` saves one folder path exactly as typed, with spaces around it and one trailing `\` or `/` removed. A path already saved and Active (same text, case ignored) is not added twice. Several paths: one line each.
-- `AIPM - DIR PATHS` shows every Active saved path, in the order saved, each in its own copy box holding only that path. With none saved, it says so and shows `AIPM - DIR PATHS: <path>` in a copy box.
-- `AIPM - DIR PATHS REMOVE: <path>` marks that path Removed (case ignored; step 2). A path that isn't saved and Active gets one line saying so, and nothing changes.
-
-1. **Project needed.** It works only with a rules file in use and a project open in this chat (from `AIUPR - NEW PROJECT`, `AIUPR - RESUME`, or an attached `PROJECT_<Project>.md`). Otherwise say so in one line and change nothing.
-2. **Where they are kept.** In `PROJECT_<Project>.md`, in the `## Folders` section the rules define (AIUPR-1.33 section 5, Record format rules 4, 13 and 15): just after `## Brief and project rules`, one table `| ID | Date | Path | State | By |`, with IDs `DIR-001`, `DIR-002` and so on, State `Active` or `Removed`, Date as `YYYY-MM-DD HH:MM` from a clock command, Path in a code span exactly as typed (with back slashes: the rules' forward-slash form, Record format rule 11, doesn't fit a Save dialog), and By as `Owner; <AI name> (<model>)` (the owner asked; the AI wrote the row, as in the Request ledger). The section is there only when the project has saved folders. A change is used at once in this chat and written to the record at the next `AIUPR - SAVE` or `AIUPR - CHECKPOINT` (AIUPR section 5: the record is updated then, not after every message); the reply says "Recorded at the next AIUPR - SAVE." A removed path's row stays: its State cell gets the amendment `**Amended YYYY-MM-DD HH:MM** by <AI name> (<model>): Removed: AIPM - DIR PATHS REMOVE by the owner` (history is never rewritten). An older table `| Path | Added | By |` stays as written, its rows count as Active unless marked removed, and new rows in it follow its columns (Record format rule 15). In an older table, a removal is an amendment to the row's By cell, in the rules' amendment form, starting "Removed". With rules older than AIUPR-1.33, use the table `| Path | Added | By |` and mark a removal "Removed <date> by <AI name> (<model>)".
-3. **Secrets.** A path that holds a password, key or token is not saved; the reply writes it as `****` (AIUPR section 2 rule 6).
-4. **Reply** to a `DIR PATHS` command: the short check line, one line saying what changed, then every Active saved path in its own copy box.
-5. **Save-to folders on every download.** When the open project has Active saved folder paths, every reply that delivers files ends its file part with save-to lines, chosen from each file's folder inside the project (as listed in the handoff; for example `Rotary_Table_Controller/` for `Rotary_Table_Controller/Rotary_Table_Controller.ino`):
-   1. Match. Folder names are compared ignoring capitals, with `\` and `/` treated the same. A saved folder matches a file when the saved path ends with the file's whole project folder (`…\Rotary_Table_Controller` matches `Rotary_Table_Controller/`). If several match, the longest saved path wins.
-   2. Project root. These files go to the project root: a file at the top of the project (no folder), any .zip (`arduino.zip`, `lib.zip`, the checkpoint .zip) and the checkpoint's two separate files. The project root is the saved folder that holds every other saved folder; if there is none, or more than one, it is the first saved folder.
-   3. No saved match. For a file in a project folder that no saved folder matches, the line gives `<root>\<project folder>` and says "built from the saved root, not a saved folder".
-   4. Layout. Files going to the same folder share one line, `Save <file names> to:`, and one copy box holding only that path, in the order the files were sent. The boxes are neither choices nor commands. This holds for every download.
-6. **No folders saved.** When a project is open (step 1) and it has no Active saved folder paths, every reply that delivers files ends its file part, once, with the line `No save-to folders saved for this project. To add one, send:` and one copy box holding only `AIPM - DIR PATHS: <path>`. With no project open, no hint is shown. The box is a next-command box (AIUPR section 9 rule 11), not a choice.
-7. **No file, no save-to line.** A reply that delivers no file shows no save-to line and no no-folders hint, even right after a reply that did.
-8. **New chat.** `AIUPR - RESUME` reads the saved paths from the record's `## Folders` table: rows whose State is Active, or, in an older `| Path | Added | By |` table, rows not marked removed. It uses them from then on.
-9. **Copy box** on Perplexity Computer: a fenced code block holding only the path or command.
-
 ## Perplexity Computer adapter
 
 Use these only to carry out what the rules file asks for:
 
 - **Choices and questions:** use clickable question cards for every choice and every set of questions, with one shared submit. Don't also repeat the options as text. If cards aren't available, use one copy box per reply option.
 - **Files:** create the file in the workspace, check it exists, isn't empty and has the right title and version, then share it as a download. A workspace path is not a download.
-- **Downloads only.** Every file is delivered as an attached download only, never as a link, preview or pasted copy, with only the title and short description the platform requires (no other caption). The reply's file part holds only the downloads, then either the save-to lines and their path boxes when the project has saved folders, or the no-folders hint (Folder paths step 6) when it has none; nothing else goes around them.
-- **Checkpoint downloads.** When a checkpoint .zip is delivered (`AIUPR - CHECKPOINT`), also deliver `PROJECT_<Project>.md` and `Handoff_<Project>.md` as two separate downloads, byte-identical to the copies inside the .zip, and say so. The .zip stays the file to attach in a new chat.
+- **Downloads only** (Perplexity Computer's way of following AIUPR section 9 Files rule 4): share each file as an attached download, with only the title and short description the platform requires and no other caption. Save-to lines (Files rule 10), download questions (section 2 rule 12) and checkpoint downloads (section 10, checkpoint rule 6) follow the rules in use.
 - **Hashes:** compute with `sha256sum`. Never type a hash from memory.
 - **Compiling:** use `arduino-cli compile --fqbn <FQBN> --warnings all` when it is installed or can be installed. If it can't run, follow the rules file's no-toolchain rule.
-- **Arduino compile downloads.** In an Arduino project, when a check (compile, tests) needs anything downloaded (arduino-cli, the board core, libraries), ask it as one Yes/No card naming the exact sources, before any download, in either mode. Yes covers those downloads for that check only; No reports the check as Blocked.
 - **Budget mode:** no sub-agents, no deep research, no browser use and at most one targeted web search unless the user turned on full mode with the rules file's mode command.
 - **Never edit uploads:** copy uploaded files into the workspace and work on the copy.
 - **Memory:** the user's past chats are context, not a source of truth. Current files and the rules file always win.
@@ -305,3 +279,4 @@ Reply starts: `Rules: AIUPR-1.25 | Mode: budget`, followed by the five status li
 | 1.23 | 2026-11-29 | Folder paths follow the AIUPR-1.33 Folders table (section 5, Record format rules 4, 13 and 15): step 2 keeps paths in `\| ID \| Date \| Path \| State \| By \|` with `DIR-` IDs and State Active or Removed, a removal is a State-cell amendment, older `\| Path \| Added \| By \|` tables stay as written and rules older than AIUPR-1.33 keep the old table; step 8 `AIUPR - RESUME` reads Active rows (or, in an older table, rows not marked removed). | 1 (UPD-088) |
 | 1.24 | 2026-11-29 | Push after `AIUPR - BUILD` on Perplexity Computer: it goes ahead without asking only when the same message holds `AIPM - PUSH` on its own line; otherwise one Yes/No card shows the exact write first, even under the rules' standing approval (AIUPR section 2 rule 16), because the platform blocks a push the user didn't ask for in this chat. `AIPM - PUSH` step 5 updated to match. | 1 (UPD-089) |
 | 1.25 | 2026-11-29 | Synced from Claude: (1) Folder paths forms and steps 4 to 6 count only Active rows; `REMOVE` marks a row Removed (Claude v24 Change 1). (2) The Path cell keeps the path as typed, with back slashes, and a removal amendment reads `Removed: AIPM - DIR PATHS REMOVE by the owner` (Claude v24 Change 1). (3) The help Status line shows the skill's own version (Claude v24 Change 1). (4) By is `Owner; <AI name> (<model>)`; in an older `\| Path \| Added \| By \|` table a removal is an amendment to the By cell starting "Removed" (Claude v25 Change 2). | 4 (UPD-090, UPD-091, UPD-092, UPD-093) |
+| 1.26 | 2026-11-29 | Synced from Claude v26 Change 1: save-to folders, download questions and checkpoint downloads now live in the rules (AIUPR-1.34 and AIUPR-1.35), so the skill no longer repeats them. `AIPM - DIR PATHS` and the Folder paths section are removed (the rules' `AIUPR - SAVE TO DIR` commands and the Folders `For` column replace them); the action table, description, help item 7 and command list updated; the adapter drops the Checkpoint downloads and Arduino compile downloads bullets, and Downloads only points to AIUPR Files rule 4. | 1 (UPD-103) |

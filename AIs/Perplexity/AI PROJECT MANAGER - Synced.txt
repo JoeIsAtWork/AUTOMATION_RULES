@@ -14,4 +14,6 @@ Claude v22 Change 1 - Applied (Perplexity UPD-063)
 Claude v23 Change 1 - Applied (Perplexity UPD-064)
 Claude v24 Change 1 - Applied (Perplexity UPD-090, UPD-091, UPD-092)
 Claude v25 Change 2 - Applied (Perplexity UPD-093)
+Claude v26 Change 1 - Applied (Perplexity UPD-103)
+Claude v27 Change 1 - Already have
 Grok v3 Change 1 - Already have
