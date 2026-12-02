@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Project | <Project> |
-| Template | TPL-1.0 |
+| Template | TPL-1.1 |
 | Rules version | AIUPR-<x.yy> |
 | Rules source | GitHub `<last-change commit>`, SHA-256 `<hash>` |
 | Saved | YYYY-MM-DD HH:MM |
@@ -30,6 +30,11 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 
 - <at most 10 lines: works / in progress / waits for the owner>
 - Next action: <one line>
+
+## Tests to do
+
+| What to test | How | For | Level | Who |
+|---|---|---|---|---|
 
 ## Safety notes
 <!-- optional; required when the project has a hazard -->

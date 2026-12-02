@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    md_project_reader_core.py
-# Version: 0.13.1
+# Version: 0.14.0
 # Date:    2026-12-01
 # Usage:   import md_project_reader_core as core
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
@@ -121,6 +121,13 @@
 #                             (it was 7 or more), by the owner's answer of
 #                             2026-12-01. The comment on round closing names
 #                             the owner's answer too. Claude (Fable 5.2)
+#          0.14.0 2026-12-01  The "Tests to do" section of AIUPR-1.37 is a
+#                             known section, under Current state. In a
+#                             record built from the template (TPL-1.1) it
+#                             must be there, be one table with its five
+#                             columns or the line "None.", and name every
+#                             update item that is Applied and not yet
+#                             Verified. Claude (Fable 5.2)
 """Parser for md-Project Reader.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -142,7 +149,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "0.13.1"
+__version__ = "0.14.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -1412,7 +1419,8 @@ HEADER_KEYS = ("Project", "Rules version", "Rules source", "Saved", "Saved by", 
                "Main file and version", "Time zone", "Encoding")
 # (## heading, True when the section must always be there)
 SECTION_NAMES = (
-    ("Record header", True), ("Current state", True), ("Brief and project rules", True), ("Folders", False),
+    ("Record header", True), ("Current state", True), ("Tests to do", False), ("Brief and project rules", True),
+    ("Folders", False),
     ("Current versions", True), ("Update list", True), ("Request ledger", True), ("Decisions", True),
     ("Problems and risks", True), ("Error ledger", True), ("Pin map, wiring, settings", False),
     ("Test record", True), ("Sources", True), ("Unverified claims", True), ("Changelog", True),
@@ -1450,7 +1458,7 @@ FOLDERS_LEDGER_1_34 = Ledger("Folders", "DIR-", ("ID", "Date", "Path", "For", "S
                              ("Active", "Removed"), "Path")
 
 # ---------------------------------------------------------------------------
-# The record template (TPL-1.0)
+# The record template (TPL-1.1)
 # ---------------------------------------------------------------------------
 # Copied from [V] AIUPR_Record_Template_Proposal_draft3.md, sections 3.2 to
 # 3.5 (adopted by the owner 2026-12-01). The template is not in the rules
@@ -1470,7 +1478,8 @@ _RULES_SOURCE_FORMS = (
 )
 # (## heading, True when the section must always be there), in template order.
 SECTION_NAMES_TEMPLATE = (
-    ("Record header", True), ("Contents", False), ("Current state", True), ("Safety notes", False),
+    ("Record header", True), ("Contents", False), ("Current state", True), ("Tests to do", True),
+    ("Safety notes", False),
     ("Brief and project rules", True), ("Folders", False), ("Current versions", True), ("Update list", True),
     ("Request ledger", True), ("Decisions", True), ("Problems and risks", True), ("Review findings", False),
     ("Error ledger", True), ("Hardware", False), ("PCB boards", False), ("Images and drawings", False),
@@ -1497,6 +1506,7 @@ PCB_BLOCK_COLUMNS = ("Item", "Value")
 PCB_BLOCK_ITEMS = ("File", "Design", "What it does", "Parts", "Power in", "Connectors",
                    "Off-board or hand-wired parts", "Checked", "Not checked")
 CONTENTS_COLUMNS = ("Section", "Holds", "IDs", "Count", "Highest ID")
+TESTS_TO_DO_COLUMNS = ("What to test", "How", "For", "Level", "Who")
 BRIEF_COLUMNS = ("#", "Item", "Answer", "By")
 BRIEF_ROWS = 12
 BRIEF_SAFETY_ROW = 8
@@ -2088,6 +2098,36 @@ def _template_header_findings(record):
     return findings
 
 
+def _tests_to_do_findings(record, sections, section):
+    """Check the Tests to do section: one table with its columns or the line
+    "None.", and every update item that is Applied and not yet Verified is
+    named in it."""
+    findings = []
+    text = "\n".join(_section_text_lines(record, section))
+    tables = section.tables()
+    if tables:
+        if tuple(visible_text(cell).strip() for cell in tables[0].header) != TESTS_TO_DO_COLUMNS:
+            findings.append(Finding(FINDING_COLUMNS, tables[0].first_line,
+                                    "Tests to do columns are not: %s" % ", ".join(TESTS_TO_DO_COLUMNS)))
+    elif "None." not in [line.strip() for line in text.split("\n")]:
+        findings.append(Finding(FINDING_COLUMNS, section.line, 'Tests to do is not one table or the line "None."'))
+    update_list = sections.get("Update list")
+    for table in (update_list.tables()[:1] if update_list is not None else []):
+        names = [visible_text(cell).strip() for cell in table.header]
+        if "ID" not in names or "State" not in names:
+            continue
+        for row in table.rows:
+            if len(row.cells) <= max(names.index("ID"), names.index("State")):
+                continue
+            original, amendments = split_amendments(row.cells[names.index("State")])
+            state = visible_text(amendments[-1].text if amendments else original).strip()
+            item = visible_text(row.cells[names.index("ID")]).strip()
+            if state.startswith("Applied") and not re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(item), text):
+                findings.append(Finding(FINDING_TEMPLATE, row.line, "%s is Applied and not yet Verified, but Tests to do "
+                                        "does not name it" % item))
+    return findings
+
+
 def _template_section_findings(record, sections):
     """Check the sections that have a fixed shape but are not ledgers:
     Contents, Current state, the Brief, Sources and the Addendum."""
@@ -2104,6 +2144,9 @@ def _template_section_findings(record, sections):
         if count != 1:
             findings.append(Finding(FINDING_TEMPLATE, section.line, 'Current state has %d "Next action:" lines; '
                                     "exactly one" % count))
+    section = sections.get("Tests to do")
+    if section is not None:
+        findings.extend(_tests_to_do_findings(record, sections, section))
     section = sections.get("Brief and project rules")
     if section is not None:
         tables = section.tables()
