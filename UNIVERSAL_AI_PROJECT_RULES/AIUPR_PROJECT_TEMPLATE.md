@@ -9,9 +9,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Project | <Project> |
-| Template | TPL-1.1 |
+| Template | TPL-1.2 |
 | Rules version | AIUPR-<x.yy> |
 | Rules source | GitHub `<last-change commit>`, SHA-256 `<hash>` |
+| Scripts | GitHub `<commit>`, SCR-<version>, <n> of <m> match |
 | Saved | YYYY-MM-DD HH:MM |
 | Saved by | <AI name> (<model>) |
 | Save count | <n> |
