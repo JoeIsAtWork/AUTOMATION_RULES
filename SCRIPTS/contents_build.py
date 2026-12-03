@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    contents_build.py
-# Version: 1.0.0
+# Version: 1.1.1
 # Date:    2026-12-03
 # Usage:   python3 -I contents_build.py --out "<new file>" [--archive "<PROJECT_X_ARCHIVE.md>"] "<PROJECT_X.md>"
 #            --out     the output file; it must not exist yet. It gets only
@@ -20,6 +20,11 @@
 #                             prefix, Count and Highest ID empty for none,
 #                             short Holds, archive counts in Holds, the
 #                             archive row's form. Claude (Opus 5.5)
+#          1.1.1  2026-12-03  No __pycache__ left beside the scripts:
+#                             sys.dont_write_bytecode before record_core is
+#                             imported (UPD-009, P-001); the header Version
+#                             line, 1.0.0 in 1.1.0 (E-003), now matches.
+#                             Claude (Opus 5.5)
 """Build the Contents table of a project record (AIUPR-1.39 section 5,
 Record format rule 18), in the layout of the sample the AIUPR_Scripts plan
 names: the Contents table of PROJECT_Rotary_Table.md ([V] owner's upload
@@ -46,10 +51,13 @@ import os
 import re
 import sys
 
+# No __pycache__ beside the scripts: a file there that the manifest does not
+# list would be an unlisted file in SCRIPTS/ (rules section 2 rule 20d).
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 NAME = "contents_build.py"
 CORE_NEEDED = (1, 0)
 _RECORD_NAME = re.compile(r"(PROJECT_.+)\.md", re.IGNORECASE)

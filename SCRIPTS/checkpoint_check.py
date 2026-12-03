@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    checkpoint_check.py
-# Version: 1.0.0
+# Version: 1.0.1
 # Date:    2026-12-03
 # Usage:   python3 -I checkpoint_check.py "<Checkpoint_X.zip>"
 #          python3 -I checkpoint_check.py "<Checkpoint_X folder>"
@@ -13,6 +13,10 @@
 # Exit:    0 passed, 1 findings, 2 could not run (bad arguments, a path that
 #          can't be read, not a .zip or folder, or no Handoff_<Project>.md).
 # History: 1.0.0  2026-12-03  First version, AIUPR_Scripts SCR-1.0 (UPD-004).
+#                             Claude (Opus 5.5)
+#          1.0.1  2026-12-03  No __pycache__ left beside the scripts:
+#                             sys.dont_write_bytecode before record_core is
+#                             imported (UPD-009, P-001).
 #                             Claude (Opus 5.5)
 """Check a checkpoint against its handoff (AIUPR-1.39 section 10).
 
@@ -41,10 +45,13 @@ import re
 import sys
 import zipfile
 
+# No __pycache__ beside the scripts: a file there that the manifest does not
+# list would be an unlisted file in SCRIPTS/ (rules section 2 rule 20d).
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 NAME = "checkpoint_check.py"
 CORE_NEEDED = (1, 0)
 USAGE = 'usage: python3 -I checkpoint_check.py "<Checkpoint_X.zip or folder>"'

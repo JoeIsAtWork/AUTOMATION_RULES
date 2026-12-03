@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_check.py
-# Version: 1.0.0
+# Version: 1.0.1
 # Date:    2026-12-03
 # Usage:   python3 -I record_check.py [--by "<who>"] [--when "YYYY-MM-DD HH:MM"]
 #                  [--archive "<PROJECT_X_ARCHIVE.md>"] "<PROJECT_X.md>" ["<PROJECT_Y.md>" ...]
@@ -21,6 +21,10 @@
 #                             [V] GitHub commit 38f4ed2: JSON output, the
 #                             time passed in (no clock), the archive read.
 #                             Claude (Opus 5.5)
+#          1.0.1  2026-12-03  No __pycache__ left beside the scripts:
+#                             sys.dont_write_bytecode before record_core is
+#                             imported (UPD-009, P-001).
+#                             Claude (Opus 5.5)
 """Format check for project records (AIUPR-1.39 section 5, Record format rule 14).
 
 The files are opened for reading only. Nothing in this program writes,
@@ -33,10 +37,13 @@ import os
 import re
 import sys
 
+# No __pycache__ beside the scripts: a file there that the manifest does not
+# list would be an unlisted file in SCRIPTS/ (rules section 2 rule 20d).
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 NAME = "record_check.py"
 # The oldest record_core.py this file works with.
 CORE_NEEDED = (1, 0)
