@@ -2,10 +2,13 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    checkpoint_check.py
-# Version: 1.0.1
+# Version: 1.1.0
 # Date:    2026-12-03
-# Usage:   python3 -I checkpoint_check.py "<Checkpoint_X.zip>"
-#          python3 -I checkpoint_check.py "<Checkpoint_X folder>"
+# Usage:   python3 -I checkpoint_check.py [--summary] "<Checkpoint_X.zip>"
+#          python3 -I checkpoint_check.py [--summary] "<Checkpoint_X folder>"
+#            --summary short output: the JSON lists only the files whose
+#                      result is not "matches" or "this file", with their
+#                      count in "files_matching". The check is the same.
 #            The folder is the checkpoint folder itself (the one that holds
 #            Handoff_<Project>.md), for example after unpacking the .zip.
 #          Needs record_core.py 1.0.0 or later in the same folder.
@@ -18,6 +21,7 @@
 #                             sys.dont_write_bytecode before record_core is
 #                             imported (UPD-009, P-001).
 #                             Claude (Opus 5.5)
+#          1.1.0  2026-12-03  --summary (UPD-015). Claude (Opus 5.5)
 """Check a checkpoint against its handoff (AIUPR-1.39 section 10).
 
 [V] AIUPR-1.39 section 10: the handoff's Current files table is
@@ -51,10 +55,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 NAME = "checkpoint_check.py"
 CORE_NEEDED = (1, 0)
-USAGE = 'usage: python3 -I checkpoint_check.py "<Checkpoint_X.zip or folder>"'
+USAGE = 'usage: python3 -I checkpoint_check.py [--summary] "<Checkpoint_X.zip or folder>"'
 FILES_COLUMNS = ("File", "Version", "Size", "SHA-256")
 _HANDOFF = re.compile(r"Handoff_(.+)\.md", re.IGNORECASE)
 _RULES_FILE = re.compile(r"(universal[ _-]*ai|ai[ _-]*universal)[ _-]*project[ _-]*rules", re.IGNORECASE)
@@ -237,6 +241,8 @@ def main(argv, out=print):
     """Check the checkpoint named on the command line."""
     output = {"script": NAME, "version": __version__, "core": core.__version__, "exit_code": 2, "error": ""}
     args = list(argv[1:])
+    summary = "--summary" in args
+    args = [arg for arg in args if arg != "--summary"]
     error = ""
     if len(args) != 1 or args[0].startswith("--"):
         error = "name exactly one checkpoint .zip or folder"
@@ -245,6 +251,10 @@ def main(argv, out=print):
     code = 2
     if not error:
         code, result = check(args[0])
+        if summary:
+            kept = [entry for entry in result["files"] if entry["result"] not in ("matches", "this file")]
+            result["files_matching"] = len(result["files"]) - len(kept)
+            result["files"] = kept
         output.update(result)
         error = result["error"]
     output["error"] = error

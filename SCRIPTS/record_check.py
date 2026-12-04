@@ -2,10 +2,22 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_check.py
-# Version: 1.0.1
+# Version: 1.1.0
 # Date:    2026-12-03
-# Usage:   python3 -I record_check.py [--by "<who>"] [--when "YYYY-MM-DD HH:MM"]
+# Usage:   python3 -I record_check.py [--summary] [--lines "<a,b-c>"] [--ids "<ID,ID>"]
+#                  [--by "<who>"] [--when "YYYY-MM-DD HH:MM"]
 #                  [--archive "<PROJECT_X_ARCHIVE.md>"] "<PROJECT_X.md>" ["<PROJECT_Y.md>" ...]
+#            --summary short output: the JSON holds counts by kind and only
+#                      the findings on rows that are not exempt (Record
+#                      format rule 15b); exempt rows get one count line per
+#                      ledger; Current versions files not beside the record
+#                      get one warning line. The check itself is the same.
+#            --lines   report only the findings on these lines, for example
+#                      "264,321-330"; only with one record.
+#            --ids     report only the findings on the rows that define these
+#                      IDs, for example "UPD-118,R-340"; only with one record.
+#                      With --lines or --ids the summary line and the exit
+#                      code still cover the whole record.
 #            --by      who ran the check, for the Test record row (default Owner)
 #            --when    the time of the check, for the Test record row; read it
 #                      from a clock and pass it in. Without it no row is given.
@@ -25,6 +37,11 @@
 #                             sys.dont_write_bytecode before record_core is
 #                             imported (UPD-009, P-001).
 #                             Claude (Opus 5.5)
+#          1.1.0  2026-12-03  --summary (UPD-013), --lines and --ids
+#                             (UPD-014), and warning lines for an archive or
+#                             Current versions files not beside the record
+#                             (UPD-016); the JSON gains "warnings".
+#                             Claude (Opus 5.5)
 """Format check for project records (AIUPR-1.39 section 5, Record format rule 14).
 
 The files are opened for reading only. Nothing in this program writes,
@@ -43,15 +60,21 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 NAME = "record_check.py"
 # The oldest record_core.py this file works with.
 CORE_NEEDED = (1, 0)
 _WHEN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}")
 _RECORD_NAME = re.compile(r"(PROJECT_.+)\.md", re.IGNORECASE)
+_LINES = re.compile(r"[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*")
+_ARCHIVE_NAMED = re.compile(r"`(PROJECT_[^`/]+_ARCHIVE\.md)`")
+# The end of the text of a Current versions finding for a file that is not
+# beside the record (record_core _versions_findings).
+NOT_BESIDE = "is not beside the record; not compared"
 
-USAGE = ('usage: python3 -I record_check.py [--by "<who>"] [--when "YYYY-MM-DD HH:MM"] '
-         '[--archive "<archive.md>"] "<PROJECT_X.md>" ["<PROJECT_Y.md>" ...]')
+USAGE = ('usage: python3 -I record_check.py [--summary] [--lines "<a,b-c>"] [--ids "<ID,ID>"] '
+         '[--by "<who>"] [--when "YYYY-MM-DD HH:MM"] [--archive "<archive.md>"] "<PROJECT_X.md>" '
+         '["<PROJECT_Y.md>" ...]')
 
 
 def parse_args(args):
@@ -63,12 +86,16 @@ def parse_args(args):
     Returns:
         (options dict, paths list, error text or "").
     """
-    options = {"by": "Owner", "when": None, "archive": None}
+    options = {"by": "Owner", "when": None, "archive": None, "summary": False, "lines": None, "ids": None}
     paths = []
     index = 0
     while index < len(args):
         arg = args[index]
-        if arg in ("--by", "--when", "--archive"):
+        if arg == "--summary":
+            options["summary"] = True
+            index += 1
+            continue
+        if arg in ("--by", "--when", "--archive", "--lines", "--ids"):
             if index + 1 >= len(args):
                 return options, paths, "%s needs a value" % arg
             options[arg[2:]] = args[index + 1]
@@ -84,7 +111,49 @@ def parse_args(args):
         return options, paths, '--when "%s" is not YYYY-MM-DD HH:MM' % options["when"]
     if options["archive"] is not None and len(paths) != 1:
         return options, paths, "--archive works with one record only"
+    if options["lines"] is not None and not _LINES.fullmatch(options["lines"]):
+        return options, paths, '--lines "%s" is not a list such as 264,321-330' % options["lines"]
+    if (options["lines"] is not None or options["ids"] is not None) and len(paths) != 1:
+        return options, paths, "--lines and --ids work with one record only"
     return options, paths, ""
+
+
+def selected_lines(record, options, warnings):
+    """Return the lines --lines and --ids name, or None when neither is given.
+
+    Args:
+        record: The Record checked.
+        options: The parsed options.
+        warnings: A list; an ID the record does not define adds a line.
+
+    Returns:
+        A set of line numbers, or None.
+    """
+    if options["lines"] is None and options["ids"] is None:
+        return None
+    chosen = set()
+    for part in (options["lines"] or "").split(","):
+        if part:
+            first, _dash, last = part.partition("-")
+            chosen.update(range(int(first), int(last or first) + 1))
+    defined = core.id_index(record)
+    for record_id in (options["ids"] or "").split(","):
+        record_id = record_id.strip()
+        if not record_id:
+            continue
+        if record_id in defined:
+            chosen.add(defined[record_id])
+        else:
+            warnings.append("--ids names %s, which this record does not define" % record_id)
+    return chosen
+
+
+def ledger_of(record, line):
+    """Return the ## section title a line is in, or "" above the first one."""
+    for section in record.sections(level=2):
+        if section.line <= line <= section.last_line:
+            return section.title
+    return ""
 
 
 def archive_path(path, given):
@@ -119,7 +188,7 @@ def check_file(path, options):
     """
     result = {"path": path, "archive": None, "status": "", "reason": "", "rules_version": None,
               "template": None, "lines": 0, "ids_defined": 0, "summary": "", "findings": [],
-              "test_record_row": None}
+              "test_record_row": None, "warnings": []}
     try:
         record = core.read_record(path)
     except OSError as error:
@@ -146,7 +215,36 @@ def check_file(path, options):
     result["lines"] = record.line_count
     result["ids_defined"] = len(core.id_index(record))
     result["summary"] = core.findings_summary(record, findings)
-    result["findings"] = [{"line": f.line, "kind": f.kind, "text": f.text} for f in findings]
+    warnings = result["warnings"]
+    if archive is None:
+        named = sorted(set(found.group(1) for line in record.lines for found in _ARCHIVE_NAMED.finditer(line)
+                           if found.group(1).upper() != os.path.basename(path).upper()))
+        for name in named:
+            warnings.append("the record names %s, but it is not beside the record (give it with --archive); "
+                            "IDs kept there count as not defined" % name)
+    not_beside = [f for f in findings if f.kind == core.FINDING_VERSIONS and f.text.endswith(NOT_BESIDE)]
+    if not_beside:
+        warnings.append("%d files listed in Current versions are not beside the record, so they were not compared"
+                        % len(not_beside))
+    shown = findings
+    chosen = selected_lines(record, options, warnings)
+    if chosen is not None:
+        shown = [f for f in shown if f.line in chosen]
+        result["selected_from"] = len(findings)
+    if options["summary"]:
+        exempt = core._converted_rows(record, archive)[0] if result["template"] is not None else set()
+        counts, by_ledger = {}, {}
+        for finding in findings:
+            counts[finding.kind] = counts.get(finding.kind, 0) + 1
+        for finding in shown:
+            if finding.line in exempt:
+                title = ledger_of(record, finding.line)
+                by_ledger[title] = by_ledger.get(title, 0) + 1
+        shown = [f for f in shown if f.line not in exempt and f not in not_beside]
+        result["counts"] = counts
+        result["exempt_rows"] = by_ledger
+        result["not_compared"] = len(not_beside)
+    result["findings"] = [{"line": f.line, "kind": f.kind, "text": f.text} for f in shown]
     result["status"] = "findings" if findings else "passed"
     if options["when"] is not None:
         result["test_record_row"] = core.test_record_row(record, findings, options["when"], options["by"],
@@ -189,6 +287,14 @@ def main(argv, out=print):
             continue
         for finding in result["findings"]:
             out("%s:%d: %s: %s" % (result["path"], finding["line"], finding["kind"], finding["text"]))
+        for title in sorted(result.get("exempt_rows", {})):
+            out("%s: %d findings on converted rows in %s (Record format rule 15b), not listed"
+                % (result["path"], result["exempt_rows"][title], title))
+        for warning in result["warnings"]:
+            out("%s: warning: %s" % (result["path"], warning))
+        if "selected_from" in result:
+            out("%s: %d of %d findings on the selected rows" % (result["path"], len(result["findings"]),
+                                                               result["selected_from"]))
         out("%s: %s" % (result["path"], result["summary"]))
         if result["test_record_row"]:
             out(result["test_record_row"])

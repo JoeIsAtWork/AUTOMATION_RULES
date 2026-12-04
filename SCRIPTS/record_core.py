@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 1.0.0
+# Version: 1.1.0
 # Date:    2026-12-03
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
@@ -143,6 +143,14 @@
 #                             15a); IDs in the record's archive count as
 #                             defined, and an ID defined in both is a
 #                             duplicate (rule 17c). Claude (Opus 5.5)
+#          1.1.0  2026-12-03  Rule 15b, the Converted line (AIUPR_Scripts
+#                             UPD-010 to UPD-012): a named ID not used yet
+#                             exempts every row, one in the archive the rows
+#                             with a lower number; exempt rows lose every
+#                             state-word and date finding, not only Date
+#                             "unknown"; Hardware's group tables count; a
+#                             "Converted" comment outside a ledger is not
+#                             checked as this line. Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -164,7 +172,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -2100,24 +2108,50 @@ def _first_cell(row):
     return visible_text(row.cells[0]).strip() if row.cells else ""
 
 
-def _converted_rows(record):
-    """Find the rows that a "Converted" line above their table marks as
-    written before AIUPR-1.33.
+def _id_number(record_id, prefix):
+    """Return the number of an ID with this prefix ("UPD-118" gives 118), or
+    None when the ID has another prefix or form."""
+    found = re.fullmatch(re.escape(prefix) + r"([0-9]+)", record_id)
+    return int(found.group(1)) if found else None
 
-    A converted ledger had its ID and Date columns added; the line names the
-    first row in the new form, and the rows before it may hold UNKNOWN_DATE.
+
+def _converted_rows(record, archive=None):
+    """Find the rows that a "Converted" line above their ledger marks as
+    written before AIUPR-1.33 (Record format rule 15b).
+
+    A converted ledger had its ID and Date columns added; the line names an
+    ID, and the rows before that ID are exempt from rules 7 (state) and 9
+    (dates and times). The named ID is read three ways (AIUPR_Scripts
+    UPD-010):
+      - defined in the ledger's own table: the rows before it, in file order;
+      - defined in the record's archive: the rows with a lower number;
+      - defined nowhere, and its number higher than every ID with that
+        prefix in the record and the archive (the next ID still to be used
+        when every row was old): every row.
+    Any other named ID is a finding. Only a comment directly under a
+    ledger's ## heading counts; a grouped ledger (Hardware) has its rows in
+    the tables under its ### group headings (UPD-012). A "Converted" comment
+    under a section that is not a ledger (for example Sources) is not this
+    line and is not checked (UPD-012).
 
     Args:
         record: A Record.
+        archive: The record's archive as a Record, or None.
 
     Returns:
-        (lines, findings): the line numbers of those rows, and a Finding for
-        each "Converted" line that is not in the fixed form or names an ID
-        its table doesn't define.
+        (lines, findings): the line numbers of the exempt rows, and a Finding
+        for each "Converted" line that is not in the fixed form, or names an
+        ID that is none of the three above.
     """
     lines = set()
     findings = []
+    ledgers = dict((ledger.section, ledger) for ledger in TEMPLATE_LEDGERS)
+    archived = id_index(archive) if archive is not None else {}
+    used = list(id_index(record)) + list(archived)
     for section in record.sections(level=2):
+        ledger = ledgers.get(section.title)
+        if ledger is None:
+            continue
         marker = None
         for block in section.blocks:
             if block.kind == KIND_COMMENT and "Converted" in " ".join(block.lines):
@@ -2127,17 +2161,27 @@ def _converted_rows(record):
                 else:
                     findings.append(Finding(FINDING_TEMPLATE, block.first_line, "the Converted line is not <!-- Converted "
                                             "YYYY-MM-DD HH:MM by <AI name> (<model>); rows before <ID> are pre-1.33 -->"))
-            elif block.kind == KIND_TABLE and marker:
-                before = []
-                for row in block.rows:
-                    if _first_cell(row) == marker[0]:
-                        lines.update(before)
-                        break
-                    before.append(row.line)
-                else:
-                    findings.append(Finding(FINDING_TEMPLATE, marker[1], "the Converted line names %s, which the table "
-                                            "under it does not define" % marker[0]))
-                marker = None
+            elif block.kind == KIND_TABLE:
+                break
+        if marker is None:
+            continue
+        named, marker_line = marker
+        rows = [row for table in _ledger_tables(section, ledger, True) for row in table.rows]
+        firsts = [_first_cell(row) for row in rows]
+        number = _id_number(named, ledger.prefix)
+        if named in firsts:
+            lines.update(row.line for row in rows[:firsts.index(named)])
+        elif number is not None and named in archived:
+            lines.update(row.line for row in rows
+                         if _id_number(_first_cell(row), ledger.prefix) is not None
+                         and _id_number(_first_cell(row), ledger.prefix) < number)
+        elif number is not None and all(n is None or n < number for n in
+                                        (_id_number(record_id, ledger.prefix) for record_id in used)):
+            lines.update(row.line for row in rows)
+        else:
+            findings.append(Finding(FINDING_TEMPLATE, marker_line, "the Converted line names %s, which is not defined "
+                                    "in the table under it or in the archive, and is not higher than every %s ID used"
+                                    % (named, ledger.prefix)))
     return lines, findings
 
 
@@ -2426,12 +2470,13 @@ def _round_and_size_findings(record, sections):
     return findings
 
 
-def _template_findings(record):
+def _template_findings(record, archive=None):
     """Check a record built from the record template for what the template
     adds to Record format rules 1 to 14.
 
     Args:
         record: A Record whose Record header has a "Template" key.
+        archive: The record's archive as a Record, or None (rule 15b).
 
     Returns:
         A list of Finding.
@@ -2441,7 +2486,7 @@ def _template_findings(record):
         sections.setdefault(section.title, section)
     return (_template_header_findings(record) + _template_section_findings(record, sections)
             + _ledger_shape_findings(record, sections) + _ledger_cell_findings(record, sections)
-            + _round_and_size_findings(record, sections) + _converted_rows(record)[1])
+            + _round_and_size_findings(record, sections) + _converted_rows(record, archive)[1])
 
 
 def check_format(record, archive=None):
@@ -2491,7 +2536,7 @@ def check_format(record, archive=None):
     """
     findings = []
     template = template_version(record)
-    unknown_ok = _converted_rows(record)[0] if template is not None else set()
+    unknown_ok = _converted_rows(record, archive)[0] if template is not None else set()
     first_line = {}
     archived = id_index(archive) if archive is not None else {}
     for record_id, line in _id_definitions(record):
@@ -2536,7 +2581,11 @@ def check_format(record, archive=None):
                      + _header_value_findings(record, version, True) + _section_findings(record, SECTION_NAMES_TEMPLATE, suffix_allowed=False)
                      + _ledger_findings(record, TEMPLATE_LEDGERS, template=True)
                      + _amendment_findings(record) + _table_findings(record) + _versions_findings(record)
-                     + _encoding_findings(record) + _template_findings(record))
+                     + _encoding_findings(record) + _template_findings(record, archive))
+    # Rows before a Converted line's ID are exempt from rules 7 and 9 as a
+    # whole: state words and every date or time finding (Record format rule
+    # 15b; AIUPR_Scripts UPD-011).
+    findings = [f for f in findings if not (f.line in unknown_ok and f.kind in (FINDING_DATE, FINDING_STATE))]
     # The same finding twice on one line (a time in two cells) is shown once.
     findings = list(dict(((f.kind, f.line, f.text), f) for f in findings).values())
     findings.sort(key=lambda finding: finding.line)
