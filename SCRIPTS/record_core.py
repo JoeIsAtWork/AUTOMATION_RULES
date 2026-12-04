@@ -2,12 +2,11 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 1.1.0
+# Version: 2.0.0
 # Date:    2026-12-03
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
-#          or, to print a record's outline in a terminal:
-#          python record_core.py "C:\path\PROJECT_My_Project.md"
+#          Not run on its own (2.0.0 has no command line).
 # Origin:  ported from md_project_reader_core.py 0.14.0 (141505 bytes,
 #          SHA-256 19e9e74a0e6ead44d7ea32d0167d36faad5cf0c309ada99d7aabd5733882a5bf)
 #          [V] GitHub JoeIsAtWork/AUTOMATION_RULES commit 38f4ed2.
@@ -151,11 +150,24 @@
 #                             "unknown"; Hardware's group tables count; a
 #                             "Converted" comment outside a ledger is not
 #                             checked as this line. Claude (Opus 5.5)
+#          2.0.0  2026-12-03  Parsing and the format checks only (AIUPR_Scripts
+#                             UPD-023, md-Project_Reader REQ-001): the display
+#                             code moved to md-Project Reader's own module.
+#                             Removed: to_html and its helpers (inline_to_html,
+#                             block_to_html, the table, list, loose-row and
+#                             plain-text parts, anchor_name, order_anchor_name,
+#                             note_anchor_name), search and Hit, visible_lines,
+#                             the table sorting (natural_key, sort_link,
+#                             parse_sort_link, next_sort, sorted_rows and their
+#                             constants), id_link, parse_id_link, side_files,
+#                             outline and the command line (main). The checks'
+#                             results are unchanged. Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
-blocks inside them. It has no window code and uses only the Python standard
-library, so the window and any later tool can share it.
+blocks inside them, and checks its format. It holds no display code and uses
+only the Python standard library, so every script and md-Project Reader can
+share it.
 
 The file is opened for reading only. Nothing in this module writes, renames or
 deletes a file.
@@ -163,16 +175,14 @@ deletes a file.
 
 import datetime
 import hashlib
-import html
 import re
 import io
 import os
-import sys
 import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "1.1.0"
+__version__ = "2.0.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -194,10 +204,6 @@ KIND_LOOSE = "loose rows"     # pipe rows with no header and divider row above t
 # (a video, a .zip) can't freeze the window. The largest sample record is
 # about a quarter of a megabyte.
 MAX_RECORD_BYTES = 20 * 1024 * 1024
-
-# How much text search() shows on each side of a hit.
-SNIPPET_BEFORE = 30
-SNIPPET_AFTER = 70
 
 # ---------------------------------------------------------------------------
 # Line patterns
@@ -224,9 +230,7 @@ ID_COLUMN_HEADINGS = ("id", "#")
 # Patterns for the text inside a line.
 _CODE_SPAN = re.compile(r"(`+)(.+?)\1")
 _LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\s]+)\)")
-_FACT_TAG = re.compile(r"\[([VMA])\]")
 _BACKSLASH = re.compile(r"\\([^\w\s])")
-_LIST_OR_HEADING_MARK = re.compile(r"^[ \t]*(?:#{1,6}|[-*+]|\d+[.)])[ \t]+")
 
 # ---------------------------------------------------------------------------
 # Data
@@ -719,7 +723,7 @@ def read_record(path):
 
 
 # ---------------------------------------------------------------------------
-# What a reader sees, and search
+# What a reader sees
 # ---------------------------------------------------------------------------
 
 
@@ -763,67 +767,6 @@ def visible_text(text):
     return "".join(shown)
 
 
-def visible_lines(record):
-    """Give, for every line, the pieces of text a reader sees on it.
-
-    A table row gives one piece per cell, so a search can't match across two
-    cells. A numbered list item gives its number as a piece of its own. A
-    table's divider row and a blank line give nothing.
-
-    Args:
-        record: A Record.
-
-    Returns:
-        A dict from line number to a list of text pieces.
-    """
-    shown = {}
-    for section in record.sections():
-        shown[section.line] = [visible_text(section.title)]
-    for _section, block in record.blocks():
-        if block.kind == KIND_BLANK or block.kind == KIND_RULE:
-            continue
-        if block.kind == KIND_TABLE:
-            shown[block.first_line] = [visible_text(cell) for cell in block.header]
-            for row in block.rows:
-                shown[row.line] = [visible_text(cell) for cell in row.cells]
-        elif block.kind == KIND_LOOSE:
-            for row in block.rows:
-                shown[row.line] = [visible_text(cell) for cell in row.cells]
-        elif block.kind in (KIND_COMMENT, KIND_CODE):
-            for offset, line in enumerate(block.lines):
-                shown[block.first_line + offset] = [line]
-        elif block.kind in (KIND_BULLETS, KIND_NUMBERED):
-            for item in block.items:
-                for offset, text in enumerate(item.text.split("\n")):
-                    shown[item.line + offset] = [visible_text(text)]
-                # A number such as "10." is shown as written, so it can be
-                # searched for; a bullet mark is shown as a dot and is not text.
-                if item.marker[0].isdigit():
-                    shown[item.line].insert(0, item.marker)
-        else:
-            for offset, line in enumerate(block.lines):
-                shown[block.first_line + offset] = [visible_text(_LIST_OR_HEADING_MARK.sub("", line).strip())]
-    return shown
-
-
-@dataclass
-class Hit:
-    """One line that holds the text searched for.
-
-    Attributes:
-        line: Line number in the file.
-        section: The Section the line is in (the heading itself when the hit
-            is in a heading).
-        count: How many times the text is on the line.
-        snippet: The text around the first hit, shortened.
-    """
-
-    line: int
-    section: Section
-    count: int
-    snippet: str
-
-
 def section_at(record, line):
     """Find the heading a line belongs to.
 
@@ -838,45 +781,6 @@ def section_at(record, line):
     sections = record.sections()
     position = bisect_right([section.line for section in sections], line)
     return sections[position - 1] if position else record.top
-
-
-def search(record, query):
-    """Find every line that holds the given text.
-
-    Upper and lower case are treated as the same. The text is looked for in
-    what a reader sees (visible_lines), not in the Markdown marks.
-
-    Args:
-        record: A Record.
-        query: The text to look for. Spaces at its ends are ignored.
-
-    Returns:
-        A list of Hit in file order; empty when the query is empty.
-    """
-    needle = query.strip().casefold()
-    if not needle:
-        return []
-    sections = record.sections()
-    starts = [section.line for section in sections]
-    hits = []
-    shown = visible_lines(record)
-    for line in sorted(shown):
-        count = 0
-        snippet = ""
-        for piece in shown[line]:
-            folded = piece.casefold()
-            found = folded.count(needle)
-            if found and not count:
-                # casefold can change a text's length; then show its start.
-                at = folded.find(needle) if len(folded) == len(piece) else 0
-                start = max(0, at - SNIPPET_BEFORE)
-                end = min(len(piece), at + len(needle) + SNIPPET_AFTER)
-                snippet = ("\u2026" if start else "") + piece[start:end] + ("\u2026" if end < len(piece) else "")
-            count += found
-        if count:
-            position = bisect_right(starts, line)
-            hits.append(Hit(line, sections[position - 1] if position else record.top, count, snippet))
-    return hits
 
 
 def why_not_a_record(record):
@@ -900,423 +804,8 @@ def why_not_a_record(record):
 
 
 # ---------------------------------------------------------------------------
-# The record as HTML
+# Record IDs
 # ---------------------------------------------------------------------------
-
-
-def anchor_name(line):
-    """Return the name of the HTML anchor that marks a line of the file.
-
-    Args:
-        line: A line number.
-
-    Returns:
-        The anchor name, for example "L78".
-    """
-    return "L%d" % line
-
-
-_INLINE_TOKEN = re.compile(r"\*\*|\[[VMA]\]|\[[^\]\n]+\]\([^)\s]+\)|https?://[^\s<>()\"']+")
-# The same, plus a record ID standing on its own (not part of a longer word,
-# a web address or a Markdown link, which are matched first when they start
-# earlier).
-_INLINE_TOKEN_WITH_IDS = re.compile(_INLINE_TOKEN.pattern + r"|(?<![\w-])" + ID_PATTERN + r"(?![\w-])")
-
-
-def _plain_to_html(text, bold_open, ids=None, line=0):
-    """Turn text that holds no code span into HTML.
-
-    Args:
-        text: The text.
-        bold_open: Whether a bold run is open where the text starts.
-        ids: The record's ID index (id_index), or None for no ID links.
-        line: The line the text is on. An ID defined on this same line is
-            not made a link to itself.
-
-    Returns:
-        (html, bold_open): bold_open says whether a bold run is still open,
-        so a run can carry across a code span.
-    """
-    out = []
-    position = 0
-    for match in (_INLINE_TOKEN_WITH_IDS if ids else _INLINE_TOKEN).finditer(text):
-        out.append(html.escape(_BACKSLASH.sub(r"\1", text[position:match.start()]), quote=False))
-        token = match.group(0)
-        if ids and _ID_FULL.fullmatch(token):
-            if ids.get(token, line) != line:
-                out.append('<a class="id" href="%s">%s</a>' % (id_link(token), token))
-            else:
-                out.append(token)
-        elif token == "**":
-            out.append("</b>" if bold_open else "<b>")
-            bold_open = not bold_open
-        elif _FACT_TAG.fullmatch(token):
-            out.append('<span class="tag%s">%s</span>' % (token[1], token))
-        elif token.startswith("["):
-            link = _LINK.fullmatch(token)
-            out.append('<a href="%s">%s</a>' % (html.escape(link.group(2)), html.escape(link.group(1), quote=False)))
-        else:
-            # A full stop or comma right after an address belongs to the sentence.
-            address = token.rstrip(".,;:")
-            out.append('<a href="%s">%s</a>%s' % (html.escape(address), html.escape(address, quote=False),
-                                                  html.escape(token[len(address):])))
-        position = match.end()
-    out.append(html.escape(_BACKSLASH.sub(r"\1", text[position:]), quote=False))
-    return "".join(out), bold_open
-
-
-def inline_to_html(text, ids=None, line=0, split=False):
-    """Turn the Markdown inside one line or cell into HTML.
-
-    Handles code spans, bold, links, bare web addresses and the three fact
-    tags. With ids, a record ID outside a code span becomes a link to the row
-    that defines it. Everything else is shown as written, safely escaped.
-
-    Args:
-        text: The Markdown text.
-        ids: The record's ID index (id_index), or None for no ID links.
-        line: The line the text is on; an ID defined on it is not linked.
-        split: When True, each "**Amended ...**" note starts a line of its
-            own, with its date and author marked (split_amendments). The text
-            a reader sees stays the same, only line breaks are added.
-
-    Returns:
-        The HTML.
-    """
-    if split:
-        original, amendments = split_amendments(text)
-        if amendments:
-            out = [inline_to_html(original, ids, line)]
-            for amendment in amendments:
-                out.append('<br><span class="amend">%s</span>%s' % (
-                    html.escape(visible_text(amendment.marker), quote=False), inline_to_html(amendment.text, ids, line)))
-            return "".join(out)
-    out = []
-    bold_open = False
-    for is_code, part in _segments(text):
-        if is_code:
-            out.append("<code>%s</code>" % html.escape(part, quote=False))
-        else:
-            piece, bold_open = _plain_to_html(part, bold_open, ids, line)
-            out.append(piece)
-    if bold_open:
-        out.append("</b>")
-    return "".join(out)
-
-
-def _anchor(line):
-    """Return an empty HTML anchor for a line."""
-    return '<a name="%s"></a>' % anchor_name(line)
-
-
-def order_anchor_name(line):
-    """Return the anchor name that marks the "#" cell of a table line.
-
-    Args:
-        line: The line number of the table's header row or of a data row.
-
-    Returns:
-        The anchor name, for example "N263".
-    """
-    return "%s%d" % (ORDER_ANCHOR_PREFIX, line)
-
-
-def _table_to_html(table, sort=None, ids=None, split=False):
-    """Return a table as HTML. A short row is filled with empty cells and a
-    long row keeps its extra cells, so no cell text is lost. Each column
-    heading is a link that asks for a sort by that column; the column the
-    table is sorted by shows an arrow. A first column "#", which is not in
-    the file, numbers the rows in file order. IDs in the data rows become
-    links when ids is given."""
-    width = max([len(table.header)] + [len(row.cells) for row in table.rows])
-
-    def arrow(column):
-        if sort is None or sort[0] != column:
-            return ""
-        return "&nbsp;" + (ARROW_DOWN if sort[1] else ARROW_UP)
-
-    out = ['<table class="grid" border="1" cellspacing="0" cellpadding="5" width="100%">', "<tr>"]
-    out.append('<th class="order"%s>%s<a class="sort" name="%s" href="%s">%s%s</a></th>' % (
-        ORDER_CELL_ATTRIBUTES, _anchor(table.first_line), order_anchor_name(table.first_line),
-        sort_link(table.first_line, ORDER_COLUMN), ORDER_HEADING, arrow(ORDER_COLUMN)))
-    for column in range(width):
-        text = table.header[column] if column < len(table.header) else ""
-        # A heading with no text still needs something to click.
-        shown = inline_to_html(text) if text.strip() else "\u2195"
-        out.append('<th><a class="sort" href="%s">%s%s</a></th>' % (sort_link(table.first_line, column), shown, arrow(column)))
-    out.append("</tr>")
-    place = dict((row.line, number) for number, row in enumerate(table.rows, 1))
-    for row in sorted_rows(table, sort):
-        out.append("<tr>")
-        out.append('<td class="order" align="right"%s>%s<a name="%s">%d</a></td>' % (
-            ORDER_CELL_ATTRIBUTES, _anchor(row.line), order_anchor_name(row.line), place[row.line]))
-        for column in range(width):
-            text = row.cells[column] if column < len(row.cells) else ""
-            align = table.align[column] if column < len(table.align) else ""
-            out.append("<td%s>%s</td>" % (' align="%s"' % align if align else "", inline_to_html(text, ids, row.line, split)))
-        out.append("</tr>")
-    out.append("</table>")
-    return "".join(out)
-
-
-def note_anchor_name(line):
-    """Return the anchor name that marks the reader's own note above the
-    cut-off rows that start on a line. It starts with ORDER_ANCHOR_PREFIX,
-    because the note, like the "#" column, is not text of the record.
-
-    Args:
-        line: The line number of the first cut-off row.
-
-    Returns:
-        The anchor name, for example "NC122".
-    """
-    return "%sC%d" % (ORDER_ANCHOR_PREFIX, line)
-
-
-def _loose_to_html(block, ids=None, split=False):
-    """Return cut-off table rows (KIND_LOOSE) as HTML: the reader's note,
-    then the rows as a grid with no header, no "#" column and no sorting."""
-    width = max(len(row.cells) for row in block.rows)
-    out = ['<p class="loose"><a name="%s"></a>%s</p>' % (note_anchor_name(block.first_line), LOOSE_NOTE),
-           '<table class="loose" border="1" cellspacing="0" cellpadding="5" width="100%">']
-    for row in block.rows:
-        cells = []
-        for column in range(width):
-            text = row.cells[column] if column < len(row.cells) else ""
-            cells.append("<td>%s%s</td>" % (_anchor(row.line) if column == 0 else "", inline_to_html(text, ids, row.line, split)))
-        out.append("<tr>%s</tr>" % "".join(cells))
-    out.append("</table>")
-    return "".join(out)
-
-
-def _list_to_html(block, ids=None, split=False):
-    """Return a list as HTML. Each item keeps the marker it has in the file
-    ("-" is shown as a bullet), so a numbered list that is split in two keeps
-    its numbers."""
-    out = []
-    for item in block.items:
-        marker = "\u2022" if item.marker in "-*+" else html.escape(item.marker)
-        depth = min(item.indent // 2, 6)
-        lines = item.text.split("\n")
-        body = "<br>".join(_anchor(item.line + offset) + inline_to_html(line, ids, item.line + offset, split)
-                           for offset, line in enumerate(lines))
-        out.append('<table class="item" border="0" cellspacing="0" cellpadding="2"><tr>'
-                   '<td class="mark" width="%d" align="right" valign="top">%s&nbsp;</td><td>%s</td></tr></table>'
-                   % (28 + 24 * depth, marker, body))
-    return "".join(out)
-
-
-def block_to_html(block, sort=None, ids=None, split=False):
-    """Return one block as HTML, with an anchor on each of its lines.
-
-    Args:
-        block: A Block from a Record.
-        sort: For a table, the sort to show it in: (column, descending), or
-            None for file order. Ignored for other blocks.
-        ids: The record's ID index (id_index), so IDs become links; None
-            for no ID links.
-        split: When True, amendments start lines of their own (see
-            inline_to_html).
-
-    Returns:
-        The HTML; "" for a blank block.
-    """
-    if block.kind == KIND_BLANK:
-        return ""
-    if block.kind == KIND_TABLE:
-        return _table_to_html(block, sort, ids, split)
-    if block.kind == KIND_LOOSE:
-        return _loose_to_html(block, ids, split)
-    if block.kind in (KIND_BULLETS, KIND_NUMBERED):
-        return _list_to_html(block, ids, split)
-    if block.kind == KIND_RULE:
-        # No anchor: a divider line holds no text to jump to or search.
-        return "<hr>"
-    if block.kind == KIND_CODE:
-        body = block.lines[1:-1] if len(block.lines) > 1 and _FENCE.match(block.lines[-1]) else block.lines[1:]
-        return '<pre class="code">%s%s</pre>' % (_anchor(block.first_line), html.escape("\n".join(body), quote=False))
-    if block.kind == KIND_COMMENT:
-        text = "\n".join(block.lines).strip()
-        text = text[4:] if text.startswith("<!--") else text
-        text = text[:-3] if text.endswith("-->") else text
-        lines = [line.strip() for line in text.strip().split("\n")]
-        return '<p class="note">%s%s</p>' % (_anchor(block.first_line),
-                                              "<br>".join(html.escape(line, quote=False) for line in lines))
-    # A paragraph. Each line of the file stays a line of its own: records put
-    # one statement on a line ("**Rules:** ...", "**Mode:** ...").
-    return "<p>%s</p>" % "<br>".join(
-        _anchor(block.first_line + offset) + inline_to_html(line.strip(), ids, block.first_line + offset, split)
-        for offset, line in enumerate(block.lines))
-
-
-def to_html(record, sorts=None, split=False):
-    """Return the whole record as HTML for display.
-
-    Every heading, table row, list line and paragraph line carries an anchor
-    named by anchor_name(line), so a viewer can jump to any line that holds
-    text. A comment or code block has one anchor, on its first line. Each ID
-    that a table of the record defines (id_index) is a link, made by
-    id_link, wherever it is written outside a code span, a table heading and
-    its own defining row.
-
-    Args:
-        record: A Record.
-        sorts: The sort chosen for each table that is not in file order: a
-            dict from the line number of a table's header row to
-            (column, descending). Only the display order changes.
-        split: When True, each amendment starts a line of its own ("What is
-            current"); the text a reader sees is the same.
-
-    Returns:
-        The HTML body (no <html> or <body> tags, no styles).
-    """
-    pieces = []
-    sorts = sorts or {}
-    ids = id_index(record)
-
-    def add_section(section):
-        if section.level:
-            level = min(section.level, 6)
-            pieces.append((section.line, '<h%d>%s%s</h%d>' % (level, _anchor(section.line),
-                                                              inline_to_html(section.title, ids, section.line, split), level)))
-        for block in section.blocks:
-            pieces.append((block.first_line, block_to_html(block, sorts.get(block.first_line), ids, split)))
-        for child in section.children:
-            add_section(child)
-
-    add_section(record.top)
-    pieces.sort(key=lambda piece: piece[0])
-    return "\n".join(text for _line, text in pieces if text)
-
-
-# ---------------------------------------------------------------------------
-# Sorting a table for display
-# ---------------------------------------------------------------------------
-
-# The web-address scheme of a column heading's link, as in "sort:261:0":
-# the table that starts on line 261, its first column.
-SORT_SCHEME = "sort"
-# The column number that stands for the "#" column, which is not in the file:
-# it numbers a table's rows 1, 2, 3 ... in the order the file has them.
-ORDER_COLUMN = -1
-ORDER_HEADING = "#"
-# Anchor names of the "#" column's cells start with this, so a viewer can
-# tell text that is not in the record from text that is.
-ORDER_ANCHOR_PREFIX = "N"
-# Makes the "#" column only as wide as its widest number: a 1% width lets
-# the column shrink, and no wrapping keeps each number and the heading's
-# arrow on one line. [V] measured off screen with PySide6 6.12.0, a 960-pixel
-# page and 4-digit numbers: about 40 pixels wide, against about 189 without
-# these attributes, and no "#" cell wraps, sorted or not.
-ORDER_CELL_ATTRIBUTES = ' width="1%" style="white-space:nowrap"'
-ARROW_UP = "\u25B2"     # shown on the heading of a column sorted upwards
-ARROW_DOWN = "\u25BC"   # shown on the heading of a column sorted downwards
-
-
-def natural_key(text):
-    """Return a sort key that reads the numbers in a text as numbers.
-
-    With it "R9" sorts before "R164" and "UPD-2" before "UPD-10"; upper and
-    lower case sort together.
-
-    Args:
-        text: The text to sort by.
-
-    Returns:
-        A list that can be compared with another natural_key result.
-    """
-    key = []
-    for part in re.split(r"([0-9]+)", text.casefold()):
-        if part[:1] in tuple("0123456789"):
-            key.append((0, int(part), ""))
-        elif part:
-            key.append((1, 0, part))
-    return key
-
-
-def sort_link(table_line, column):
-    """Return the link a column heading carries.
-
-    Args:
-        table_line: Line number of the table's header row.
-        column: The column's position, 0 for the file's first column, or
-            ORDER_COLUMN for the "#" column.
-
-    Returns:
-        The link, for example "sort:261:0".
-    """
-    return "%s:%d:%d" % (SORT_SCHEME, table_line, column)
-
-
-def parse_sort_link(link):
-    """Read a column heading's link.
-
-    Args:
-        link: The link text, for example "sort:261:0".
-
-    Returns:
-        (table_line, column), or None when the text is not such a link.
-    """
-    match = re.fullmatch(r"%s:([0-9]+):([0-9]+|%d)" % (SORT_SCHEME, ORDER_COLUMN), link)
-    return (int(match.group(1)), int(match.group(2))) if match else None
-
-
-def next_sort(current, column):
-    """Say how a table is sorted after a click on one of its headings.
-
-    A first click sorts upwards by that column, a second click on the same
-    column sorts downwards, a third puts the rows back in file order.
-
-    Args:
-        current: The table's sort now: (column, descending), or None for
-            file order.
-        column: The column whose heading was clicked.
-
-    Returns:
-        The new sort: (column, descending), or None for file order.
-    """
-    if current is None or current[0] != column:
-        return (column, False)
-    if not current[1]:
-        return (column, True)
-    return None
-
-
-def sorted_rows(table, sort):
-    """Return a table's rows in the order a sort asks for.
-
-    Rows are compared by what a reader sees in the column (visible_text),
-    with numbers read as numbers (natural_key). Rows that compare equal keep
-    their file order. A row with no cell in that column sorts as empty.
-    A sort by ORDER_COLUMN gives file order, or its reverse when descending.
-
-    Args:
-        table: A Table.
-        sort: (column, descending), or None for file order.
-
-    Returns:
-        A new list of the table's TableRow objects.
-    """
-    if sort is None:
-        return list(table.rows)
-    column, descending = sort
-    if column == ORDER_COLUMN:
-        return list(reversed(table.rows)) if descending else list(table.rows)
-
-    def key(row):
-        return natural_key(visible_text(row.cells[column]) if column < len(row.cells) else "")
-
-    return sorted(table.rows, key=key, reverse=descending)
-
-
-# ---------------------------------------------------------------------------
-# Record IDs and cut-off rows
-# ---------------------------------------------------------------------------
-
-# The web-address scheme of an ID's link, as in "id:UPD-009".
-ID_SCHEME = "id"
-# Shown above cut-off rows. It is the reader's own text, not the record's.
-LOOSE_NOTE = "Rows cut off from their table: no header row above them in the file."
 
 
 def id_index(record):
@@ -1347,33 +836,6 @@ def id_index(record):
             if _ID_FULL.fullmatch(first) and first not in index:
                 index[first] = row.line
     return index
-
-
-def id_link(record_id):
-    """Return the link an ID carries in the HTML.
-
-    Args:
-        record_id: The ID, for example "UPD-009".
-
-    Returns:
-        The link, for example "id:UPD-009".
-    """
-    return "%s:%s" % (ID_SCHEME, record_id)
-
-
-def parse_id_link(link):
-    """Read an ID's link.
-
-    Args:
-        link: The link text, for example "id:UPD-009".
-
-    Returns:
-        The ID, or None when the text is not such a link.
-    """
-    prefix = ID_SCHEME + ":"
-    if not link.startswith(prefix) or not _ID_FULL.fullmatch(link[len(prefix):]):
-        return None
-    return link[len(prefix):]
 
 
 # ---------------------------------------------------------------------------
@@ -2954,47 +2416,6 @@ def read_record_bytes(data, path):
     return record
 
 
-def side_files(record_path):
-    """Find the handoff and review files of a record's own project, beside it
-    on disk.
-
-    For PROJECT_<Name>.md: Handoff_<Name>.md and review files named
-    <AI>_<Name>_Review_For_...; Disagree and Response files, whose names hold
-    no project name, only when the record is the only PROJECT_*.md in the
-    folder. For an older PROJECT.md, which holds no name: a handoff only when
-    it is the only handoff and the record the only record in the folder, and
-    review files only when the record is the only record. So a record never
-    opens beside another project's files that share its folder.
-
-    Args:
-        record_path: Path of the record.
-
-    Returns:
-        The paths of the handoff first, then the review, Disagree and Response
-        files, each group sorted by name. The record itself is not included.
-    """
-    folder = os.path.dirname(os.path.abspath(record_path))
-    own = os.path.basename(record_path)
-    try:
-        names = sorted((name for name in os.listdir(folder) if os.path.isfile(os.path.join(folder, name))),
-                       key=str.casefold)
-    except OSError:
-        return []
-    alone = sum(1 for name in names if RECORD_NAME.match(name)) == 1
-    handoffs = [name for name in names if HANDOFF_NAME.match(name)]
-    reviews = [name for name in names if REVIEW_NAME.match(name)]
-    named = re.match(r"^PROJECT_(.+)\.md$", own, re.IGNORECASE)
-    if named:
-        project = named.group(1).casefold()
-        found = [name for name in handoffs if name.casefold() == "handoff_%s.md" % project]
-        found += [name for name in reviews if "_%s_review_for_v" % project in name.casefold()
-                  or (alone and "_review_for_v" not in name.casefold())]
-    else:
-        found = handoffs if alone and len(handoffs) == 1 else []
-        found += reviews if alone else []
-    return [os.path.join(folder, name) for name in found if name.casefold() != own.casefold()]
-
-
 @dataclass
 class CheckpointCheck:
     """What check_checkpoint found in a checkpoint .zip.
@@ -3221,54 +2642,3 @@ def checkpoint_report(check):
     lines += ["", "## Files in the .zip the handoff doesn't list", ""]
     lines += ["- `%s`" % name for name in check.extra] or ["None."]
     return "\n".join(lines) + "\n"
-
-
-def outline(record):
-    """Describe a record as text: its facts, headings and tables.
-
-    Args:
-        record: A Record from read_record or parse_text.
-
-    Returns:
-        A list of text lines.
-    """
-    out = [
-        "File:     " + (record.path or "(text)"),
-        "Size:     %d bytes, %d lines, line ends %s" % (record.size, record.line_count, record.line_ending),
-        "SHA-256:  " + record.sha256,
-        "Title:    " + (record.title or "(no level-1 heading)"),
-        "",
-    ]
-    if record.decode_errors:
-        out.insert(3, "Warning:  %d bytes are not valid UTF-8" % record.decode_errors)
-    for section in record.sections():
-        tables = section.tables()
-        rows = sum(len(table.rows) for table in tables)
-        note = "   [%d table(s), %d row(s)]" % (len(tables), rows) if tables else ""
-        out.append("%5d  %s%s%s" % (section.line, "    " * (section.level - 1), section.title, note))
-    return out
-
-
-def main(argv):
-    """Print the outline of the record named on the command line.
-
-    Args:
-        argv: The command line, program name first.
-
-    Returns:
-        0 when the outline was printed, 2 on wrong use or an unreadable file.
-    """
-    if len(argv) != 2:
-        print('Usage: python md_project_reader_core.py "<PROJECT_file.md>"')
-        return 2
-    try:
-        record = read_record(argv[1])
-    except OSError as error:
-        print("Can't read the file: %s" % error)
-        return 2
-    print("\n".join(outline(record)))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))
