@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_edit.py
-# Version: 1.0.0
+# Version: 1.0.1
 # Date:    2026-12-04
 # Usage:   Add a row:
 #            python3 -I record_edit.py --when "YYYY-MM-DD HH:MM" --by "<who>" --out "<new file>"
@@ -30,6 +30,12 @@
 #                             md-Project_Reader REQ-003 part 1, D-025: the
 #                             time passed in, the edited record written as a
 #                             new file). Claude (Opus 5.5)
+#          1.0.1  2026-12-04  Findings are compared with every number taken
+#                             out, so a size finding whose byte count changes
+#                             is not taken for a new one; a record over
+#                             150,000 bytes can be edited (AIUPR_Scripts
+#                             UPD-051, md-Project_Reader REQ-004 part 1).
+#                             Claude (Opus 5.5)
 """Add one ledger row, or amend one cell, and write the whole record anew.
 
 What it does, by [V] AIUPR-1.41 section 5, Record format rules:
@@ -50,7 +56,8 @@ What it does, by [V] AIUPR-1.41 section 5, Record format rules:
     Date columns are never amended. A State cell's value must start with a
     state word.
   - Then the record is checked with record_core's format check before and
-    after: any finding the edit adds refuses it.
+    after: any finding the edit adds refuses it. Findings are compared with
+    every number in their text taken out (1.0.1).
 Refused as well: an unknown ledger, column or ID; a value with a line end;
 a --by that is not "Owner" or "<AI name> (<model>)"; a record whose line ends
 are not LF. [A] IDs in the record's archive are not read, so an ID used only
@@ -71,7 +78,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 NAME = "record_edit.py"
 CORE_NEEDED = (2, 1)
 USAGE = ('usage: python3 -I record_edit.py --when "YYYY-MM-DD HH:MM" --by "<who>" --out "<new file>" '
@@ -79,7 +86,7 @@ USAGE = ('usage: python3 -I record_edit.py --when "YYYY-MM-DD HH:MM" --by "<who>
          '"<PROJECT_X.md>"')
 _WHEN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}")
 _BY = re.compile(r"Owner|(?:%s)(?: [A-Za-z0-9.]+)* \([^()|\n]+\)" % "|".join(core.AI_NAMES))
-_LINE_NUMBER = re.compile(r"line [0-9]+")
+_NUMBER = re.compile(r"[0-9]+")
 AUTO_COLUMNS = ("Date", "By")
 FIXED_COLUMNS = ("ID", "Date")
 
@@ -139,11 +146,13 @@ def cell_text(value):
 
 
 def finding_keys(findings):
-    """Findings as (kind, text) with line numbers taken out, to compare a
-    record before and after an edit."""
+    """Findings as (kind, text) with every number written N, counted, to
+    compare a record before and after an edit. Line numbers shift and byte
+    counts change with any edit; a finding the edit adds still adds one more
+    of its kind and text (REQ-004 part 1)."""
     keys = {}
     for finding in findings:
-        key = (finding.kind, _LINE_NUMBER.sub("line N", finding.text))
+        key = (finding.kind, _NUMBER.sub("N", finding.text))
         keys[key] = keys.get(key, 0) + 1
     return keys
 
@@ -336,9 +345,16 @@ def run(path, options, output):
     text = "\n".join(lines) + "\n"
     edited = core.parse_text(text, record.path, len(text.encode("utf-8")), "")
     edited.bom = False
-    before = finding_keys(core.check_format(record))
-    after = finding_keys(core.check_format(edited))
-    added = sorted("%s: %s" % key for key in after if after[key] > before.get(key, 0))
+    old_findings, new_findings = core.check_format(record), core.check_format(edited)
+    before, after = finding_keys(old_findings), finding_keys(new_findings)
+    old_texts = set((finding.kind, finding.text) for finding in old_findings)
+    added = []
+    for key in sorted(after):
+        if after[key] > before.get(key, 0):
+            # Name the finding as written: one whose exact text is new, else the last of its kind.
+            same = [f for f in new_findings if (f.kind, _NUMBER.sub("N", f.text)) == key]
+            shown = next((f for f in same if (f.kind, f.text) not in old_texts), same[-1])
+            added.append("%s: %s (line %d)" % (shown.kind, shown.text, shown.line))
     if added:
         refused.extend("the edit adds a finding: %s" % text for text in added)
         return 1

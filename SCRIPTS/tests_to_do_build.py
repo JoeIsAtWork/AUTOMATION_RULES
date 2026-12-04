@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    tests_to_do_build.py
-# Version: 1.0.0
+# Version: 1.0.1
 # Date:    2026-12-04
 # Usage:   python3 -I tests_to_do_build.py --out "<new file>" "<PROJECT_X.md>"
 #            --out     the output file; it must not exist yet. It gets only
@@ -15,6 +15,11 @@
 # History: 1.0.0  2026-12-04  First version (AIUPR_Scripts UPD-040,
 #                             md-Project_Reader REQ-003 part 2, D-026).
 #                             Claude (Opus 5.5)
+#          1.0.1  2026-12-04  Every current row for a needed For ID stays
+#                             (D-028); each dropped row is named; tests the
+#                             owner dropped by a decision are left out
+#                             (D-027). md-Project_Reader REQ-004 parts 2 and 3,
+#                             AIUPR_Scripts UPD-052, UPD-053. Claude (Opus 5.5)
 """Build the Tests to do table of a project record (AIUPR-1.41 section 5,
 Record format rule 20).
 
@@ -26,9 +31,15 @@ owner's rows come first. Rule 20b: For names the UPD- or T- ID the row comes
 from; Level is L0 to L5; Who is Owner or AI.
 
 How the rows are made:
-  - A row whose For ID already has a row in the current table keeps that
-    row's What to test, How, Level and Who as written (D-026), so text a
-    person wrote is not replaced at each save.
+  - A For ID that already has rows in the current table keeps every one of
+    them word for word, together and in their order (D-026, D-028), so text
+    a person wrote is not replaced at each save; they all leave together
+    once the ID no longer needs testing. A new row is made only for an ID
+    no row names yet.
+  - A test the owner dropped is left out (rule 20c, D-027): a Decisions row
+    whose Choice says "drop" names it (one ID, or a range "T-006 to
+    T-071"), or it is Not run and its Result names such a decision. The
+    JSON lists each in "left_out" with the decision.
   - A new row gets What to test from the update item's Item, or the Test
     record row's What, at its current value (Record format rules 8b and
     8d); How "to be written"; Who "AI"; and Level "L2" for an update item or
@@ -54,7 +65,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 NAME = "tests_to_do_build.py"
 CORE_NEEDED = (2, 1)
 USAGE = 'usage: python3 -I tests_to_do_build.py --out "<new file>" "<PROJECT_X.md>"'
@@ -66,6 +77,10 @@ NEW_HOW = "to be written"
 NEW_LEVEL = "L2"
 NEW_WHO = "AI"
 _ROW_ID = re.compile(r"(UPD|T)-([0-9]{3,})")
+_DROP = re.compile(r"\bdrop", re.IGNORECASE)
+_T_ID = re.compile(r"(?<![\w-])T-[0-9]{3,}(?![\w-])")
+_T_RANGE = re.compile(r"(?<![\w-])T-([0-9]{3,})\s+(?:to|\u2013)\s+T-([0-9]{3,})(?![\w-])")
+_D_ID = re.compile(r"(?<![\w-])D-[0-9]{3,}(?![\w-])")
 
 
 def parse_args(args):
@@ -170,13 +185,45 @@ def cell(text):
     return text.replace("|", "\\|")
 
 
+def dropped_by_decisions(record, start):
+    """Find the tests the owner dropped by a decision (D-027).
+
+    A Decisions row whose Choice, at its current value, says "drop" (drop,
+    dropped, drops) drops every T- ID its Choice names, and every ID in a
+    range written "T-006 to T-071". [A] the word "drop" in Choice is how a
+    record says it; rule 20c doesn't say (FR-011).
+
+    Returns:
+        ({T- ID: decision ID}, set of decision IDs that drop tests).
+    """
+    dropped, deciders = {}, set()
+    names, rows = section_table(record, "Decisions")
+    if not names or "ID" not in names or "Choice" not in names:
+        return dropped, deciders
+    for row in rows:
+        if len(row.cells) != len(names):
+            continue
+        decision = core.visible_text(row.cells[names.index("ID")]).strip()
+        choice = core.visible_text(core._without_code(current_value(row.cells[names.index("Choice")], start)))
+        if not _DROP.search(choice):
+            continue
+        deciders.add(decision)
+        for first, last in _T_RANGE.findall(choice):
+            for number in range(int(first), int(last) + 1):
+                dropped.setdefault("T-%0*d" % (max(3, len(first)), number), decision)
+        for found in _T_ID.findall(_T_RANGE.sub(" ", choice)):
+            dropped.setdefault(found, decision)
+    return dropped, deciders
+
+
 def build(record):
     """Work out the rows of the Tests to do table.
 
     Returns:
         (rows: list of dicts with what, how, for, level, who, source;
          kept: For values of current rows kept as written;
-         dropped: For values of current rows no longer needed).
+         dropped: For values of current rows no longer needed, once per row;
+         left_out: list of {"id", "decision"} for tests the owner dropped).
     """
     start = core.amendment_rules_from(record)
     current = {}
@@ -189,7 +236,7 @@ def build(record):
             entry = {"what": cells[0], "how": cells[1], "for": cells[2], "level": cells[3], "who": cells[4],
                      "source": "kept"}
             if _ROW_ID.fullmatch(key):
-                current.setdefault(key, entry)
+                current.setdefault(key, []).append(entry)
             else:
                 kept_rows.append(entry)
     found = []
@@ -203,6 +250,8 @@ def build(record):
                 continue
             if starts_with(current_state(row.cells[names.index("State")]), ("Applied",)):
                 found.append((item_id, current_value(row.cells[names.index("Item")], start), NEW_LEVEL))
+    dropped_tests, deciders = dropped_by_decisions(record, start)
+    left_out = []
     names, rows = section_table(record, "Test record")
     if names and "ID" in names and "Result" in names and "What" in names:
         tests = [row for row in rows if len(row.cells) == len(names)]
@@ -210,39 +259,52 @@ def build(record):
             test_id = core.visible_text(row.cells[names.index("ID")]).strip()
             if not re.fullmatch(r"T-[0-9]{3,}", test_id):
                 continue
-            if not starts_with(current_state(row.cells[names.index("Result")]), OPEN_RESULTS):
+            result = current_state(row.cells[names.index("Result")])
+            if not starts_with(result, OPEN_RESULTS):
                 continue
             token = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(test_id))
             later = any(token.search(core.visible_text(core._without_code(text)))
                         for other in tests[position + 1:] for text in other.cells)
             if later:
                 continue
+            # Dropped by the owner (rule 20c, D-027): a drop decision names
+            # this test, or this Not run test's Result names a drop decision.
+            decision = dropped_tests.get(test_id)
+            if decision is None and starts_with(result, ("Not run",)):
+                named = _D_ID.findall(core._without_code(result))
+                decision = next((d for d in named if d in deciders), None)
+            if decision is not None:
+                left_out.append({"id": test_id, "decision": decision})
+                continue
             level = core.visible_text(row.cells[names.index("Level")]).strip() if "Level" in names else NEW_LEVEL
             found.append((test_id, current_value(row.cells[names.index("What")], start),
                           level if re.fullmatch(r"L[0-5]", level) else NEW_LEVEL))
-    made = []
+    groups = []
     for record_id, what, level in found:
-        old = current.get(record_id)
-        if old is not None:
-            made.append({"what": cell(old["what"]), "how": cell(old["how"]), "for": record_id, "level": cell(old["level"]),
-                         "who": cell(old["who"]), "source": "copied"})
+        old_rows = current.get(record_id)
+        if old_rows:
+            # Every row for this ID stays word for word, together, in its order (D-028).
+            groups.append([{"what": cell(old["what"]), "how": cell(old["how"]), "for": record_id,
+                            "level": cell(old["level"]), "who": cell(old["who"]), "source": "copied"}
+                           for old in old_rows])
         else:
-            made.append({"what": cell(what), "how": NEW_HOW, "for": record_id, "level": level, "who": NEW_WHO,
-                         "source": "new"})
-    kept = [dict(entry, what=cell(entry["what"]), how=cell(entry["how"]), level=cell(entry["level"]),
-                 who=cell(entry["who"]), **{"for": cell(entry["for"])}) for entry in kept_rows]
+            groups.append([{"what": cell(what), "how": NEW_HOW, "for": record_id, "level": level, "who": NEW_WHO,
+                            "source": "new"}])
+    kept = [[dict(entry, what=cell(entry["what"]), how=cell(entry["how"]), level=cell(entry["level"]),
+                  who=cell(entry["who"]), **{"for": cell(entry["for"])})] for entry in kept_rows]
 
-    def order(entry):
+    def order(group):
+        entry = group[0]
         is_owner = core.visible_text(entry["who"]).strip().startswith("Owner")
         found_id = _ROW_ID.fullmatch(core.visible_text(entry["for"]).strip())
         if found_id:
             return (0 if is_owner else 1, 0, 0 if found_id.group(1) == "UPD" else 1, int(found_id.group(2)))
         return (0 if is_owner else 1, 1, 0, 0)
 
-    result = sorted(made + kept, key=order)
+    result = [entry for group in sorted(groups + kept, key=order) for entry in group]
     wanted = set(record_id for record_id, _what, _level in found)
-    dropped = sorted(key for key in current if key not in wanted)
-    return result, [core.visible_text(entry["for"]).strip() for entry in kept_rows], dropped
+    dropped = [key for key in sorted(current) if key not in wanted for _row in current[key]]
+    return result, [core.visible_text(entry["for"]).strip() for entry in kept_rows], dropped, left_out
 
 
 def table_text(rows):
@@ -272,7 +334,8 @@ def run(path, options, output):
         if record_id in seen and record_id not in twice:
             twice.append(record_id)
         seen.add(record_id)
-    rows, kept, dropped = build(record)
+    rows, kept, dropped, left_out = build(record)
+    output["left_out"] = left_out
     output["rows"] = [{"for": core.visible_text(row["for"]).strip(), "source": row["source"]} for row in rows]
     output["kept"] = kept
     output["dropped"] = dropped
@@ -293,7 +356,7 @@ def run(path, options, output):
 def main(argv, out=print):
     """Build the Tests to do table for the record named on the command line."""
     output = {"script": NAME, "version": __version__, "core": core.__version__, "exit_code": 2, "error": "",
-              "path": None, "rows": [], "kept": [], "dropped": [], "defined_twice": [], "out": None,
+              "path": None, "rows": [], "kept": [], "dropped": [], "left_out": [], "defined_twice": [], "out": None,
               "out_bytes": None}
     options, paths, error = parse_args(list(argv[1:]))
     if not error and tuple(int(part) for part in core.__version__.split(".")[:2]) < CORE_NEEDED:
@@ -313,10 +376,13 @@ def main(argv, out=print):
     elif code == 1:
         out("%s: not written: IDs defined twice: %s" % (output["path"], ", ".join(output["defined_twice"])))
     else:
-        out("%s: %d rows written to %s (%d copied, %d new, %d kept; %d dropped)" % (
+        out("%s: %d rows written to %s (%d copied, %d new, %d kept; %d dropped%s; %d dropped by the owner%s)" % (
             output["path"], len(output["rows"]), output["out"],
             sum(1 for row in output["rows"] if row["source"] == "copied"),
-            sum(1 for row in output["rows"] if row["source"] == "new"), len(output["kept"]), len(output["dropped"])))
+            sum(1 for row in output["rows"] if row["source"] == "new"), len(output["kept"]), len(output["dropped"]),
+            ": " + ", ".join(output["dropped"]) if output["dropped"] else "", len(output["left_out"]),
+            ": " + ", ".join("%s (%s)" % (item["id"], item["decision"]) for item in output["left_out"])
+            if output["left_out"] else ""))
     return code
 
 
