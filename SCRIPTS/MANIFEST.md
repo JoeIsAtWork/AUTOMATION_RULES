@@ -1,10 +1,10 @@
 | Key | Value |
 |---|---|
-| Manifest version | SCR-1.5 |
-| Date | 2026-12-04 12:57 |
+| Manifest version | SCR-1.6 |
+| Date | 2026-12-04 15:42 |
 | Made by | Claude (Opus 5.5) |
 | Rules versions | AIUPR-1.39 and later |
-| Python | 3.8 |
+| Python | 3.11 |
 
 | Script | Version | Size | SHA-256 | Runs at | Reads | Writes | Does |
 |---|---|---|---|---|---|---|---|
