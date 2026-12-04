@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.1.0
+# Version: 2.1.1
 # Date:    2026-12-04
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
@@ -176,6 +176,12 @@
 #                             an amendment that points to a notes block wrongly
 #                             (rule 8c). Records before AIUPR-1.41 are checked
 #                             as before. Claude (Opus 5.5)
+#          2.1.1  2026-12-04  _cell_amendments keeps code spans: an amendment
+#                             text that starts with a code span lost it, so
+#                             rule 8a warned wrongly (U-005's Where cell).
+#                             The texts now come from the cell as written;
+#                             code spans are still blanked to find amendments
+#                             (AIUPR_Scripts UPD-047). Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -196,7 +202,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.1.0"
+__version__ = "2.1.1"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -1590,7 +1596,9 @@ def _partial_reason(old, new):
 def _cell_amendments(record):
     """List every amendment in a table cell, with what it replaces.
 
-    Code spans are blanked first, so a quoted example is not an amendment.
+    Code spans are blanked first, so a quoted example is not an amendment;
+    the texts are then taken from the cell as written, so a code span in
+    them is kept (_split_keeping_code).
 
     Returns:
         A list of (line, column heading, Amendment, the value it replaces),
@@ -1606,7 +1614,7 @@ def _cell_amendments(record):
         names = [visible_text(cell).strip() for cell in table.header]
         for row in table.rows:
             for column, cell in enumerate(row.cells):
-                original, amendments = split_amendments(_without_code(cell))
+                original, amendments = _split_keeping_code(cell)
                 value = original.strip()
                 for amendment in amendments:
                     text = amendment.text.strip()
@@ -1616,6 +1624,39 @@ def _cell_amendments(record):
                     else:
                         value = (value + " " + text).strip()
     return found
+
+
+def _split_keeping_code(cell):
+    """Cut a cell into its original text and its amendments, as
+    split_amendments does, but with the texts as written in the cell.
+
+    Amendments are found with code spans blanked (_without_code), so an
+    amendment form quoted in a code span is not one. Blanking keeps every
+    position, so the texts are cut from the cell itself. The pattern's
+    trailing spaces can reach into a blanked code span right after the
+    colon; the text starts after the spaces that are spaces in the cell.
+
+    Returns:
+        (original, list of Amendment).
+    """
+    blank = _without_code(cell)
+    matches = list(_AMENDED.finditer(blank))
+    if not matches:
+        return cell, []
+    amendments = []
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(cell)
+        begin = match.end()
+        while begin > match.start() and blank[begin - 1] in " \t":
+            begin -= 1
+        while begin < end and cell[begin] in " \t":
+            begin += 1
+        when = match.group(1).strip()
+        found = _FULL_TIME.search(when)
+        key = _time_key(found.group(1), found.group(2), found.group(3)) if found else ""
+        amendments.append(Amendment(cell[match.start():begin], when, (match.group(2) or "").strip(), key,
+                                    cell[begin:end]))
+    return cell[:matches[0].start()], amendments
 
 
 def partial_amendments(record):
