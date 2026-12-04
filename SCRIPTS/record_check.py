@@ -2,8 +2,8 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_check.py
-# Version: 1.1.0
-# Date:    2026-12-03
+# Version: 1.2.0
+# Date:    2026-12-04
 # Usage:   python3 -I record_check.py [--summary] [--lines "<a,b-c>"] [--ids "<ID,ID>"]
 #                  [--by "<who>"] [--when "YYYY-MM-DD HH:MM"]
 #                  [--archive "<PROJECT_X_ARCHIVE.md>"] "<PROJECT_X.md>" ["<PROJECT_Y.md>" ...]
@@ -23,7 +23,11 @@
 #                      from a clock and pass it in. Without it no row is given.
 #            --archive the record's archive, when it is not beside the record
 #                      as PROJECT_<Project>_ARCHIVE.md; only with one record.
-#          Needs record_core.py 1.0.0 or later in the same folder.
+#          A record under AIUPR-1.41 or later also gets one warning line for
+#          each amendment that may not hold its cell's complete value
+#          (Record format rule 8a): "line <n>: ...". Warnings don't change
+#          the exit code; --lines and --ids select them as they do findings.
+#          Needs record_core.py 2.1.0 or later in the same folder.
 # Output:  line 1: one JSON object (keys sorted); then a short text summary.
 # Exit:    0 passed, 1 findings, 2 could not run (bad arguments, a file that
 #          can't be read or is not a project record).
@@ -42,6 +46,10 @@
 #                             Current versions files not beside the record
 #                             (UPD-016); the JSON gains "warnings".
 #                             Claude (Opus 5.5)
+#          1.2.0  2026-12-04  Rule 8a warnings from record_core 2.1.0
+#                             (partial_amendments), one line each with its line
+#                             number; needs record_core 2.1.0 (Rotary_Table
+#                             REQ-001, AIUPR_Scripts UPD-034). Claude (Opus 5.5)
 """Format check for project records (AIUPR-1.39 section 5, Record format rule 14).
 
 The files are opened for reading only. Nothing in this program writes,
@@ -60,10 +68,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 NAME = "record_check.py"
 # The oldest record_core.py this file works with.
-CORE_NEEDED = (1, 0)
+CORE_NEEDED = (2, 1)
 _WHEN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}")
 _RECORD_NAME = re.compile(r"(PROJECT_.+)\.md", re.IGNORECASE)
 _LINES = re.compile(r"[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*")
@@ -228,6 +236,9 @@ def check_file(path, options):
                         % len(not_beside))
     shown = findings
     chosen = selected_lines(record, options, warnings)
+    for line, text in core.partial_amendments(record):
+        if chosen is None or line in chosen:
+            warnings.append("line %d: %s" % (line, text))
     if chosen is not None:
         shown = [f for f in shown if f.line in chosen]
         result["selected_from"] = len(findings)

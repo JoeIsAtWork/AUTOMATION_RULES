@@ -2,8 +2,8 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.0.1
-# Date:    2026-12-03
+# Version: 2.1.0
+# Date:    2026-12-04
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
 #          Not run on its own (2.0.0 has no command line).
@@ -168,6 +168,14 @@
 #                             exist; checkpoint_report writes "Made by
 #                             record_core.py <version>". The three scripts'
 #                             results are unchanged. Claude (Opus 5.5)
+#          2.1.0  2026-12-04  Rotary_Table REQ-001 (AIUPR_Scripts UPD-034), rules
+#                             AIUPR-1.41 Record format rule 8: amendment_rules_from
+#                             (the switch time, rule 8d), partial_amendments (a
+#                             warning for an amendment that may not hold its
+#                             cell's complete value, rule 8a) and a finding for
+#                             an amendment that points to a notes block wrongly
+#                             (rule 8c). Records before AIUPR-1.41 are checked
+#                             as before. Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -188,7 +196,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.0.1"
+__version__ = "2.1.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -1497,6 +1505,180 @@ def _amendment_findings(record):
     return findings
 
 
+# Record format rule 8 a to d came with [V] rules AIUPR-1.41 (section 5,
+# Record format rule 8): an amendment holds the complete new value (8a); a
+# value too long for its cell goes to a notes block, and the cell holds
+# exactly "See ### <ID> notes, amendment of YYYY-MM-DD HH:MM" (8c);
+# amendments written before the record switched to AIUPR-1.41 stay as
+# written (8d). Rotary_Table REQ-001 asked for these checks.
+AMENDMENT_RULES_FROM = (1, 41)
+# Rule 8a can't be checked exactly, so a possible partial value is a
+# warning for a person, never a finding (Rotary_Table REQ-001): the new
+# value is under PARTIAL_SHORTER of the old one's length (when the old one
+# has PARTIAL_MIN_CHARS or more), or it keeps under PARTIAL_KEPT of the old
+# one's words (when the old one has PARTIAL_MIN_WORDS or more different
+# words). [A] the four numbers are a first choice, not measured; check them
+# against real records.
+PARTIAL_MIN_CHARS = 20
+PARTIAL_SHORTER = 0.5
+PARTIAL_MIN_WORDS = 4
+PARTIAL_KEPT = 0.5
+# State cells are skipped: a new state word replaces the old one by rule 7.
+PARTIAL_SKIP_COLUMNS = ("state", "status", "result")
+_WORD = re.compile(r"[0-9a-z]+(?:[._'-][0-9a-z]+)*")
+_SEE_NOTES = re.compile(r"See ###")
+_SEE_NOTES_FORM = re.compile(r"See ### (%s) notes, amendment of ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2})"
+                             % ID_PATTERN)
+
+
+def amendment_rules_from(record):
+    """Give the time from which Record format rule 8 a and c apply.
+
+    Rule 8d: amendments written before the record switched to AIUPR-1.41
+    stay as written. The switch is the Date of the first Changelog row whose
+    Change names AIUPR-1.41 or a later version. [A] a record that names
+    AIUPR-1.41 or later but has no such row is taken as written under it
+    from the start, so every amendment is checked.
+
+    Args:
+        record: A Record.
+
+    Returns:
+        None when the record names a rules version before AIUPR-1.41 or
+        none; "" when every amendment is checked; otherwise the switch time
+        as "YYYY-MM-DD HH:MM".
+    """
+    version = format_rules_version(record)
+    if version is None or version < AMENDMENT_RULES_FROM:
+        return None
+    switches = []
+    for section, table in record.tables():
+        if section.name != "Changelog" or not table.header:
+            continue
+        names = [visible_text(cell).strip().casefold() for cell in table.header]
+        if "date" not in names or "change" not in names:
+            continue
+        date_at, change_at = names.index("date"), names.index("change")
+        for row in table.rows:
+            if len(row.cells) <= max(date_at, change_at):
+                continue
+            named = [(int(major), int(minor)) for major, minor in _RULES_VERSION.findall(row.cells[change_at])]
+            found = _FULL_TIME.match(visible_text(row.cells[date_at]).strip())
+            if found and any(number >= AMENDMENT_RULES_FROM for number in named):
+                switches.append(_time_key(found.group(1), found.group(2), found.group(3)))
+    return min(switches) if switches else ""
+
+
+def _words(text):
+    """The different words of a text, in small letters."""
+    return set(_WORD.findall(visible_text(text).casefold()))
+
+
+def _partial_reason(old, new):
+    """Say why new may not be the complete value that replaces old, or ""."""
+    old_text, new_text = visible_text(old).strip(), visible_text(new).strip()
+    if len(old_text) >= PARTIAL_MIN_CHARS and len(new_text) < PARTIAL_SHORTER * len(old_text):
+        return "it has %d characters, the value it replaces %d" % (len(new_text), len(old_text))
+    old_words = _words(old_text)
+    if len(old_words) >= PARTIAL_MIN_WORDS:
+        kept = len(old_words & _words(new_text))
+        if kept < PARTIAL_KEPT * len(old_words):
+            return "it keeps %d of the %d words of the value it replaces" % (kept, len(old_words))
+    return ""
+
+
+def _cell_amendments(record):
+    """List every amendment in a table cell, with what it replaces.
+
+    Code spans are blanked first, so a quoted example is not an amendment.
+
+    Returns:
+        A list of (line, column heading, Amendment, the value it replaces),
+        in file order. The value replaced follows rule 8d: an amendment
+        written before the switch (amendment_rules_from) adds to the value,
+        one written from the switch on replaces it.
+    """
+    start = amendment_rules_from(record)
+    found = []
+    if start is None:
+        return found
+    for _section, table in record.tables():
+        names = [visible_text(cell).strip() for cell in table.header]
+        for row in table.rows:
+            for column, cell in enumerate(row.cells):
+                original, amendments = split_amendments(_without_code(cell))
+                value = original.strip()
+                for amendment in amendments:
+                    text = amendment.text.strip()
+                    if amendment.key and amendment.key >= start:
+                        found.append((row.line, names[column] if column < len(names) else "", amendment, value))
+                        value = text
+                    else:
+                        value = (value + " " + text).strip()
+    return found
+
+
+def partial_amendments(record):
+    """List amendments that may not hold their cell's complete value
+    (Record format rule 8a), for a person to look at.
+
+    Only amendments from the record's switch to AIUPR-1.41 on are read
+    (rule 8d), and not those in a state column or those that point to a
+    notes block (rule 8c). A value can rightly get shorter, so these are
+    warnings, never findings (Rotary_Table REQ-001).
+
+    Args:
+        record: A Record.
+
+    Returns:
+        A list of (line, text), in file order.
+    """
+    warnings = []
+    for line, column, amendment, old in _cell_amendments(record):
+        new = amendment.text.strip()
+        if column.casefold() in PARTIAL_SKIP_COLUMNS or _SEE_NOTES.match(new):
+            continue
+        reason = _partial_reason(old, new)
+        if reason:
+            warnings.append((line, "the amendment of %s in the %s cell may not hold the complete value (Record "
+                                   "format rule 8a): %s; check it" % (amendment.when, column or "unnamed", reason)))
+    return warnings
+
+
+def _see_notes_findings(record):
+    """Check amendments that point to a notes block (Record format rule 8c):
+    the text is exactly "See ### <ID> notes, amendment of YYYY-MM-DD HH:MM",
+    the block exists and holds an amendment with that date and time. Only
+    amendments from the record's switch to AIUPR-1.41 on (rule 8d)."""
+    blocks = {}
+    for section in record.sections(level=3):
+        if _NOTES_HEADING.fullmatch(section.title.strip()):
+            blocks.setdefault(section.title.strip(), section)
+    findings = []
+    for line, _column, amendment, _old in _cell_amendments(record):
+        text = amendment.text.strip()
+        if not _SEE_NOTES.match(text):
+            continue
+        form = _SEE_NOTES_FORM.fullmatch(text)
+        if not form:
+            findings.append(Finding(FINDING_AMENDMENT, line, 'the amendment of %s points to a notes block, but its '
+                                    'text is not exactly "See ### <ID> notes, amendment of YYYY-MM-DD HH:MM" (Record '
+                                    'format rule 8c)' % amendment.when))
+            continue
+        heading = "%s notes" % form.group(1)
+        block = blocks.get(heading)
+        if block is None:
+            findings.append(Finding(FINDING_AMENDMENT, line, "the amendment of %s points to ### %s, which the record "
+                                    "doesn't have (Record format rule 8c)" % (amendment.when, heading)))
+            continue
+        marker = "**Amended %s**" % form.group(2)
+        if not any(marker in record.lines[number - 1] for number in range(block.line, block.last_line + 1)):
+            findings.append(Finding(FINDING_AMENDMENT, line, "the amendment of %s points to ### %s, which holds no "
+                                    "amendment of %s (Record format rule 8c)"
+                                    % (amendment.when, heading, form.group(2))))
+    return findings
+
+
 def _versions_findings(record):
     """Check the Current versions table, its values and, when the record was
     read from a folder, each row against the file beside it (Record format
@@ -1992,6 +2174,11 @@ def check_format(record, archive=None):
             None. IDs it defines count as defined; an ID defined in both is
             a duplicate (rule 17c).
 
+    From AIUPR-1.41 on, an amendment that points to a notes block is checked
+    for its form, its block and the block's amendment (Record format rule
+    8c; _see_notes_findings), from the record's switch to AIUPR-1.41 on
+    (rule 8d). Rule 8a is a warning, not a finding (partial_amendments).
+
     From AIUPR-1.34 on, the Folders ledger is checked with its "For" column.
     From AIUPR-1.36 on the Rules source form, from AIUPR-1.37 on the Tests to
     do section, and from AIUPR-1.39 on the Scripts key and its form are
@@ -2048,13 +2235,14 @@ def check_format(record, archive=None):
                      + _header_value_findings(record, version, False) + _section_findings(record, section_names)
                      + _ledger_findings(record, ledgers_for(version))
                      + _amendment_findings(record) + _table_findings(record) + _versions_findings(record)
-                     + _encoding_findings(record))
+                     + _encoding_findings(record) + _see_notes_findings(record))
     elif version is not None and version >= (1, 33):
         findings += (_header_findings(record, header_keys_for(version, True))
                      + _header_value_findings(record, version, True) + _section_findings(record, SECTION_NAMES_TEMPLATE, suffix_allowed=False)
                      + _ledger_findings(record, TEMPLATE_LEDGERS, template=True)
                      + _amendment_findings(record) + _table_findings(record) + _versions_findings(record)
-                     + _encoding_findings(record) + _template_findings(record, archive))
+                     + _encoding_findings(record) + _template_findings(record, archive)
+                     + _see_notes_findings(record))
     # Rows before a Converted line's ID are exempt from rules 7 and 9 as a
     # whole: state words and every date or time finding (Record format rule
     # 15b; AIUPR_Scripts UPD-011).
