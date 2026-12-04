@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.0.0
+# Version: 2.0.1
 # Date:    2026-12-03
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
@@ -162,6 +162,12 @@
 #                             constants), id_link, parse_id_link, side_files,
 #                             outline and the command line (main). The checks'
 #                             results are unchanged. Claude (Opus 5.5)
+#          2.0.1  2026-12-03  md-Project_Reader REQ-002 (AIUPR_Scripts UPD-029,
+#                             D-021): the six private names md-Project Reader
+#                             uses stay, with a comment and a test that they
+#                             exist; checkpoint_report writes "Made by
+#                             record_core.py <version>". The three scripts'
+#                             results are unchanged. Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -182,7 +188,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -208,6 +214,11 @@ MAX_RECORD_BYTES = 20 * 1024 * 1024
 # ---------------------------------------------------------------------------
 # Line patterns
 # ---------------------------------------------------------------------------
+
+# md-Project Reader also uses six private names of this module: _BACKSLASH,
+# _FENCE, _ID_FULL, _LINK, _segments and _PCB_BLOCK_HEADING [V]
+# md-Project_Reader REQ-002. Keep them under these names; tests/run_tests.py
+# fails if one is missing.
 
 _HEADING = re.compile(r"^(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
 # A heading number is taken off only when a dot follows it ("6. Update list"),
@@ -2618,7 +2629,7 @@ def checkpoint_report(check):
         outcome in (CHECK_MATCHES, CHECK_NO_HASH) for _n, _e, _f, outcome in check.rows)
     lines = [
         "# Checkpoint check – %s" % os.path.basename(check.path), "",
-        "Made by md-Project Reader %s from the .zip as it is now. The .zip was read in memory; nothing was unpacked "
+        "Made by record_core.py %s from the .zip as it is now. The .zip was read in memory; nothing was unpacked "
         "or changed." % __version__, "",
         "## Result", "",
         "**%s**" % ("Every file the handoff lists is in the .zip and matches its SHA-256."
