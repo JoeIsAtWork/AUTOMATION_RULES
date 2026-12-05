@@ -2,8 +2,8 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.1.1
-# Date:    2026-12-04
+# Version: 2.1.2
+# Date:    2026-12-05
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
 #          Not run on its own (2.0.0 has no command line).
@@ -182,6 +182,13 @@
 #                             The texts now come from the cell as written;
 #                             code spans are still blanked to find amendments
 #                             (AIUPR_Scripts UPD-047). Claude (Opus 5.5)
+#          2.1.2  2026-12-05  AIUPR_Rules REQ-001 (AIUPR_Scripts UPD-062,
+#                             UPD-063), rules AIUPR-1.45 Record format rule 9:
+#                             in row_state, a time written without a date takes
+#                             the date written before it in the same text, and
+#                             the row's date only when no date comes before it.
+#                             The scripts' results are unchanged apart from the
+#                             record_core version they name. Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -202,7 +209,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.1.1"
+__version__ = "2.1.2"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -1265,7 +1272,7 @@ def _bare_times(text):
 
     A time that follows a YYYY-MM-DD date earlier in the same cell takes that
     date, so "approved 2026-11-29 09:31; applied 09:35" is not reported
-    ([A] FR-003: the rules don't say; a reader of the cell sees the date).
+    ([V] AIUPR-1.45 Record format rule 9).
     """
     text = visible_text(_without_code(text))
     found = []
@@ -2441,11 +2448,21 @@ def split_amendments(text):
 def _written_time(text, row_date):
     """Return the newest time written in a text as "YYYY-MM-DD HH:MM", or "".
 
-    A time with no date ("13:56") takes row_date (see row_state).
+    A time with no date ("09:35") takes the nearest date written before it in
+    the same text, as in "approved 2026-11-29 09:31; applied 09:35" [V]
+    AIUPR-1.45 Record format rule 9. A time with no date before it takes
+    row_date, or is left out when row_date is "" (see row_state; D-032).
     """
     keys = [_time_key(date, hour, minute) for date, hour, minute in _FULL_TIME.findall(text)]
-    if row_date:
-        keys += [_time_key(row_date, hour, minute) for hour, minute in _BARE_TIME.findall(_FULL_TIME.sub(" ", text))]
+    dates = [(found.start(), found.group(1)) for found in _FULL_TIME.finditer(text)]
+    # Blank each full date and time with spaces of the same length, so the
+    # bare times keep their positions and can be set against the dates.
+    bare_text = _FULL_TIME.sub(lambda found: " " * len(found.group(0)), text)
+    for found in _BARE_TIME.finditer(bare_text):
+        before = [date for start, date in dates if start < found.start()]
+        date = before[-1] if before else row_date
+        if date:
+            keys.append(_time_key(date, found.group(1), found.group(2)))
     return max(keys) if keys else ""
 
 
@@ -2459,10 +2476,12 @@ def row_state(header, row, words):
     (L4): ..."), because records sometimes note a new state in another
     column. The newest of these wins; on a tie the state column wins.
 
-    A time written without a date ("applied 14:54") takes the newest date
-    written outside amendments in the row, because it was written with the
-    row, not with a later amendment; only a row with no such date lends it
-    the newest date of its amendments (P-013).
+    A time written without a date ("applied 14:54") takes the nearest date
+    written before it in the same text ([V] AIUPR-1.45 Record format rule 9).
+    With no date before it, it takes the newest date written outside
+    amendments in the row, because it was written with the row, not with a
+    later amendment; only a row with no such date lends it the newest date of
+    its amendments (P-013).
 
     Args:
         header: The table's header cells.
