@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_edit.py
-# Version: 1.0.1
+# Version: 1.0.2
 # Date:    2026-12-04
 # Usage:   Add a row:
 #            python3 -I record_edit.py --when "YYYY-MM-DD HH:MM" --by "<who>" --out "<new file>"
@@ -12,6 +12,10 @@
 #                   --amend "<ID>" --column "<column>" --value "<complete new value>" "<PROJECT_X.md>"
 #            --when    the time of the change, read from a clock and passed in.
 #            --by      "Owner" or "<AI name> (<model>)", for example "Claude (Opus 5.5)".
+#                      With --add also "Owner; <AI name> (<model>)" or
+#                      "Owner; recorded by <AI name> (<model>)", written as
+#                      given; --amend keeps the first two (Record format
+#                      rule 8's amendment form).
 #            --out     the output file: the whole edited record. It must not
 #                      exist yet. The record itself is never changed.
 #            --add     the ledger's ## heading, for example "Request ledger".
@@ -36,6 +40,10 @@
 #                             150,000 bytes can be edited (AIUPR_Scripts
 #                             UPD-051, md-Project_Reader REQ-004 part 1).
 #                             Claude (Opus 5.5)
+#          1.0.2  2026-12-04  --by with --add also takes "Owner; <AI name>
+#                             (<model>)" and "Owner; recorded by <AI name>
+#                             (<model>)" (AIUPR_Scripts UPD-058,
+#                             md-Project_Reader REQ-005). Claude (Opus 5.5)
 """Add one ledger row, or amend one cell, and write the whole record anew.
 
 What it does, by [V] AIUPR-1.41 section 5, Record format rules:
@@ -59,7 +67,7 @@ What it does, by [V] AIUPR-1.41 section 5, Record format rules:
     after: any finding the edit adds refuses it. Findings are compared with
     every number in their text taken out (1.0.1).
 Refused as well: an unknown ledger, column or ID; a value with a line end;
-a --by that is not "Owner" or "<AI name> (<model>)"; a record whose line ends
+a --by not in a form above (with --add the two Owner forms too); a record whose line ends
 are not LF. [A] IDs in the record's archive are not read, so an ID used only
 there is not seen; [A] a ledger in ### group tables (Hardware) takes no new
 row, only amendments.
@@ -78,14 +86,18 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 NAME = "record_edit.py"
 CORE_NEEDED = (2, 1)
 USAGE = ('usage: python3 -I record_edit.py --when "YYYY-MM-DD HH:MM" --by "<who>" --out "<new file>" '
          '(--add "<ledger>" [--cell "<column>" "<value>"]... | --amend "<ID>" --column "<column>" --value "<value>") '
          '"<PROJECT_X.md>"')
 _WHEN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}")
-_BY = re.compile(r"Owner|(?:%s)(?: [A-Za-z0-9.]+)* \([^()|\n]+\)" % "|".join(core.AI_NAMES))
+_AI_BY = r"(?:%s)(?: [A-Za-z0-9.]+)* \([^()|\n]+\)" % "|".join(core.AI_NAMES)
+_BY = re.compile(r"Owner|" + _AI_BY)
+# The By forms the owner's records use on rows they add (md-Project_Reader
+# REQ-005); [A] the rules name neither (md-Project_Reader FR-004).
+_BY_ROW = re.compile(r"Owner; (?:recorded by )?" + _AI_BY)
 _NUMBER = re.compile(r"[0-9]+")
 AUTO_COLUMNS = ("Date", "By")
 FIXED_COLUMNS = ("ID", "Date")
@@ -335,8 +347,15 @@ def run(path, options, output):
     if record.line_ending not in ("LF", "none") or record.bom:
         refused.append("the record's line ends are %s%s; only LF records are edited"
                        % (record.line_ending, " with a byte-order mark" if record.bom else ""))
-    if not _BY.fullmatch(options["by"]):
-        refused.append('--by "%s" is not Owner or <AI name> (<model>)' % options["by"])
+    if options["add"] is not None and _BY_ROW.fullmatch(options["by"]):
+        pass
+    elif options["amend"] is not None and _BY_ROW.fullmatch(options["by"]):
+        refused.append('--by "%s" is for a new row only; an amendment is by Owner or <AI name> (<model>) '
+                       "(Record format rule 8)" % options["by"])
+    elif not _BY.fullmatch(options["by"]):
+        refused.append('--by "%s" is not Owner or <AI name> (<model>)%s' % (
+            options["by"], "" if options["amend"] is not None else
+            ', or Owner; <AI name> (<model>), or Owner; recorded by <AI name> (<model>)'))
     if refused:
         return 1
     lines = add_row(record, options, refused) if options["add"] is not None else amend_cell(record, options, refused)
