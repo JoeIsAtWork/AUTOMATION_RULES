@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    hardware_build.py
-# Version: 1.1.0
+# Version: 1.2.0
 # Date:    2026-12-07
 # Usage:   python3 -I hardware_build.py --out "<HARDWARE_X.md>" "<PROJECT_X.md>"
 #            --out     the output file; it must not exist yet. Name it
@@ -21,6 +21,12 @@
 #                             pointer names, once) and ## Pointers
 #                             (AIUPR_Scripts UPD-069,
 #                             MediaWiki_Hardware_Page_Creator REQ-002).
+#                             Claude (Opus 5.5)
+#          1.2.0  2026-12-07  A row is in 1.48 form when its Source cell's
+#                             current value starts with "Shop: ", never by
+#                             its Date (AIUPR-1.49 rule 4b; AIUPR_Scripts
+#                             UPD-072, MediaWiki_Hardware_Page_Creator
+#                             REQ-003).
 #                             Claude (Opus 5.5)
 """Write the hardware file of a project record, for a program to read.
 
@@ -71,12 +77,12 @@ Values:
   - the empty word EMPTY stands for an empty value, only as a whole cell.
     A "none" written in the record stays "none" (rule 4b: not known).
 
-Hardware rows: a row is in 1.48 form when the record names AIUPR-1.48 or
-later and the row's Date is at or after the first Changelog row that names
-AIUPR-1.48 or a later version (as record_core.amendment_rules_from does for
-AIUPR-1.41) [A] the rules say "rows written from AIUPR-1.48 on" and give no
-other way to tell; a record that names 1.48 or later with no such Changelog
-row is taken as 1.48 from the start. Only 1.48 rows are split (rule 4b):
+Hardware rows: a row is in 1.48 form when the current value of its Source
+cell (the text after its last amendment, with an "amendment of" pointer
+followed) starts with "Shop: "; never by the row's Date or the record's
+rules version [V] AIUPR-1.49 section 5, Record format rule 4b. A plain
+"See ### ... notes" Source is not followed for this test, so that row is
+pre-1.48. Only 1.48 rows are split (rule 4b):
   - Maker and Part number: the Maker / part number cell cut at its last
     space [A] rule 4b says "the maker's name, a space, then the maker's part
     number", so a part number that holds a space would be cut wrong;
@@ -104,7 +110,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 NAME = "hardware_build.py"
 CORE_NEEDED = (2, 1)
 USAGE = 'usage: python3 -I hardware_build.py --out "<HARDWARE_X.md>" "<PROJECT_X.md>"'
@@ -113,7 +119,6 @@ LEGEND = ("<!--\nFact tags: [V] verified (source named) | [M] from memory, NOT v
 EMPTY = "EMPTY"
 FORM_NEW = "1.48"
 FORM_OLD = "pre-1.48"
-NEW_FORM_FROM = (1, 48)
 PROJECT_COLUMNS = ("Key", "Value")
 PROJECT_KEYS = ("Project", "Main file", "Main file version", "Brief item 1", "Record SHA-256", "Rules version",
                 "Script")
@@ -138,7 +143,6 @@ _BLOCK_POINTER = r"[Ss]ee `?### ([^`\n]+?) notes`?(?: above| below)?\.?"
 _PLAIN = re.compile(_BLOCK_POINTER)
 _TRAILING = re.compile(r"\s" + _BLOCK_POINTER + r"$")
 _SHOP_SPAN = re.compile(r"`([^`]*)`")
-_FULL_TIME = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}) ([0-9]{2}):([0-9]{2})")
 
 
 def parse_args(args):
@@ -314,30 +318,6 @@ class Reader:
         return value
 
 
-def new_form_from(record):
-    """The time from which Hardware rows are in 1.48 form, "" for every row,
-    or None for none (see the module docstring)."""
-    version = core.format_rules_version(record)
-    if version is None or version < NEW_FORM_FROM:
-        return None
-    switches = []
-    for section, tbl in record.tables():
-        if section.name != "Changelog" or not tbl.header:
-            continue
-        names = [core.visible_text(cell).strip().casefold() for cell in tbl.header]
-        if "date" not in names or "change" not in names:
-            continue
-        date_at, change_at = names.index("date"), names.index("change")
-        for row in tbl.rows:
-            if len(row.cells) <= max(date_at, change_at):
-                continue
-            named = [(int(a), int(b)) for a, b in core._RULES_VERSION.findall(row.cells[change_at])]
-            found = _FULL_TIME.match(core.visible_text(row.cells[date_at]).strip())
-            if found and any(number >= NEW_FORM_FROM for number in named):
-                switches.append("%s %s:%s" % found.groups())
-    return min(switches) if switches else ""
-
-
 def split_maker(value):
     """(maker, part number) of a rule 4b cell, or None when it can't be cut."""
     if " " not in value.strip():
@@ -405,16 +385,14 @@ def hardware_rows(record, reader, output):
     rows, shops = [], []
     if section is None:
         return rows, shops
-    from_time = new_form_from(record)
     for group, tbl in hardware_tables(section):
         names = column_index(tbl.header)
         for row in tbl.rows:
             cells = list(row.cells)
             row_id = core.visible_text(cells[0]).strip() if cells else ""
             get = lambda name, state=False: reader.value(row_id, name, cell(cells, names, name), state)  # noqa: E731
-            date = _FULL_TIME.match(core.visible_text(cell(cells, names, "Date")).strip())
-            new = from_time is not None and (from_time == "" or (date and "%s %s:%s" % date.groups() >= from_time))
             maker_cell, source_cell = get(HW_MAKER), get(HW_SOURCE_CELL)
+            new = source_cell.startswith("Shop: ")
             maker, part, notes, items = "", "", source_cell, []
             if new:
                 cut, source = split_maker(maker_cell), split_source(source_cell)
