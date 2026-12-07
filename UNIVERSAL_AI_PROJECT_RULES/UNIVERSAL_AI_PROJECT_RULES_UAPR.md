@@ -1,6 +1,6 @@
 # AI UNIVERSAL PROJECT RULES
 
-**Rules version:** AIUPR-1.47
+**Rules version:** AIUPR-1.48
 **Date:** December 5, 2026
 **Prepared by:** Perplexity Computer, for the owner
 **Built from:** four combined proposals: `AIs-general-project-rules-Grok.md`, `AIs-general-project-rules-ChatGpt.md` (GPR-0.2), `AIs-general-project-rules-Claude.md` (GPR-0.2) and `AIs-General-Project-Rules-Perplexity-Computer.md` (GPR-C-0.1)
@@ -390,7 +390,12 @@ These rules make every record read the same way for every AI and every tool. The
 | Fix-the-rules list | `FR-` | ID, Date, Gap, State, By | Open, Done, Declined |
 
     a. **Review findings.** `Review` is the review ID, `Classification` is one of section 8's, and `Level` is the evidence level reached, L0 to L5. `Disposition` starts with one of section 8's four: Accept, Accept with changes, Disagree, Needs information or testing. `UPD` names the linked update item or items, or `none`. There is no "Fixed" state: a finding closes as Approved, and its `UPD-` item carries Applied and Verified. Problems and risks holds `P-` rows only.
-    b. **Hardware.** `Where` is a board, an enclosure, a `PCB-` ID or "hand-wired". Hardware is either one table, or group tables, one under each `###` group heading, never both. Every group table has exactly these columns, and IDs ascend across the groups.
+    b. **Hardware.** `Where` is a board, an enclosure, a `PCB-` ID or "hand-wired". Hardware is either one table, or group tables, one under each `###` group heading, never both. Every group table has exactly these columns, and IDs ascend across the groups. Rows written from AIUPR-1.48 on fill the cells so a script can read them; older rows stay as written (rule 15):
+        - `Part` is the product's name, never its role in the project (the role goes in `What it does`).
+        - `Maker / part number` is the maker's name, a space, then the maker's part number, and nothing else; either one that isn't known is written `none`.
+        - `Where` starts with the `PCB-` ID when the part is on a board that has a `PCB-` row.
+        - `Source` starts with the Shop part, then `; ` and any notes, fact tags and links. The Shop part is `Shop: ` followed by one code span per shop item, each `` `<shop name>; <item number>; <URL>` ``: the three fields always in that order, separated by `; `, a field not known written `none`, and a `|` written `\|` (rule 10). Two or more items are separated by `, `. The Shop part ends at the closing backtick of its last code span. With no shop known, the cell starts with `Shop: none`. When the maker is also the shop, the maker is still written in `Maker / part number` and the Shop item is still written, with the shop's own item number, even when it equals the part number. Example: `` Shop: `ShopA; A-12345; https://shop-a.example/A-12345`, `ShopB; B-678; none`; [V] maker datasheet ``.
+        - `State` always starts with one of the state words (rule 7); "not recorded" is not a state.
     c. **PCB boards.** One index table, then one `### PCB-nnn: <name>` block per board, in ID order. Each block holds one `| Item | Value |` table with these rows, in this order: File (the path only; the hash lives in Current versions), Design, What it does, Parts, Power in, Connectors, Off-board or hand-wired parts, Checked, Not checked. An amendment to a block goes in the Value cell of the row it changes (rule 8).
     d. **Images and drawings.** `For` is a `PCB-`, `HW-` or pin-map reference. A State of "Out of date" says why and gives the decision ID (`D-NNN`). A kept image is also a Current versions row.
     e. **Sources** is not a ledger and has no IDs. It is one table, `| Source | Used for | SHA-256 |`, with one row per link or file; `SHA-256` holds `none` where the source is not a file. Claims go in Unverified claims, never here.
@@ -777,12 +782,13 @@ No secrets in the handoff.
 
 Name: `Checkpoint_<Project>.zip`, with no date, made after the handoff file. Its folder is named `Checkpoint_<Project>`.
 
-1. It holds `PROJECT_<Project>.md` and its archive if it has one (section 5, Record format rule 17), the handoff file, the current code files, the test or example files, and the latest review and any Disagree or Response files, each under its own file name in one folder.
+1. It holds `PROJECT_<Project>.md` and its archive if it has one (section 5, Record format rule 17), `HARDWARE_<Project>.md` when made (rule 7), the handoff file, the current code files, the test or example files, and the latest review and any Disagree or Response files, each under its own file name in one folder.
 2. It never holds the rules file, the shared scripts (section 2 rule 20), secrets, caches, build output or files from older versions.
 3. The handoff's file table (handoff item 3) lists every file in the .zip with its version, size and SHA-256, so `AIUPR - RESUME` can check them.
 4. Before sending, the AI opens the .zip it made and checks that every listed file is in it and matches its hash.
 5. An AI that can't make a .zip says so in one line and lists the files the owner must attach one by one instead.
 6. With the .zip, the AI also delivers `PROJECT_<Project>.md` and `Handoff_<Project>.md` as two separate files, byte-identical to the copies inside the .zip, and says so. The .zip stays the file to attach in a new chat.
+7. **Hardware file.** When `SCRIPTS/MANIFEST.md` lists `hardware_build.py` and it passed the manifest check (section 2 rule 20e), `AIUPR - CHECKPOINT` runs it on `PROJECT_<Project>.md` before packing and puts its output, `HARDWARE_<Project>.md`, in the .zip and in the handoff's file table. The file is made only by that script, never by hand, and is never edited; when the manifest doesn't list the script, no hardware file is made and the checkpoint is otherwise unchanged. The AIUPR_Scripts project builds the script under exactly that name (MediaWiki_Hardware_Page_Creator REQ-001).
 
 ### Receiving AI (`AIUPR - RESUME` or a new chat)
 
@@ -880,4 +886,4 @@ The full changelog, one row per version, oldest first, is in the repo next to th
 
 | Version | Date | Change |
 |---|---|---|
-| AIUPR-1.47 | 2026-12-06 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project, from Drawings_dBase RULES-001. A reply that delivers files ends with one file group: the save-to lines first, the files directly under them, nothing between or after them; next-command boxes, the suggested chat title and questions go above it, so in apps that show file cards after the text the path boxes are the last text, directly above the cards (section 9, Files rules 4 and 10; UPD-008). The rules that put text at the end of a reply now say it comes above the file group (section 1 rule 10; section 6, `AIUPR - DISPLAY EDITS`; section 9, Replies rules 6 and 12). Sections changed: top, section 1 (rule 10), section 6 (`AIUPR - DISPLAY EDITS`), section 9 (Replies rules 6 and 12; Files rules 4 and 10), section 15. Nothing else changed. |
+| AIUPR-1.48 | 2026-12-07 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project, from MediaWiki_Hardware_Page_Creator RULES-001. Hardware rows written from 1.48 on have a fixed form a script can read: `Part` is the product's name, `Maker / part number` holds only maker and part number, `Where` starts with the `PCB-` ID on a board, `Source` starts with a Shop part of code spans `` `<shop name>; <item number>; <URL>` `` (or `Shop: none`), and `State` is always a state word (section 5, Record format rule 4b; UPD-010). When the scripts manifest lists `hardware_build.py`, `AIUPR - CHECKPOINT` adds its output `HARDWARE_<Project>.md` to the .zip and the handoff; AIUPR_Scripts builds the script under exactly that name (section 10, checkpoint .zip rules 1 and 7; UPD-010). Sections changed: top, section 5 (Record format rule 4b), section 10 (Checkpoint .zip rules 1 and 7), section 15. Nothing else changed. |
