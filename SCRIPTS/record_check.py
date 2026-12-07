@@ -2,11 +2,12 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_check.py
-# Version: 1.3.0
+# Version: 1.4.0
 # Date:    2026-12-07
 # Usage:   python3 -I record_check.py [--summary] [--lines "<a,b-c>"] [--ids "<ID,ID>"]
 #                  [--by "<who>"] [--when "YYYY-MM-DD HH:MM"]
 #                  [--archive "<PROJECT_X_ARCHIVE.md>"] [--this-save "<C-nnn>"]
+#                  [--previous "<PROJECT_X.md as at the previous save>"]
 #                  "<PROJECT_X.md>" ["<PROJECT_Y.md>" ...]
 #            --summary short output: the JSON holds counts by kind and only
 #                      the findings on rows that are not exempt (Record
@@ -29,6 +30,12 @@
 #                      takes the Changelog row before it as the previous
 #                      save; without it the newest Changelog row counts.
 #                      Only with one record.
+#            --previous the record as it was at the previous save (for
+#                      example from the last checkpoint .zip): check item j
+#                      also checks every Hardware row whose ID it doesn't
+#                      define, whatever its Date. Without it, a record that
+#                      gets item j gets one warning line. Only with one
+#                      record.
 #          A record under AIUPR-1.41 or later also gets one warning line for
 #          each amendment that may not hold its cell's complete value
 #          (Record format rule 8a): "line <n>: ...". Warnings don't change
@@ -66,6 +73,9 @@
 #                             --this-save, exit code 3 and "stops_save" for
 #                             check item j; needs record_core 2.2.0.
 #                             Claude (Opus 5.5)
+#          1.4.0  2026-12-07  --previous (MediaWiki_Hardware_Page_Creator
+#                             REQ-006, AIUPR_Scripts UPD-074); needs
+#                             record_core 2.3.0. Claude (Opus 5.5)
 """Format check for project records (AIUPR-1.39 section 5, Record format rule 14).
 
 The files are opened for reading only. Nothing in this program writes,
@@ -84,10 +94,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 NAME = "record_check.py"
 # The oldest record_core.py this file works with.
-CORE_NEEDED = (2, 2)
+CORE_NEEDED = (2, 3)
 _WHEN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}")
 _RECORD_NAME = re.compile(r"(PROJECT_.+)\.md", re.IGNORECASE)
 _LINES = re.compile(r"[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*")
@@ -97,8 +107,8 @@ _ARCHIVE_NAMED = re.compile(r"`(PROJECT_[^`/]+_ARCHIVE\.md)`")
 NOT_BESIDE = "is not beside the record; not compared"
 
 USAGE = ('usage: python3 -I record_check.py [--summary] [--lines "<a,b-c>"] [--ids "<ID,ID>"] '
-         '[--by "<who>"] [--when "YYYY-MM-DD HH:MM"] [--archive "<archive.md>"] [--this-save "<C-nnn>"] "<PROJECT_X.md>" '
-         '["<PROJECT_Y.md>" ...]')
+         '[--by "<who>"] [--when "YYYY-MM-DD HH:MM"] [--archive "<archive.md>"] [--this-save "<C-nnn>"] '
+         '[--previous "<previous PROJECT_X.md>"] "<PROJECT_X.md>" ["<PROJECT_Y.md>" ...]')
 
 
 def parse_args(args):
@@ -111,7 +121,7 @@ def parse_args(args):
         (options dict, paths list, error text or "").
     """
     options = {"by": "Owner", "when": None, "archive": None, "summary": False, "lines": None, "ids": None,
-               "this-save": None}
+               "this-save": None, "previous": None}
     paths = []
     index = 0
     while index < len(args):
@@ -120,7 +130,7 @@ def parse_args(args):
             options["summary"] = True
             index += 1
             continue
-        if arg in ("--by", "--when", "--archive", "--lines", "--ids", "--this-save"):
+        if arg in ("--by", "--when", "--archive", "--lines", "--ids", "--this-save", "--previous"):
             if index + 1 >= len(args):
                 return options, paths, "%s needs a value" % arg
             options[arg[2:]] = args[index + 1]
@@ -136,6 +146,8 @@ def parse_args(args):
         return options, paths, '--when "%s" is not YYYY-MM-DD HH:MM' % options["when"]
     if options["this-save"] is not None and len(paths) != 1:
         return options, paths, "--this-save works with one record only"
+    if options["previous"] is not None and len(paths) != 1:
+        return options, paths, "--previous works with one record only"
     if options["archive"] is not None and len(paths) != 1:
         return options, paths, "--archive works with one record only"
     if options["lines"] is not None and not _LINES.fullmatch(options["lines"]):
@@ -240,7 +252,19 @@ def check_file(path, options):
         result["status"] = "not checked"
         result["reason"] = "--this-save %s is not a Changelog row of this record" % this_save
         return 2, result
-    findings = core.check_format(record, archive, this_save)
+    previous = None
+    if options["previous"] is not None:
+        try:
+            previous = core.read_record(options["previous"])
+        except OSError as error:
+            result["status"] = "not checked"
+            result["reason"] = "can't read the --previous record: %s" % (error.strerror or error)
+            return 2, result
+        reason = core.why_not_a_record(previous)
+        if reason:
+            result["status"], result["reason"] = "not checked", "--previous: %s" % reason
+            return 2, result
+    findings = core.check_format(record, archive, this_save, previous)
     version = core.format_rules_version(record)
     result["rules_version"] = "AIUPR-%d.%d" % version if version else None
     result["template"] = core.template_version(record)
@@ -258,6 +282,11 @@ def check_file(path, options):
     if not_beside:
         warnings.append("%d files listed in Current versions are not beside the record, so they were not compared"
                         % len(not_beside))
+    version_found = core.format_rules_version(record)
+    if (previous is None and result["template"] is not None and version_found is not None
+            and version_found >= core.HARDWARE_1_50_FROM and core.hardware_row_infos(record)):
+        warnings.append("check item j can't see a new Hardware row dated before the previous save; give the "
+                        "record as it was then with --previous")
     shown = findings
     chosen = selected_lines(record, options, warnings)
     for line, text in core.partial_amendments(record):

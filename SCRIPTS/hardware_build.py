@@ -2,17 +2,22 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    hardware_build.py
-# Version: 1.3.0
+# Version: 1.4.0
 # Date:    2026-12-07
-# Usage:   python3 -I hardware_build.py --out "<HARDWARE_X.md>" "<PROJECT_X.md>"
+# Usage:   python3 -I hardware_build.py --out "<HARDWARE_X.md>" [--this-save "<C-nnn>"]
+#                  [--previous "<previous PROJECT_X.md>"] "<PROJECT_X.md>"
 #            --out     the output file; it must not exist yet. Name it
 #                      HARDWARE_<Project>.md [V] AIUPR-1.48 section 10,
 #                      checkpoint .zip rule 7. LF line ends.
-#          Needs record_core.py 2.2.0 or later in the same folder.
+#            --this-save, --previous  as for record_check.py 1.4.0: which
+#                      Hardware rows count as changed since the previous
+#                      save (record_core.hardware_form_findings).
+#          Needs record_core.py 2.3.0 or later in the same folder.
 # Output:  line 1: one JSON object (keys sorted); then a short text summary.
 # Exit:    0 file written; 1 not written, because the record defines an ID
 #          twice, a cell points to notes that aren't there, or a row that
-#          starts with "Shop: " doesn't follow rule 4b ("not_rule_4b");
+#          starts with "Shop: " doesn't follow rule 4b ("not_rule_4b"), or a
+#          row fails the row checks ("rule_4b_problems", see below);
 #          2 could not run.
 # History: 1.0.0  2026-12-07  First version (AIUPR_Scripts UPD-065,
 #                             UPD-068, MediaWiki_Hardware_Page_Creator
@@ -37,6 +42,10 @@
 #                             readers are record_core 2.2.0's (AIUPR_Scripts
 #                             UPD-073, MediaWiki_Hardware_Page_Creator REQ-004
 #                             part 2 and REQ-005 part 2). Claude (Opus 5.5)
+#          1.4.0  2026-12-07  The rule 4b row checks of record_core 2.3.0
+#                             before writing, --this-save and --previous
+#                             (MediaWiki_Hardware_Page_Creator REQ-006 part
+#                             2, AIUPR_Scripts UPD-074). Claude (Opus 5.5)
 """Write the hardware file of a project record, for a program to read.
 
 MediaWiki_Hardware_Page_Creator REQ-001 asks for "every Hardware and PCB
@@ -104,7 +113,18 @@ Every row also keeps its Maker / part number cell as written, in a column
 of that name (AIUPR_Scripts UPD-068). A 1.48 cell that doesn't follow rule
 4b is not split and is named in the JSON under "not_rule_4b"; then nothing
 is written and the exit code is 1 (MediaWiki_Hardware_Page_Creator REQ-004
-part 2), so a wrong row never reaches the file. Older rows ("pre-1.48") are passed through as written
+part 2), so a wrong row never reaches the file.
+
+Row checks (MediaWiki_Hardware_Page_Creator REQ-006 part 2): before writing,
+every row that starts with "Shop: " must pass
+record_core.hardware_standing_problems (no empty value and no word for not
+known, a State that starts with a Hardware state word of the record's rules
+version; a plain part number is allowed), and, in a record naming AIUPR-1.50
+or later, every row record_core.hardware_form_findings picks (changed since
+the previous save, a Date that can't be read, or new since --previous) must
+pass check item j in full, so a new row with no "Shop: " start fails too.
+Each failure is one entry of "rule_4b_problems"; then nothing is written and
+the exit code is 1. Older rows ("pre-1.48") are passed through as written
 and nothing in them is guessed: Maker and Part number are EMPTY, Source
 notes is the whole Source cell, and they get no shop rows.
 
@@ -122,10 +142,11 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 NAME = "hardware_build.py"
-CORE_NEEDED = (2, 2)
-USAGE = 'usage: python3 -I hardware_build.py --out "<HARDWARE_X.md>" "<PROJECT_X.md>"'
+CORE_NEEDED = (2, 3)
+USAGE = ('usage: python3 -I hardware_build.py --out "<HARDWARE_X.md>" [--this-save "<C-nnn>"] '
+         '[--previous "<previous PROJECT_X.md>"] "<PROJECT_X.md>"')
 LEGEND = ("<!--\nFact tags: [V] verified (source named) | [M] from memory, NOT verified | "
           "[A] assumed, NOT verified\nAnything an AI wrote without [M] or [A] is a verified fact.\n-->")
 EMPTY = "EMPTY"
@@ -153,15 +174,15 @@ _TRAILING = re.compile(r"\s" + _BLOCK_POINTER + r"$")
 
 def parse_args(args):
     """Return (options, paths, error)."""
-    options = {"out": None}
+    options = {"out": None, "this-save": None, "previous": None}
     paths = []
     index = 0
     while index < len(args):
         arg = args[index]
-        if arg == "--out":
+        if arg in ("--out", "--this-save", "--previous"):
             if index + 1 >= len(args):
-                return options, paths, "--out needs a value"
-            options["out"] = args[index + 1]
+                return options, paths, "%s needs a value" % arg
+            options[arg[2:]] = args[index + 1]
             index += 2
             continue
         if arg.startswith("--"):
@@ -363,6 +384,23 @@ def build(record, output):
     return "\n".join(out) + "\n"
 
 
+def row_problems(record, output, this_save, previous):
+    """The rule 4b row checks (see the module docstring), as a list of
+    {"id", "line", "problem"}."""
+    version = core.format_rules_version(record)
+    broken = set(row["id"] for row in output["not_rule_4b"])
+    problems = []
+    for info in core.hardware_row_infos(record):
+        if info["values"]["Source"].startswith("Shop: ") and info["id"] not in broken:
+            problems += [{"id": info["id"], "line": info["line"], "problem": problem}
+                         for problem in core.hardware_standing_problems(info["values"], info["state"], version)]
+    if version is not None and version >= core.HARDWARE_1_50_FROM:
+        for finding in core.hardware_form_findings(record, this_save, previous):
+            problems.append({"id": finding.text.split(",", 1)[0], "line": finding.line,
+                             "problem": "check item j: " + finding.text.split(": ", 1)[1]})
+    return problems
+
+
 def run(path, options, output):
     """Do the work for one record; fill output; return the exit code."""
     output["path"] = path
@@ -380,12 +418,28 @@ def run(path, options, output):
         if record_id in seen and record_id not in twice:
             twice.append(record_id)
         seen.add(record_id)
+    this_save = options["this-save"]
+    if this_save is not None and this_save not in [row_id for row_id, _key in core.changelog_times(record)]:
+        output["error"] = "--this-save %s is not a Changelog row of this record" % this_save
+        return 2
+    previous = None
+    if options["previous"] is not None:
+        try:
+            previous = core.read_record(options["previous"])
+        except OSError as error:
+            output["error"] = "can't read the --previous record: %s" % (error.strerror or error)
+            return 2
+        reason = core.why_not_a_record(previous)
+        if reason:
+            output["error"] = "--previous: %s" % reason
+            return 2
     text = build(record, output)
     output["record_bytes"] = record.size
+    output["rule_4b_problems"] = row_problems(record, output, this_save, previous)
     if twice:
         output["defined_twice"] = twice
         return 1
-    if text is None or output["not_rule_4b"]:
+    if text is None or output["not_rule_4b"] or output["rule_4b_problems"]:
         return 1
     if os.path.exists(options["out"]):
         output["error"] = "the output file %s exists already" % options["out"]
@@ -402,7 +456,7 @@ def main(argv, out=print):
     """Write the hardware file of the record named on the command line."""
     output = {"script": NAME, "version": __version__, "core": core.__version__, "exit_code": 2, "error": "",
               "path": None, "counts": {}, "multiline_cells": [], "missing_notes": [], "not_rule_4b": [],
-              "pre_148_rows": [], "defined_twice": [], "out": None, "out_bytes": None, "record_bytes": None}
+              "rule_4b_problems": [], "pre_148_rows": [], "defined_twice": [], "out": None, "out_bytes": None, "record_bytes": None}
     options, paths, error = parse_args(list(argv[1:]))
     if not error and tuple(int(part) for part in core.__version__.split(".")[:2]) < CORE_NEEDED:
         error = "record_core.py is %s; this script needs %d.%d or later" % ((core.__version__,) + CORE_NEEDED)
@@ -427,6 +481,8 @@ def main(argv, out=print):
         for row in output["not_rule_4b"]:
             out("%s: not written: %s %s starts the 1.48 form but doesn't follow rule 4b"
                 % (output["path"], row["id"], row["column"]))
+        for row in output["rule_4b_problems"]:
+            out("%s:%d: not written: %s: %s" % (output["path"], row["line"], row["id"], row["problem"]))
     else:
         counts = output["counts"]
         out("%s: hardware file written to %s, %d bytes: %d hardware, %d shop, %d board, %d board item, %d notes, "

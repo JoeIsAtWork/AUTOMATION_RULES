@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.2.0
+# Version: 2.3.0
 # Date:    2026-12-05
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
@@ -204,6 +204,15 @@
 #                             current_cell_state, notes_blocks, notes_value,
 #                             hardware_cell_value, previous_save_time and
 #                             changelog_times. Claude (Opus 5.5)
+#          2.3.0  2026-12-07  MediaWiki_Hardware_Page_Creator REQ-006
+#                             (AIUPR_Scripts UPD-074), read within rule 14j:
+#                             item j also checks a row whose Date can't be
+#                             read, and, given the record as it was at the
+#                             previous save, a row whose ID that record
+#                             doesn't define, whatever its Date; ten more
+#                             words for "not known"; hardware_form_findings
+#                             and hardware_standing_problems for
+#                             hardware_build.py. Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -224,7 +233,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.2.0"
+__version__ = "2.3.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -1058,7 +1067,10 @@ BOARD_MATCH = (("Draft", "Planned"), ("Built", "Have but Waiting"), ("In use", "
 # Whole values that stand for "not known" without being a rule 4b default
 # [A] the owner's approved plan of UPD-073; any other wording is checked by
 # reading. Compared case-blind, with one trailing "." taken off.
-NOT_KNOWN_WORDS = ("unknown", "not known", "n/a", "na", "tbd", "?", "-")
+NOT_KNOWN_WORDS = ("unknown", "not known", "n/a", "na", "tbd", "?", "-",
+                   # MediaWiki_Hardware_Page_Creator REQ-006 (UPD-074).
+                   "not sure", "unsure", "unk", "see notes", "ask owner", "to be checked", "to be confirmed",
+                   "pending", "missing", "blank")
 # Columns where "none" is not a default (rule 4b's defaults table).
 NONE_NOT_ALLOWED = ("Part", "What it does")
 # The Hardware columns item j reads, besides State.
@@ -2467,42 +2479,111 @@ def _hardware_form_problems(values, state):
     return problems
 
 
-def _hardware_findings(record, this_save=None):
-    """AIUPR-1.50 checks of a record built from the template that names 1.50
-    or later: item j (FINDING_HARDWARE_FORM, Record format rule 14j) for each
-    Hardware row added or amended since the previous save, and the board
-    match (FINDING_BOARD_MATCH, rule 4c), which doesn't stop the save."""
-    sections = {}
-    for section in record.sections(level=2):
-        sections.setdefault(section.title, section)
-    hardware = sections.get("Hardware")
+_DATE_TIME_START = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}) ([0-9]{2}):([0-9]{2})(?![0-9])")
+
+
+def hardware_row_infos(record, record_section=None):
+    """Return one dict per Hardware row, in order: id, line, values (the
+    HARDWARE_VALUE_COLUMNS at their current value, pointers followed), state,
+    date ("YYYY-MM-DD HH:MM" or "" when the Date cell can't be read that
+    way) and times (the Date and every amendment time in the row)."""
+    hardware = record_section or next((s for s in record.sections(level=2) if s.title == "Hardware"), None)
     if hardware is None:
         return []
-    findings = []
-    since = previous_save_time(record, this_save)
     start = amendment_rules_from(record)
     blocks = notes_blocks(record)
-    own_rows = {}
+    infos = []
     for names, row in _hardware_rows(record, hardware):
         cells = dict((name, row.cells[index]) for index, name in enumerate(names) if index < len(row.cells))
-        row_id = visible_text(row.cells[0]).strip() if row.cells else ""
-        values = {}
-        for column in HARDWARE_VALUE_COLUMNS:
-            values[column] = hardware_cell_value(record, blocks, start, cells.get(column, ""))[0]
-        state = hardware_cell_value(record, blocks, start, cells.get("State", ""), state=True)[0]
-        own = re.match(r"(PCB-[0-9]{3,})(?![\w-])", visible_text(values["Part"]).strip())
-        if own:
-            own_rows.setdefault(own.group(1), []).append((row_id, row.line, state))
-        found = _FULL_TIME.match(visible_text(cells.get("Date", "")).strip())
-        times = [_time_key(found.group(1), found.group(2), found.group(3))] if found and found.group(2) else []
+        values = dict((column, hardware_cell_value(record, blocks, start, cells.get(column, ""))[0])
+                      for column in HARDWARE_VALUE_COLUMNS)
+        found = _DATE_TIME_START.match(visible_text(cells.get("Date", "")).strip())
+        date = _time_key(found.group(1), found.group(2), found.group(3)) if found else ""
+        times = [date] if date else []
         for cell in cells.values():
             times += [key for key, _text in _split_cell_keys(cell)[1] if key]
-        if not times or (since and max(times) <= since):
+        infos.append({"id": visible_text(row.cells[0]).strip() if row.cells else "", "line": row.line,
+                      "values": values, "times": times, "date": date,
+                      "state": hardware_cell_value(record, blocks, start, cells.get("State", ""), state=True)[0]})
+    return infos
+
+
+def hardware_form_findings(record, this_save=None, previous=None, archive=None):
+    """Item j (Record format rule 14j; FINDING_HARDWARE_FORM) for every
+    Hardware row of the record, whatever its rules version, that is:
+      - changed since the previous save: its Date or an amendment time is
+        later than previous_save_time(record, this_save);
+      - dated in a way that can't be read as YYYY-MM-DD HH:MM, so nothing
+        shows it came before the save (MediaWiki_Hardware_Page_Creator
+        REQ-006, UPD-074); a row a "Converted" line marks as written before
+        AIUPR-1.33 may have the Date "unknown" (rule 15b) and is not picked
+        for that ("archive" helps find those rows, _converted_rows);
+      - new since previous, the record as it was at the previous save, when
+        given: an ID that record's Hardware doesn't define, whatever its
+        Date. Its Date at or before the previous save is a finding too (rule
+        9: a date comes from the clock).
+    """
+    since = previous_save_time(record, this_save)
+    before = None
+    if previous is not None:
+        before = set(info["id"] for info in hardware_row_infos(previous))
+    exempt = _converted_rows(record, archive)[0]
+    findings = []
+    for info in hardware_row_infos(record):
+        new = before is not None and info["id"] not in before
+        if new:
+            why = "new since the previous record"
+        elif not info["date"] and info["line"] not in exempt:
+            why = "its Date can't be read as YYYY-MM-DD HH:MM, so it counts as changed"
+        elif info["times"] and (not since or max(info["times"]) > since):
+            why = "changed since the previous save%s" % (" (%s)" % since if since else "")
+        else:
             continue
-        for problem in _hardware_form_problems(values, state):
-            findings.append(Finding(FINDING_HARDWARE_FORM, row.line, "%s, changed since the previous save%s: %s"
-                                    % (row_id, " (%s)" % since if since else "", problem)))
-    boards = sections.get("PCB boards")
+        problems = _hardware_form_problems(info["values"], info["state"])
+        if new and since and info["date"] and info["date"] <= since:
+            problems.insert(0, "its Date %s is not after the previous save (%s); a new row's Date comes from the "
+                            "clock (rule 9)" % (info["date"], since))
+        for problem in problems:
+            findings.append(Finding(FINDING_HARDWARE_FORM, info["line"], "%s, %s: %s" % (info["id"], why, problem)))
+    return findings
+
+
+def hardware_standing_problems(values, state, version):
+    """What keeps a row that starts with "Shop: " from being read without
+    guessing, whatever its Date (hardware_build.py; REQ-006 part 2): an
+    empty value or a word for not known (NOT_KNOWN_WORDS), and a State that
+    doesn't start with a Hardware state word of the record's rules version.
+    A plain part number is allowed (rule 4b, rows of AIUPR-1.48 and 1.49)."""
+    problems = []
+    for column in HARDWARE_VALUE_COLUMNS:
+        value = values.get(column, "")
+        if not value.strip():
+            problems.append("%s is empty" % column)
+        elif _not_known(value):
+            problems.append('%s is "%s", a word for not known' % (column, visible_text(value).strip()))
+    maker = split_maker_part(values.get("Maker / part number", ""))
+    if maker is not None and (_not_known(maker[0]) or _not_known(maker[1])):
+        problems.append("Maker / part number holds a word for not known")
+    shop = split_shop(values.get("Source", ""))
+    if shop is not None and any(_not_known(part) for item in shop[0] for part in item):
+        problems.append("a Shop item field holds a word for not known")
+    words = next(ledger.states for ledger in template_ledgers_for(version) if ledger.section == "Hardware")
+    if not _state_word(state, words):
+        problems.append("State does not start with a state word (%s)" % ", ".join(words))
+    return problems
+
+
+def _hardware_findings(record, this_save=None, previous=None, archive=None):
+    """AIUPR-1.50 checks of a record built from the template that names 1.50
+    or later: item j (hardware_form_findings) and the board match
+    (FINDING_BOARD_MATCH, rule 4c), which doesn't stop the save."""
+    boards = next((s for s in record.sections(level=2) if s.title == "PCB boards"), None)
+    findings = hardware_form_findings(record, this_save, previous, archive)
+    own_rows = {}
+    for info in hardware_row_infos(record):
+        own = re.match(r"(PCB-[0-9]{3,})(?![\w-])", visible_text(info["values"]["Part"]).strip())
+        if own:
+            own_rows.setdefault(own.group(1), []).append((info["id"], info["line"], info["state"]))
     for table in (boards.tables()[:1] if boards is not None else []):
         names = [visible_text(cell).strip() for cell in table.header]
         if "State" not in names:
@@ -2546,7 +2627,7 @@ def _template_findings(record, archive=None):
             + _round_and_size_findings(record, sections) + _converted_rows(record, archive)[1])
 
 
-def check_format(record, archive=None, this_save=None):
+def check_format(record, archive=None, this_save=None, previous=None):
     """Check a record for mistakes a person or an AI could be misled by.
 
     Three kinds of finding:
@@ -2597,7 +2678,8 @@ def check_format(record, archive=None, this_save=None):
     "Have but Waiting" is a Hardware state word, check item j (a finding of
     a kind in STOP_KINDS stops the save) and the board match. this_save is
     the ID of this save's own Changelog row when the record already holds
-    it (previous_save_time).
+    it (previous_save_time); previous is the record as it was at the
+    previous save, as a Record, or None (hardware_form_findings).
 
     Returns:
         A list of Finding, sorted by line.
@@ -2652,7 +2734,7 @@ def check_format(record, archive=None, this_save=None):
                      + _encoding_findings(record) + _template_findings(record, archive)
                      + _see_notes_findings(record))
         if version >= HARDWARE_1_50_FROM:
-            findings += _hardware_findings(record, this_save)
+            findings += _hardware_findings(record, this_save, previous, archive)
     # Rows before a Converted line's ID are exempt from rules 7 and 9 as a
     # whole: state words and every date or time finding (Record format rule
     # 15b; AIUPR_Scripts UPD-011).
