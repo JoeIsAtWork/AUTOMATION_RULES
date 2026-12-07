@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    hardware_build.py
-# Version: 1.0.0
+# Version: 1.1.0
 # Date:    2026-12-07
 # Usage:   python3 -I hardware_build.py --out "<HARDWARE_X.md>" "<PROJECT_X.md>"
 #            --out     the output file; it must not exist yet. Name it
@@ -11,11 +11,16 @@
 #          Needs record_core.py 2.1.0 or later in the same folder.
 # Output:  line 1: one JSON object (keys sorted); then a short text summary.
 # Exit:    0 file written; 1 not written, because the record defines an ID
-#          twice or a cell points to a notes amendment that isn't there;
+#          twice or a cell points to notes that aren't there;
 #          2 could not run.
 # History: 1.0.0  2026-12-07  First version (AIUPR_Scripts UPD-065,
 #                             UPD-068, MediaWiki_Hardware_Page_Creator
 #                             REQ-001).
+#                             Claude (Opus 5.5)
+#          1.1.0  2026-12-07  ## Notes (each notes block a plain or trailing
+#                             pointer names, once) and ## Pointers
+#                             (AIUPR_Scripts UPD-069,
+#                             MediaWiki_Hardware_Page_Creator REQ-002).
 #                             Claude (Opus 5.5)
 """Write the hardware file of a project record, for a program to read.
 
@@ -26,13 +31,29 @@ kind with fixed columns, every value in full on one line, a pipe written
 \\|, one fixed word for an empty value.
 
 The file holds the tag legend, the title "# HARDWARE_<Project>", then
-exactly five tables, each under its fixed ## heading, and nothing else:
+exactly seven tables, each under its fixed ## heading, and nothing else:
   ## Project              | Key | Value |
   ## Hardware             HARDWARE_COLUMNS below
   ## Hardware shops       | ID | N | Shop | Item number | URL |
   ## PCB boards           | ID | File | Board | Size (W x H) | Layers | State |
   ## PCB board items      | ID | Item | Value |
-A table with no rows is its header and divider only.
+  ## Notes                | Notes ID | Value |
+  ## Pointers             | ID | Column | Notes ID | Kind |
+A table with no rows is its header and divider only. The first five are
+the same as in 1.0.0; the last two came with 1.1.0 (AIUPR_Scripts UPD-069,
+MediaWiki_Hardware_Page_Creator REQ-002).
+
+Pointers to a whole notes block: a cell whose current value is only
+"See ### <name> notes" (the heading in a code span or not, with or without
+" above", " below" or a full stop) is "plain"; a cell that ends with one
+after other text is "trailing". Such a cell stays as written. It gets one
+## Pointers row (ID, column, the block's name, plain or trailing), and the
+block it names goes once into ## Notes: every line under its ### heading,
+word for word, blank lines at the start and end left out, on one line with
+the escapes below. The block is not read as a current value: it may hold
+amendments, and a pointer to the whole block names none (the owner chose
+this form over copying the block into each cell). A pointer to a block the
+record doesn't have: nothing is written and the exit code is 1.
 
 Values:
   - each cell at its current value: a State cell is its last amendment
@@ -83,7 +104,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 NAME = "hardware_build.py"
 CORE_NEEDED = (2, 1)
 USAGE = 'usage: python3 -I hardware_build.py --out "<HARDWARE_X.md>" "<PROJECT_X.md>"'
@@ -101,6 +122,8 @@ HARDWARE_COLUMNS = ("ID", "Group", "Part", "Maker / part number", "Maker", "Part
 SHOP_COLUMNS = ("ID", "N", "Shop", "Item number", "URL")
 PCB_COLUMNS = ("ID", "File", "Board", "Size (W x H)", "Layers", "State")
 PCB_ITEM_COLUMNS = ("ID", "Item", "Value")
+NOTES_COLUMNS = ("Notes ID", "Value")
+POINTER_COLUMNS = ("ID", "Column", "Notes ID", "Kind")
 # The record's column names [V] AIUPR-1.48 section 5, Record format rule 4.
 HW_SOURCE = {"Part": "Part", "Where": "Where", "Power": "Power", "What it does": "What it does", "State": "State"}
 HW_MAKER = "Maker / part number"
@@ -111,6 +134,9 @@ _POINTER = re.compile(r"See ### (%s) notes, amendment of ([0-9]{4}-[0-9]{2}-[0-9
 _MOVED = re.compile(r"\s*\*\*Moved\s+[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}\*\*\s*by\s+.+?\s+to\s+### "
                     r"%s notes\s*$" % core.ID_PATTERN)
 _BLOCK_START = re.compile(r"\*\*(?:Amended|Moved)\s+[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_BLOCK_POINTER = r"[Ss]ee `?### ([^`\n]+?) notes`?(?: above| below)?\.?"
+_PLAIN = re.compile(_BLOCK_POINTER)
+_TRAILING = re.compile(r"\s" + _BLOCK_POINTER + r"$")
 _SHOP_SPAN = re.compile(r"`([^`]*)`")
 _FULL_TIME = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}) ([0-9]{2}):([0-9]{2})")
 
@@ -202,13 +228,24 @@ def table(columns, rows):
 
 
 def notes_blocks(record):
-    """Map "<ID> notes" to its ### section."""
+    """Map "<name> notes" to its ### section, for every ### heading that ends
+    with " notes" (rule 8c names "<ID> notes"; a plain pointer may name any)."""
     blocks = {}
     for section in record.sections(level=3):
         title = section.title.strip()
-        if core._NOTES_HEADING.fullmatch(title):
+        if title.endswith(" notes"):
             blocks.setdefault(title, section)
     return blocks
+
+
+def block_text(record, block):
+    """Every line under a ### heading, word for word, blank ends left out."""
+    lines = list(record.lines[block.line:block.last_line])
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines)
 
 
 def notes_value(record, blocks, notes_id, when):
@@ -245,6 +282,8 @@ class Reader:
         self.blocks = notes_blocks(record)
         self.multiline = []
         self.missing = []
+        self.pointers = []
+        self.notes = []
 
     def value(self, row_id, column, cell, state=False):
         """The cell's current value; notes pointers followed."""
@@ -257,6 +296,16 @@ class Reader:
                 self.missing.append({"id": row_id, "column": column, "pointer": value})
                 return value
             value = found
+        plain, trailing = _PLAIN.fullmatch(value), _TRAILING.search(value)
+        if plain or trailing:
+            name = (plain or trailing).group(1).strip()
+            block = self.blocks.get("%s notes" % name)
+            if block is None:
+                self.missing.append({"id": row_id, "column": column, "pointer": (plain or trailing).group(0).strip()})
+            else:
+                self.pointers.append([row_id, column, name, "plain" if plain else "trailing"])
+                if name not in [entry[0] for entry in self.notes]:
+                    self.notes.append([name, block_text(self.record, block)])
         lines = value.split("\n")
         if len(lines) > 1:
             kind = "table" if any(line.strip().startswith("|") for line in lines) else (
@@ -420,7 +469,7 @@ def project_rows(record, reader):
         if section.name == "Brief and project rules" and "#" in names and "Answer" in names:
             for row in tbl.rows:
                 if core.visible_text(cell(row.cells, names, "#")).strip() == "1":
-                    brief = reader.value("Brief 1", "Answer", cell(row.cells, names, "Answer"))
+                    brief = reader.value("Project", "Brief item 1", cell(row.cells, names, "Answer"))
     main = header.get("Main file and version", "").strip()
     span = re.match(r"`([^`]+)`\s*(.*)$", main)
     main_file, main_version = (span.group(1), span.group(2).strip()) if span else (main, "")
@@ -442,14 +491,16 @@ def build(record, output):
     output["multiline_cells"] = reader.multiline
     output["missing_notes"] = reader.missing
     output["counts"] = {"hardware": len(hardware), "shops": len(shops), "pcb_boards": len(boards),
-                        "pcb_board_items": len(items)}
+                        "pcb_board_items": len(items), "notes": len(reader.notes), "pointers": len(reader.pointers)}
     if reader.missing:
         return None
     name = project[0][1] or (record.title[len("PROJECT_"):] if record.title.startswith("PROJECT_") else record.title)
     out = [LEGEND, "# HARDWARE_%s" % name]
     for heading, columns, rows in (("Project", PROJECT_COLUMNS, project), ("Hardware", HARDWARE_COLUMNS, hardware),
                                    ("Hardware shops", SHOP_COLUMNS, shops), ("PCB boards", PCB_COLUMNS, boards),
-                                   ("PCB board items", PCB_ITEM_COLUMNS, items)):
+                                   ("PCB board items", PCB_ITEM_COLUMNS, items),
+                                   ("Notes", NOTES_COLUMNS, reader.notes),
+                                   ("Pointers", POINTER_COLUMNS, reader.pointers)):
         out += ["", "## %s" % heading, ""] + table(columns, rows)
     return "\n".join(out) + "\n"
 
@@ -513,13 +564,14 @@ def main(argv, out=print):
         if output["defined_twice"]:
             out("%s: not written: IDs defined twice: %s" % (output["path"], ", ".join(output["defined_twice"])))
         for missing in output["missing_notes"]:
-            out("%s: not written: %s %s points to a notes amendment that isn't there: %s"
+            out("%s: not written: %s %s points to notes that aren't there: %s"
                 % (output["path"], missing["id"], missing["column"], missing["pointer"]))
     else:
         counts = output["counts"]
-        out("%s: hardware file written to %s, %d bytes: %d hardware, %d shop, %d board, %d board item rows"
-            % (output["path"], output["out"], output["out_bytes"], counts["hardware"], counts["shops"],
-               counts["pcb_boards"], counts["pcb_board_items"]))
+        out("%s: hardware file written to %s, %d bytes: %d hardware, %d shop, %d board, %d board item, %d notes, "
+            "%d pointer rows" % (output["path"], output["out"], output["out_bytes"], counts["hardware"],
+                                 counts["shops"], counts["pcb_boards"], counts["pcb_board_items"], counts["notes"],
+                                 counts["pointers"]))
     return code
 
 
