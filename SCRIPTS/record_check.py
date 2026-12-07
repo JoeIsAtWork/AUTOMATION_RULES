@@ -2,11 +2,12 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_check.py
-# Version: 1.2.0
-# Date:    2026-12-04
+# Version: 1.3.0
+# Date:    2026-12-07
 # Usage:   python3 -I record_check.py [--summary] [--lines "<a,b-c>"] [--ids "<ID,ID>"]
 #                  [--by "<who>"] [--when "YYYY-MM-DD HH:MM"]
-#                  [--archive "<PROJECT_X_ARCHIVE.md>"] "<PROJECT_X.md>" ["<PROJECT_Y.md>" ...]
+#                  [--archive "<PROJECT_X_ARCHIVE.md>"] [--this-save "<C-nnn>"]
+#                  "<PROJECT_X.md>" ["<PROJECT_Y.md>" ...]
 #            --summary short output: the JSON holds counts by kind and only
 #                      the findings on rows that are not exempt (Record
 #                      format rule 15b); exempt rows get one count line per
@@ -23,6 +24,11 @@
 #                      from a clock and pass it in. Without it no row is given.
 #            --archive the record's archive, when it is not beside the record
 #                      as PROJECT_<Project>_ARCHIVE.md; only with one record.
+#            --this-save the ID of this save's own Changelog row, when the
+#                      record checked already holds it: check item j then
+#                      takes the Changelog row before it as the previous
+#                      save; without it the newest Changelog row counts.
+#                      Only with one record.
 #          A record under AIUPR-1.41 or later also gets one warning line for
 #          each amendment that may not hold its cell's complete value
 #          (Record format rule 8a): "line <n>: ...". Warnings don't change
@@ -30,7 +36,12 @@
 #          Needs record_core.py 2.1.0 or later in the same folder.
 # Output:  line 1: one JSON object (keys sorted); then a short text summary.
 # Exit:    0 passed, 1 findings, 2 could not run (bad arguments, a file that
-#          can't be read or is not a project record).
+#          can't be read or is not a project record), 3 a finding that stops
+#          the save (Record format rule 14j, "hardware form"; AIUPR-1.50),
+#          whatever else was found. With two or more records, 2 wins, then 3.
+#          A record under AIUPR-1.50 or later built from the template also
+#          gets check item j and the board match (record_core 2.2.0); the
+#          JSON lists item j's findings again under "stops_save".
 # History: 1.0.0  2026-12-03  First version, AIUPR_Scripts SCR-1.0 (UPD-002).
 #                             Ported from md_project_reader_check.py 0.4.0
 #                             (SHA-256 704c4dfb1dbac4d7a0a2f8f0af8ef22fade8d5718318e85f47b75394e891a686)
@@ -50,6 +61,11 @@
 #                             (partial_amendments), one line each with its line
 #                             number; needs record_core 2.1.0 (Rotary_Table
 #                             REQ-001, AIUPR_Scripts UPD-034). Claude (Opus 5.5)
+#          1.3.0  2026-12-07  AIUPR-1.50 (MediaWiki_Hardware_Page_Creator
+#                             REQ-004 and REQ-005, AIUPR_Scripts UPD-073):
+#                             --this-save, exit code 3 and "stops_save" for
+#                             check item j; needs record_core 2.2.0.
+#                             Claude (Opus 5.5)
 """Format check for project records (AIUPR-1.39 section 5, Record format rule 14).
 
 The files are opened for reading only. Nothing in this program writes,
@@ -68,10 +84,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 NAME = "record_check.py"
 # The oldest record_core.py this file works with.
-CORE_NEEDED = (2, 1)
+CORE_NEEDED = (2, 2)
 _WHEN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}")
 _RECORD_NAME = re.compile(r"(PROJECT_.+)\.md", re.IGNORECASE)
 _LINES = re.compile(r"[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*")
@@ -81,7 +97,7 @@ _ARCHIVE_NAMED = re.compile(r"`(PROJECT_[^`/]+_ARCHIVE\.md)`")
 NOT_BESIDE = "is not beside the record; not compared"
 
 USAGE = ('usage: python3 -I record_check.py [--summary] [--lines "<a,b-c>"] [--ids "<ID,ID>"] '
-         '[--by "<who>"] [--when "YYYY-MM-DD HH:MM"] [--archive "<archive.md>"] "<PROJECT_X.md>" '
+         '[--by "<who>"] [--when "YYYY-MM-DD HH:MM"] [--archive "<archive.md>"] [--this-save "<C-nnn>"] "<PROJECT_X.md>" '
          '["<PROJECT_Y.md>" ...]')
 
 
@@ -94,7 +110,8 @@ def parse_args(args):
     Returns:
         (options dict, paths list, error text or "").
     """
-    options = {"by": "Owner", "when": None, "archive": None, "summary": False, "lines": None, "ids": None}
+    options = {"by": "Owner", "when": None, "archive": None, "summary": False, "lines": None, "ids": None,
+               "this-save": None}
     paths = []
     index = 0
     while index < len(args):
@@ -103,7 +120,7 @@ def parse_args(args):
             options["summary"] = True
             index += 1
             continue
-        if arg in ("--by", "--when", "--archive", "--lines", "--ids"):
+        if arg in ("--by", "--when", "--archive", "--lines", "--ids", "--this-save"):
             if index + 1 >= len(args):
                 return options, paths, "%s needs a value" % arg
             options[arg[2:]] = args[index + 1]
@@ -117,6 +134,8 @@ def parse_args(args):
         return options, paths, "no record named"
     if options["when"] is not None and not _WHEN.fullmatch(options["when"]):
         return options, paths, '--when "%s" is not YYYY-MM-DD HH:MM' % options["when"]
+    if options["this-save"] is not None and len(paths) != 1:
+        return options, paths, "--this-save works with one record only"
     if options["archive"] is not None and len(paths) != 1:
         return options, paths, "--archive works with one record only"
     if options["lines"] is not None and not _LINES.fullmatch(options["lines"]):
@@ -196,7 +215,7 @@ def check_file(path, options):
     """
     result = {"path": path, "archive": None, "status": "", "reason": "", "rules_version": None,
               "template": None, "lines": 0, "ids_defined": 0, "summary": "", "findings": [],
-              "test_record_row": None, "warnings": []}
+              "test_record_row": None, "warnings": [], "stops_save": []}
     try:
         record = core.read_record(path)
     except OSError as error:
@@ -216,7 +235,12 @@ def check_file(path, options):
             result["status"] = "not checked"
             result["reason"] = "can't read the archive: %s" % (error.strerror or error)
             return 2, result
-    findings = core.check_format(record, archive)
+    this_save = options["this-save"]
+    if this_save is not None and this_save not in [row_id for row_id, _key in core.changelog_times(record)]:
+        result["status"] = "not checked"
+        result["reason"] = "--this-save %s is not a Changelog row of this record" % this_save
+        return 2, result
+    findings = core.check_format(record, archive, this_save)
     version = core.format_rules_version(record)
     result["rules_version"] = "AIUPR-%d.%d" % version if version else None
     result["template"] = core.template_version(record)
@@ -257,10 +281,12 @@ def check_file(path, options):
         result["not_compared"] = len(not_beside)
     result["findings"] = [{"line": f.line, "kind": f.kind, "text": f.text} for f in shown]
     result["status"] = "findings" if findings else "passed"
+    stops = [f for f in findings if f.kind in core.STOP_KINDS]
+    result["stops_save"] = [{"line": f.line, "kind": f.kind, "text": f.text} for f in stops]
     if options["when"] is not None:
         result["test_record_row"] = core.test_record_row(record, findings, options["when"], options["by"],
                                                          "%s %s" % (NAME, __version__))
-    return (1 if findings else 0), result
+    return (3 if stops else 1 if findings else 0), result
 
 
 def main(argv, out=print):
@@ -289,7 +315,7 @@ def main(argv, out=print):
         code, result = check_file(path, options)
         codes.append(code)
         output["files"].append(result)
-    output["exit_code"] = max(codes)
+    output["exit_code"] = 2 if 2 in codes else max(codes)
     out(json.dumps(output, sort_keys=True, ensure_ascii=False))
     out("%s %s, record_core %s" % (NAME, __version__, core.__version__))
     for result in output["files"]:
@@ -307,6 +333,9 @@ def main(argv, out=print):
             out("%s: %d of %d findings on the selected rows" % (result["path"], len(result["findings"]),
                                                                result["selected_from"]))
         out("%s: %s" % (result["path"], result["summary"]))
+        if result["stops_save"]:
+            out("%s: %d findings stop the save (Record format rule 14j): nothing is saved until they are fixed"
+                % (result["path"], len(result["stops_save"])))
         if result["test_record_row"]:
             out(result["test_record_row"])
     return output["exit_code"]

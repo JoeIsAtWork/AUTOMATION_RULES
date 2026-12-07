@@ -2,16 +2,17 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    hardware_build.py
-# Version: 1.2.0
+# Version: 1.3.0
 # Date:    2026-12-07
 # Usage:   python3 -I hardware_build.py --out "<HARDWARE_X.md>" "<PROJECT_X.md>"
 #            --out     the output file; it must not exist yet. Name it
 #                      HARDWARE_<Project>.md [V] AIUPR-1.48 section 10,
 #                      checkpoint .zip rule 7. LF line ends.
-#          Needs record_core.py 2.1.0 or later in the same folder.
+#          Needs record_core.py 2.2.0 or later in the same folder.
 # Output:  line 1: one JSON object (keys sorted); then a short text summary.
 # Exit:    0 file written; 1 not written, because the record defines an ID
-#          twice or a cell points to notes that aren't there;
+#          twice, a cell points to notes that aren't there, or a row that
+#          starts with "Shop: " doesn't follow rule 4b ("not_rule_4b");
 #          2 could not run.
 # History: 1.0.0  2026-12-07  First version (AIUPR_Scripts UPD-065,
 #                             UPD-068, MediaWiki_Hardware_Page_Creator
@@ -28,6 +29,14 @@
 #                             UPD-072, MediaWiki_Hardware_Page_Creator
 #                             REQ-003).
 #                             Claude (Opus 5.5)
+#          1.3.0  2026-12-07  AIUPR-1.50: the part number is read from the
+#                             code span at the end of Maker / part number
+#                             (a plain one in a 1.48 or 1.49 row is still
+#                             read); nothing is written and the exit code is
+#                             1 when "not_rule_4b" is not empty; the cell
+#                             readers are record_core 2.2.0's (AIUPR_Scripts
+#                             UPD-073, MediaWiki_Hardware_Page_Creator REQ-004
+#                             part 2 and REQ-005 part 2). Claude (Opus 5.5)
 """Write the hardware file of a project record, for a program to read.
 
 MediaWiki_Hardware_Page_Creator REQ-001 asks for "every Hardware and PCB
@@ -83,16 +92,19 @@ followed) starts with "Shop: "; never by the row's Date or the record's
 rules version [V] AIUPR-1.49 section 5, Record format rule 4b. A plain
 "See ### ... notes" Source is not followed for this test, so that row is
 pre-1.48. Only 1.48 rows are split (rule 4b):
-  - Maker and Part number: the Maker / part number cell cut at its last
-    space [A] rule 4b says "the maker's name, a space, then the maker's part
-    number", so a part number that holds a space would be cut wrong;
+  - Maker and Part number: the maker, then the part number from the one
+    code span at the end of the Maker / part number cell [V] AIUPR-1.50
+    Record format rule 4b; a part number written plainly, as a row written
+    under AIUPR-1.48 or 1.49 may hold, is cut at the cell's last space
+    (record_core.split_maker_part);
   - the Shop part of Source: one Hardware shops row per code span, its
     three fields cut at "; "; the rest of the cell after "; " is Source
     notes.
 Every row also keeps its Maker / part number cell as written, in a column
 of that name (AIUPR_Scripts UPD-068). A 1.48 cell that doesn't follow rule
-4b is not split: the row is treated like an older one and named in the JSON
-under "not_rule_4b". Older rows ("pre-1.48") are passed through as written
+4b is not split and is named in the JSON under "not_rule_4b"; then nothing
+is written and the exit code is 1 (MediaWiki_Hardware_Page_Creator REQ-004
+part 2), so a wrong row never reaches the file. Older rows ("pre-1.48") are passed through as written
 and nothing in them is guessed: Maker and Part number are EMPTY, Source
 notes is the whole Source cell, and they get no shop rows.
 
@@ -110,9 +122,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 NAME = "hardware_build.py"
-CORE_NEEDED = (2, 1)
+CORE_NEEDED = (2, 2)
 USAGE = 'usage: python3 -I hardware_build.py --out "<HARDWARE_X.md>" "<PROJECT_X.md>"'
 LEGEND = ("<!--\nFact tags: [V] verified (source named) | [M] from memory, NOT verified | "
           "[A] assumed, NOT verified\nAnything an AI wrote without [M] or [A] is a verified fact.\n-->")
@@ -134,15 +146,9 @@ HW_SOURCE = {"Part": "Part", "Where": "Where", "Power": "Power", "What it does":
 HW_MAKER = "Maker / part number"
 HW_SOURCE_CELL = "Source"
 STATE_COLUMNS = ("state",)
-_POINTER = re.compile(r"See ### (%s) notes, amendment of ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2})"
-                      % core.ID_PATTERN)
-_MOVED = re.compile(r"\s*\*\*Moved\s+[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}\*\*\s*by\s+.+?\s+to\s+### "
-                    r"%s notes\s*$" % core.ID_PATTERN)
-_BLOCK_START = re.compile(r"\*\*(?:Amended|Moved)\s+[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _BLOCK_POINTER = r"[Ss]ee `?### ([^`\n]+?) notes`?(?: above| below)?\.?"
 _PLAIN = re.compile(_BLOCK_POINTER)
 _TRAILING = re.compile(r"\s" + _BLOCK_POINTER + r"$")
-_SHOP_SPAN = re.compile(r"`([^`]*)`")
 
 
 def parse_args(args):
@@ -169,54 +175,6 @@ def parse_args(args):
     return options, paths, ""
 
 
-# split_cell, current_value and current_state are the same as in
-# current_view_build.py 1.0.0, so both scripts read a cell the same way.
-def split_cell(cell):
-    """Cut a cell into its original text and its amendments, keeping code
-    spans as written; an amendment form inside a code span is an example.
-
-    Returns:
-        (original text, list of (key "YYYY-MM-DD HH:MM" or "", text)).
-    """
-    blank = core._without_code(cell)
-    matches = list(core._AMENDED.finditer(blank))
-    if not matches:
-        return cell, []
-    parts = []
-    for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(cell)
-        begin = match.end()
-        while begin > match.start() and blank[begin - 1] in " \t":
-            begin -= 1
-        while begin < end and cell[begin] in " \t":
-            begin += 1
-        found = core._FULL_TIME.search(match.group(1))
-        key = core._time_key(found.group(1), found.group(2), found.group(3)) if found else ""
-        parts.append((key, cell[begin:end]))
-    return cell[:matches[0].start()], parts
-
-
-def current_value(cell, start):
-    """Return a cell's current value (Record format rules 8b and 8d); start
-    is amendment_rules_from(record)."""
-    original, parts = split_cell(cell)
-    value = original.strip()
-    for key, text in parts:
-        text = text.strip()
-        if start is not None and key and key >= start:
-            value = text
-        else:
-            value = (value + " " + text).strip()
-    return value
-
-
-def current_state(cell):
-    """Return a State cell's current state: its last amendment's text, or its
-    original text (rule 7)."""
-    original, parts = split_cell(cell)
-    return (parts[-1][1] if parts else original).strip()
-
-
 def escape(value):
     """One line, three escapes; EMPTY for an empty value."""
     if value == "":
@@ -231,17 +189,6 @@ def table(columns, rows):
     return lines
 
 
-def notes_blocks(record):
-    """Map "<name> notes" to its ### section, for every ### heading that ends
-    with " notes" (rule 8c names "<ID> notes"; a plain pointer may name any)."""
-    blocks = {}
-    for section in record.sections(level=3):
-        title = section.title.strip()
-        if title.endswith(" notes"):
-            blocks.setdefault(title, section)
-    return blocks
-
-
 def block_text(record, block):
     """Every line under a ### heading, word for word, blank ends left out."""
     lines = list(record.lines[block.line:block.last_line])
@@ -252,38 +199,13 @@ def block_text(record, block):
     return "\n".join(lines)
 
 
-def notes_value(record, blocks, notes_id, when):
-    """The complete value an 8c pointer names, or None when it isn't there."""
-    block = blocks.get("%s notes" % notes_id)
-    if block is None:
-        return None
-    marker = "**Amended %s**" % when
-    lines = record.lines[block.line:block.last_line]
-    for index, line in enumerate(lines):
-        at = line.find(marker)
-        if at < 0:
-            continue
-        rest = line[at + len(marker):]
-        found = re.match(r"\s*by\s+[^:\n]+?\s*:[ \t]*|\s*:[ \t]*", rest)
-        first = rest[found.end():] if found else rest
-        body = [first]
-        for later in lines[index + 1:]:
-            if _BLOCK_START.match(later.strip()) or later.startswith("#"):
-                break
-            body.append(later)
-        while body and not body[-1].strip():
-            body.pop()
-        return "\n".join(body).strip()
-    return None
-
-
 class Reader:
     """Reads cells of one record at their current value, pointers followed."""
 
     def __init__(self, record):
         self.record = record
         self.start = core.amendment_rules_from(record)
-        self.blocks = notes_blocks(record)
+        self.blocks = core.notes_blocks(record)
         self.multiline = []
         self.missing = []
         self.pointers = []
@@ -291,15 +213,10 @@ class Reader:
 
     def value(self, row_id, column, cell, state=False):
         """The cell's current value; notes pointers followed."""
-        value = current_state(cell) if state else current_value(cell, self.start)
-        value = _MOVED.sub("", value).strip()
-        pointer = _POINTER.fullmatch(value)
-        if pointer:
-            found = notes_value(self.record, self.blocks, pointer.group(1), pointer.group(2))
-            if found is None:
-                self.missing.append({"id": row_id, "column": column, "pointer": value})
-                return value
-            value = found
+        value, pointer, found = core.hardware_cell_value(self.record, self.blocks, self.start, cell, state)
+        if not found:
+            self.missing.append({"id": row_id, "column": column, "pointer": pointer})
+            return value
         plain, trailing = _PLAIN.fullmatch(value), _TRAILING.search(value)
         if plain or trailing:
             name = (plain or trailing).group(1).strip()
@@ -316,43 +233,6 @@ class Reader:
                 "paragraphs" if any(not line.strip() for line in lines) else "lines")
             self.multiline.append({"id": row_id, "column": column, "kind": kind})
         return value
-
-
-def split_maker(value):
-    """(maker, part number) of a rule 4b cell, or None when it can't be cut."""
-    if " " not in value.strip():
-        return None
-    maker, part = value.strip().rsplit(" ", 1)
-    return (maker.strip(), part) if maker.strip() and part else None
-
-
-def split_source(value):
-    """(list of (shop, item, url), notes) of a rule 4b Source cell, or None."""
-    if not value.startswith("Shop: "):
-        return None
-    rest = value[len("Shop: "):]
-    if rest == "none" or rest.startswith("none; "):
-        return [], rest[len("none; "):] if rest.startswith("none; ") else ""
-    items, at = [], 0
-    while True:
-        span = _SHOP_SPAN.match(rest, at)
-        if not span:
-            return None
-        fields = span.group(1).split("; ")
-        if len(fields) != 3 or any(not field.strip() for field in fields):
-            return None
-        items.append(tuple(field.strip() for field in fields))
-        at = span.end()
-        if rest.startswith(", `", at):
-            at += 2
-            continue
-        break
-    tail = rest[at:]
-    if tail == "":
-        return items, ""
-    if tail.startswith("; "):
-        return items, tail[2:]
-    return None
 
 
 def column_index(header):
@@ -395,12 +275,12 @@ def hardware_rows(record, reader, output):
             new = source_cell.startswith("Shop: ")
             maker, part, notes, items = "", "", source_cell, []
             if new:
-                cut, source = split_maker(maker_cell), split_source(source_cell)
+                cut, source = core.split_maker_part(maker_cell), core.split_shop(source_cell)
                 if cut is None or source is None:
                     output["not_rule_4b"].append({"id": row_id, "column": HW_MAKER if cut is None else
                                                   HW_SOURCE_CELL})
                 else:
-                    (maker, part), (items, notes) = cut, source
+                    (maker, part, _in_span), (items, notes) = cut, source
             else:
                 output["pre_148_rows"].append(row_id)
             rows.append([row_id, group, get("Part"), maker_cell, maker, part, get("Where"), get("Power"),
@@ -505,7 +385,7 @@ def run(path, options, output):
     if twice:
         output["defined_twice"] = twice
         return 1
-    if text is None:
+    if text is None or output["not_rule_4b"]:
         return 1
     if os.path.exists(options["out"]):
         output["error"] = "the output file %s exists already" % options["out"]
@@ -544,6 +424,9 @@ def main(argv, out=print):
         for missing in output["missing_notes"]:
             out("%s: not written: %s %s points to notes that aren't there: %s"
                 % (output["path"], missing["id"], missing["column"], missing["pointer"]))
+        for row in output["not_rule_4b"]:
+            out("%s: not written: %s %s starts the 1.48 form but doesn't follow rule 4b"
+                % (output["path"], row["id"], row["column"]))
     else:
         counts = output["counts"]
         out("%s: hardware file written to %s, %d bytes: %d hardware, %d shop, %d board, %d board item, %d notes, "

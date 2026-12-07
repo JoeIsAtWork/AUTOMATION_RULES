@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.1.2
+# Version: 2.2.0
 # Date:    2026-12-05
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
@@ -189,6 +189,21 @@
 #                             the row's date only when no date comes before it.
 #                             The scripts' results are unchanged apart from the
 #                             record_core version they name. Claude (Opus 5.5)
+#          2.2.0  2026-12-07  AIUPR-1.50 Record format rules 4b, 4c and 14j
+#                             (MediaWiki_Hardware_Page_Creator REQ-004 and
+#                             REQ-005, AIUPR_Scripts UPD-073), from a record
+#                             naming AIUPR-1.50 or later that was built from
+#                             the template: "Have but Waiting" is a Hardware
+#                             state word (template_ledgers_for); check item j,
+#                             "hardware form", a finding that stops the save
+#                             (STOP_KINDS); "board match" between a board and
+#                             its own Hardware row. Shared readers for the
+#                             Hardware cells: split_maker_part (the part number
+#                             in a code span, or plain in a 1.48 or 1.49 row),
+#                             split_shop, current_cell_value,
+#                             current_cell_state, notes_blocks, notes_value,
+#                             hardware_cell_value, previous_save_time and
+#                             changelog_times. Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -209,7 +224,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.1.2"
+__version__ = "2.2.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -896,10 +911,16 @@ FINDING_NOTES = "notes block"
 FINDING_LONG_CELL = "long cell"
 FINDING_ROUND = "round closing"
 FINDING_SIZE = "size"
+# AIUPR-1.50 (see _hardware_findings). A finding of a kind in STOP_KINDS
+# stops the save (Record format rule 14j).
+FINDING_HARDWARE_FORM = "hardware form"
+FINDING_BOARD_MATCH = "board match"
+STOP_KINDS = (FINDING_HARDWARE_FORM,)
 FINDING_KINDS = (FINDING_DUPLICATE, FINDING_MISSING, FINDING_DATE, FINDING_HEADER, FINDING_SECTION,
                  FINDING_COLUMNS, FINDING_ID_FORM, FINDING_STATE, FINDING_AMENDMENT, FINDING_TABLE,
                  FINDING_VERSIONS, FINDING_ENCODING, FINDING_TEMPLATE, FINDING_ONE_TABLE, FINDING_ID_ORDER,
-                 FINDING_NOTES, FINDING_LONG_CELL, FINDING_ROUND, FINDING_SIZE)
+                 FINDING_NOTES, FINDING_LONG_CELL, FINDING_ROUND, FINDING_SIZE, FINDING_HARDWARE_FORM,
+                 FINDING_BOARD_MATCH)
 
 
 @dataclass
@@ -1028,6 +1049,20 @@ TEMPLATE_LEDGERS = tuple(FOLDERS_LEDGER_1_34 if ledger.section == "Folders" else
 )
 # The one ledger that may be split into group tables under ### headings.
 GROUPED_LEDGER = "Hardware"
+# AIUPR-1.50 [V] its section 5, Record format rules 4b, 4c and 14j: the
+# Hardware state word "Have but Waiting", check item j and the board match.
+HARDWARE_1_50_FROM = (1, 50)
+HARDWARE_STATES_1_50 = ("Planned", "Have but Waiting", "In use", "Removed")
+# A board's state and the state its own Hardware row must have (rule 4c).
+BOARD_MATCH = (("Draft", "Planned"), ("Built", "Have but Waiting"), ("In use", "In use"), ("Retired", "Removed"))
+# Whole values that stand for "not known" without being a rule 4b default
+# [A] the owner's approved plan of UPD-073; any other wording is checked by
+# reading. Compared case-blind, with one trailing "." taken off.
+NOT_KNOWN_WORDS = ("unknown", "not known", "n/a", "na", "tbd", "?", "-")
+# Columns where "none" is not a default (rule 4b's defaults table).
+NONE_NOT_ALLOWED = ("Part", "What it does")
+# The Hardware columns item j reads, besides State.
+HARDWARE_VALUE_COLUMNS = ("Part", "Maker / part number", "What it does", "Where", "Power", "Source")
 # The ledger whose boards each have a "### PCB-nnn: <name>" block.
 BLOCK_LEDGER = "PCB boards"
 PCB_BLOCK_COLUMNS = ("Item", "Value")
@@ -2173,6 +2208,325 @@ def _round_and_size_findings(record, sections):
     return findings
 
 
+# ---------------------------------------------------------------------------
+# Hardware rows (Record format rule 4b), shared with hardware_build.py
+# ---------------------------------------------------------------------------
+
+_PART_SPAN = re.compile(r"([^`]*\S) `([^`]+)`")
+_SHOP_SPAN = re.compile(r"`([^`]*)`")
+_8C_POINTER = re.compile(r"See ### (%s) notes, amendment of ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2})"
+                         % ID_PATTERN)
+_MOVED_MARK = re.compile(r"\s*\*\*Moved\s+[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}\*\*\s*by\s+.+?\s+to\s+### "
+                         r"%s notes\s*$" % ID_PATTERN)
+_NOTES_BLOCK_START = re.compile(r"\*\*(?:Amended|Moved)\s+[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def template_ledgers_for(version):
+    """Return the template's ledgers for the rules version a record names:
+    TEMPLATE_LEDGERS, with "Have but Waiting" a Hardware state word from
+    HARDWARE_1_50_FROM on."""
+    if version is None or version < HARDWARE_1_50_FROM:
+        return TEMPLATE_LEDGERS
+    return tuple(Ledger(ledger.section, ledger.prefix, ledger.columns, ledger.state_column, HARDWARE_STATES_1_50,
+                        ledger.text_column) if ledger.section == "Hardware" else ledger
+                 for ledger in TEMPLATE_LEDGERS)
+
+
+def split_maker_part(value):
+    """Cut a rule 4b Maker / part number value.
+
+    Returns:
+        (maker, part number, True) for "<maker> `<part number>`" (AIUPR-1.50);
+        (maker, part number, False) for a plain part number, cut at the last
+        space, as a row written under AIUPR-1.48 or 1.49 may still hold;
+        None when it can't be cut.
+    """
+    value = value.strip()
+    found = _PART_SPAN.fullmatch(value)
+    if found and found.group(1).strip():
+        return found.group(1).strip(), found.group(2), True
+    if "`" in value or " " not in value:
+        return None
+    maker, part = value.rsplit(" ", 1)
+    return (maker.strip(), part, False) if maker.strip() and part else None
+
+
+def split_shop(value):
+    """Cut a rule 4b Source value into its Shop part and the rest.
+
+    Returns:
+        (list of (shop, item number, URL), the text after the Shop part's
+        "; ", or ""), or None when the value doesn't start with a Shop part
+        that follows rule 4b.
+    """
+    if not value.startswith("Shop: "):
+        return None
+    rest = value[len("Shop: "):]
+    if rest == "none" or rest.startswith("none; "):
+        return [], rest[len("none; "):] if rest.startswith("none; ") else ""
+    items, at = [], 0
+    while True:
+        span = _SHOP_SPAN.match(rest, at)
+        if not span:
+            return None
+        fields = span.group(1).split("; ")
+        if len(fields) != 3 or any(not part.strip() for part in fields):
+            return None
+        items.append(tuple(part.strip() for part in fields))
+        at = span.end()
+        if rest.startswith(", `", at):
+            at += 2
+            continue
+        break
+    tail = rest[at:]
+    if tail == "":
+        return items, ""
+    if tail.startswith("; "):
+        return items, tail[2:]
+    return None
+
+
+def _split_cell_keys(cell):
+    """Cut a cell into its original text and (key, text) per amendment,
+    keeping code spans as written (an amendment inside a code span is an
+    example)."""
+    blank = _without_code(cell)
+    matches = list(_AMENDED.finditer(blank))
+    if not matches:
+        return cell, []
+    parts = []
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(cell)
+        begin = match.end()
+        while begin > match.start() and blank[begin - 1] in " \t":
+            begin -= 1
+        while begin < end and cell[begin] in " \t":
+            begin += 1
+        found = _FULL_TIME.search(match.group(1))
+        key = _time_key(found.group(1), found.group(2), found.group(3)) if found else ""
+        parts.append((key, cell[begin:end]))
+    return cell[:matches[0].start()], parts
+
+
+def current_cell_value(cell, start):
+    """Return a cell's current value (Record format rules 8b and 8d); start is
+    amendment_rules_from(record). The same reading as current_view_build.py
+    1.0.0 and hardware_build.py 1.2.0."""
+    original, parts = _split_cell_keys(cell)
+    value = original.strip()
+    for key, text in parts:
+        text = text.strip()
+        if start is not None and key and key >= start:
+            value = text
+        else:
+            value = (value + " " + text).strip()
+    return value
+
+
+def current_cell_state(cell):
+    """Return a State cell's current state: its last amendment's text, or its
+    original text (rule 7)."""
+    original, parts = _split_cell_keys(cell)
+    return (parts[-1][1] if parts else original).strip()
+
+
+def notes_blocks(record):
+    """Map "<name> notes" to its ### section, for every ### heading that ends
+    with " notes" (rule 8c names "<ID> notes"; a plain pointer may name any)."""
+    blocks = {}
+    for section in record.sections(level=3):
+        title = section.title.strip()
+        if title.endswith(" notes"):
+            blocks.setdefault(title, section)
+    return blocks
+
+
+def notes_value(record, blocks, notes_id, when):
+    """Return the complete value a rule 8c pointer names, or None when it
+    isn't there."""
+    block = blocks.get("%s notes" % notes_id)
+    if block is None:
+        return None
+    marker = "**Amended %s**" % when
+    lines = record.lines[block.line:block.last_line]
+    for index, line in enumerate(lines):
+        at = line.find(marker)
+        if at < 0:
+            continue
+        rest = line[at + len(marker):]
+        found = re.match(r"\s*by\s+[^:\n]+?\s*:[ \t]*|\s*:[ \t]*", rest)
+        first = rest[found.end():] if found else rest
+        body = [first]
+        for later in lines[index + 1:]:
+            if _NOTES_BLOCK_START.match(later.strip()) or later.startswith("#"):
+                break
+            body.append(later)
+        while body and not body[-1].strip():
+            body.pop()
+        return "\n".join(body).strip()
+    return None
+
+
+def hardware_cell_value(record, blocks, start, cell, state=False):
+    """Return (current value, the rule 8c pointer as written or "", found):
+    the cell's current value with a "**Moved ...**" mark taken off and an 8c
+    pointer followed; found is False when the pointer names an amendment
+    that isn't there (the value is then the pointer as written)."""
+    value = current_cell_state(cell) if state else current_cell_value(cell, start)
+    value = _MOVED_MARK.sub("", value).strip()
+    pointer = _8C_POINTER.fullmatch(value)
+    if not pointer:
+        return value, "", True
+    found = notes_value(record, blocks, pointer.group(1), pointer.group(2))
+    return (value, value, False) if found is None else (found, value, True)
+
+
+def changelog_times(record):
+    """Return [(Changelog ID, "YYYY-MM-DD HH:MM" or "")] in the order written."""
+    rows = []
+    section = next((s for s in record.sections(level=2) if s.title == "Changelog"), None)
+    for table in (section.tables()[:1] if section is not None else []):
+        names = [visible_text(cell).strip() for cell in table.header]
+        if "Date" not in names:
+            continue
+        for row in table.rows:
+            if not row.cells or names.index("Date") >= len(row.cells):
+                continue
+            found = _FULL_TIME.match(visible_text(row.cells[names.index("Date")]).strip())
+            key = _time_key(found.group(1), found.group(2), found.group(3)) if found and found.group(2) else ""
+            rows.append((visible_text(row.cells[0]).strip(), key))
+    return rows
+
+
+def previous_save_time(record, this_save=None):
+    """Return the Date of the record's previous save, "YYYY-MM-DD HH:MM", or
+    "" when the record has none (Record format rule 14j).
+
+    The newest Changelog row counts, or, when this_save names this save's own
+    Changelog row, the newest other row: the record checked before a save
+    may already hold that row. Every Changelog row is taken as a save [A] the
+    rules' Changelog records saves.
+    """
+    keys = [key for row_id, key in changelog_times(record) if key and row_id != this_save]
+    return max(keys) if keys else ""
+
+
+def _hardware_rows(record, section):
+    """Yield (group table header names, TableRow) for each Hardware row."""
+    ledger = next(ledger for ledger in TEMPLATE_LEDGERS if ledger.section == "Hardware")
+    for table in _ledger_tables(section, ledger, True):
+        names = [visible_text(cell).strip() for cell in table.header]
+        for row in table.rows:
+            yield names, row
+
+
+def _not_known(value):
+    """True when a whole value is one of NOT_KNOWN_WORDS."""
+    shown = visible_text(value).strip().casefold()
+    if shown.endswith(".") and len(shown) > 1:
+        shown = shown[:-1].strip()
+    return shown in NOT_KNOWN_WORDS
+
+
+def _state_word(value, words):
+    """The state word a value starts with, or ""."""
+    shown = visible_text(value).strip()
+    for word in sorted(words, key=len, reverse=True):
+        if shown.startswith(word) and not shown[len(word):len(word) + 1].isalpha():
+            return word
+    return ""
+
+
+def _hardware_form_problems(values, state):
+    """List what keeps one Hardware row out of the AIUPR-1.50 form (rule 4b)."""
+    problems = []
+    for column in HARDWARE_VALUE_COLUMNS:
+        value = values.get(column, "")
+        if not value.strip():
+            problems.append("%s is empty; a value that isn't known takes its rule 4b default" % column)
+        elif _not_known(value):
+            problems.append('%s is "%s"; only the rule 4b defaults stand for a value that isn\'t known'
+                            % (column, visible_text(value).strip()))
+        elif column in NONE_NOT_ALLOWED and visible_text(value).strip() == "none":
+            problems.append('%s is "none"; its default is "not recorded"' % column)
+    maker = split_maker_part(values.get("Maker / part number", ""))
+    if values.get("Maker / part number", "").strip() and (maker is None or not maker[2]):
+        problems.append("Maker / part number is not the maker, a space, then the part number in one code span")
+    elif maker is not None and (_not_known(maker[0]) or _not_known(maker[1])):
+        problems.append("Maker / part number holds a word for not known; the defaults are none and `none`")
+    source = values.get("Source", "")
+    shop = split_shop(source)
+    if source.strip() and shop is None:
+        problems.append("Source does not start with a Shop part that follows rule 4b (Shop: none, or one code "
+                        "span per shop item)")
+    elif shop is not None and any(_not_known(part) for item in shop[0] for part in item):
+        problems.append("a Shop item field holds a word for not known; its default is none")
+    if not _state_word(state, HARDWARE_STATES_1_50):
+        problems.append("State does not start with a state word (%s); State has no default"
+                        % ", ".join(HARDWARE_STATES_1_50))
+    return problems
+
+
+def _hardware_findings(record, this_save=None):
+    """AIUPR-1.50 checks of a record built from the template that names 1.50
+    or later: item j (FINDING_HARDWARE_FORM, Record format rule 14j) for each
+    Hardware row added or amended since the previous save, and the board
+    match (FINDING_BOARD_MATCH, rule 4c), which doesn't stop the save."""
+    sections = {}
+    for section in record.sections(level=2):
+        sections.setdefault(section.title, section)
+    hardware = sections.get("Hardware")
+    if hardware is None:
+        return []
+    findings = []
+    since = previous_save_time(record, this_save)
+    start = amendment_rules_from(record)
+    blocks = notes_blocks(record)
+    own_rows = {}
+    for names, row in _hardware_rows(record, hardware):
+        cells = dict((name, row.cells[index]) for index, name in enumerate(names) if index < len(row.cells))
+        row_id = visible_text(row.cells[0]).strip() if row.cells else ""
+        values = {}
+        for column in HARDWARE_VALUE_COLUMNS:
+            values[column] = hardware_cell_value(record, blocks, start, cells.get(column, ""))[0]
+        state = hardware_cell_value(record, blocks, start, cells.get("State", ""), state=True)[0]
+        own = re.match(r"(PCB-[0-9]{3,})(?![\w-])", visible_text(values["Part"]).strip())
+        if own:
+            own_rows.setdefault(own.group(1), []).append((row_id, row.line, state))
+        found = _FULL_TIME.match(visible_text(cells.get("Date", "")).strip())
+        times = [_time_key(found.group(1), found.group(2), found.group(3))] if found and found.group(2) else []
+        for cell in cells.values():
+            times += [key for key, _text in _split_cell_keys(cell)[1] if key]
+        if not times or (since and max(times) <= since):
+            continue
+        for problem in _hardware_form_problems(values, state):
+            findings.append(Finding(FINDING_HARDWARE_FORM, row.line, "%s, changed since the previous save%s: %s"
+                                    % (row_id, " (%s)" % since if since else "", problem)))
+    boards = sections.get("PCB boards")
+    for table in (boards.tables()[:1] if boards is not None else []):
+        names = [visible_text(cell).strip() for cell in table.header]
+        if "State" not in names:
+            continue
+        for row in table.rows:
+            board_id = visible_text(row.cells[0]).strip() if row.cells else ""
+            rows = own_rows.get(board_id, [])
+            if len(rows) > 1:
+                findings.append(Finding(FINDING_BOARD_MATCH, row.line, "%s has %d own Hardware rows (%s); a board "
+                                        "has one" % (board_id, len(rows), ", ".join(r[0] for r in rows))))
+            if not rows or names.index("State") >= len(row.cells):
+                continue
+            board_word = _state_word(current_cell_state(row.cells[names.index("State")]),
+                                     [board for board, _part in BOARD_MATCH])
+            needed = dict(BOARD_MATCH).get(board_word)
+            for hw_id, line, state in rows:
+                part_word = _state_word(state, HARDWARE_STATES_1_50)
+                if needed and part_word and part_word != needed:
+                    findings.append(Finding(FINDING_BOARD_MATCH, line, "%s is %s, but its board %s is %s; they "
+                                            "agree as %s = %s. Raise it with the owner; it doesn't stop the save"
+                                            % (hw_id, part_word, board_id, board_word, board_word, needed)))
+    return findings
+
+
 def _template_findings(record, archive=None):
     """Check a record built from the record template for what the template
     adds to Record format rules 1 to 14.
@@ -2192,7 +2546,7 @@ def _template_findings(record, archive=None):
             + _round_and_size_findings(record, sections) + _converted_rows(record, archive)[1])
 
 
-def check_format(record, archive=None):
+def check_format(record, archive=None, this_save=None):
     """Check a record for mistakes a person or an AI could be misled by.
 
     Three kinds of finding:
@@ -2238,6 +2592,12 @@ def check_format(record, archive=None):
     one table per ledger, rows in ID order, notes blocks, PCB blocks, the
     Brief and Sources tables, long cells, round closing and the size
     triggers. In such a record a converted row may have the Date "unknown".
+
+    From AIUPR-1.50 on, such a record is also checked by _hardware_findings:
+    "Have but Waiting" is a Hardware state word, check item j (a finding of
+    a kind in STOP_KINDS stops the save) and the board match. this_save is
+    the ID of this save's own Changelog row when the record already holds
+    it (previous_save_time).
 
     Returns:
         A list of Finding, sorted by line.
@@ -2287,10 +2647,12 @@ def check_format(record, archive=None):
     elif version is not None and version >= (1, 33):
         findings += (_header_findings(record, header_keys_for(version, True))
                      + _header_value_findings(record, version, True) + _section_findings(record, SECTION_NAMES_TEMPLATE, suffix_allowed=False)
-                     + _ledger_findings(record, TEMPLATE_LEDGERS, template=True)
+                     + _ledger_findings(record, template_ledgers_for(version), template=True)
                      + _amendment_findings(record) + _table_findings(record) + _versions_findings(record)
                      + _encoding_findings(record) + _template_findings(record, archive)
                      + _see_notes_findings(record))
+        if version >= HARDWARE_1_50_FROM:
+            findings += _hardware_findings(record, this_save)
     # Rows before a Converted line's ID are exempt from rules 7 and 9 as a
     # whole: state words and every date or time finding (Record format rule
     # 15b; AIUPR_Scripts UPD-011).
