@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | AIUPR_Rules_Review |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-08 14:41 |
+| Last saved | 2026-12-08 16:09 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
 | Became | none |
 
@@ -42,6 +42,21 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - Error-prone spots: collect them in one list (the ones above, and any other chat finds), and fix each with a direct rule or a script check.
 - Reliability: which rules should a script check instead of the AI reading for them?
 - The project record: keep resume cost down (archiving by rule 17 is due for MediaWiki_Hardware_Page_Creator); should a resume read only Current state, open rows and the ledger tails?
+- Load rarely used parts only when their command runs. Candidates in AIUPR-1.55, about 26,000 bytes (16% of the file) [V] byte counts of AIUPR-1.55, 2026-12-08 16:05, except rule 22 [A] estimated:
+
+  | Part | Bytes | Used only by |
+  |---|---|---|
+  | Section 8, Reviews | 4,007 | `REVIEW CODE`, `DEEP REVIEW`, `CHECK REVIEWS`, `UPDATE FROM REVIEWS`, `VERIFY FIXES` |
+  | Section 9, Mockups; Demos and simulations | 1,010 | `MOCKUP`, `SHOW`, `RUN DEMO`, `START SIM` / `END SIM` |
+  | Section 2 rule 23, Brainstorm topics | 5,689 | the `BRAINSTORM` commands |
+  | Section 2 rule 14, Publishing rules | 4,773 | `SAVE AIUPR`, `PUBLISH RULES` (AIUPR_Rules only) |
+  | Section 2 rule 16, Skill push after a build | 2,985 | AIPM skill builds (AIUPR_Rules only) |
+  | Section 2 rule 25, Cleaning the rules folder | 1,945 | `CLEAN REPO` (AIUPR_Rules only) |
+  | Section 7, Shared scripts | 1,797 | shared script builds (AIUPR_Scripts only) |
+  | Most of section 2 rule 22, Rules work | about 4,000 [A] | `REQUEST RULES`, `CHECK REQUESTS` in AIUPR_Rules; rule 22b stays in the core, because it applies in every chat |
+
+  The owner types these commands rarely; none is run in the background by another command (the owner, 2026-12-08 16:05). `STATUS`, `UNDO`, `FREEZE` / `UNFREEZE`, `CHECK SECURITY` and `PACKAGE RELEASE` are described mostly in the command table, so moving them saves little.
+- Read a section once and reuse it only while it is provably still there. An AI can be sure a command ran (it is in the chat) and that the rules are unchanged (SHA-256), but not that text read earlier is still in front of it: long chats shorten or clear older content (seen in the MediaWiki_Hardware_Page_Creator chat of 2026-12-07 and 2026-12-08: cleared tool results after pauses, and an early part replaced by a summary). Suggested: an index at the top of the rules with each section's SHA-256 and size; a short note when a section is loaded ("Loaded section 8, 4,007 bytes, SHA-256 …"); reuse while that note and the text are still in the chat and the section hash is unchanged; otherwise re-read that section only. This keeps section 0 rule 2's test ("can quote the rule word for word") and makes a re-read cost a few KB, not the whole file.
 - The AI PROJECT MANAGER skill asks "Also check the saved AIPM skill against GitHub?" at every `AIUPR - LOAD RULES`; a standing answer would save a question each time.
 
 ## Next step
@@ -55,3 +70,4 @@ None.
 ## History
 
 - 2026-12-08 14:41 by Claude (Opus 5.5): Started from the owner's request in the MediaWiki_Hardware_Page_Creator chat, 2026-12-08 14:40, with the file sizes and the error-prone spots seen in that chat.
+- 2026-12-08 16:09 by Claude (Opus 5.5): Added two Open items: rarely used parts loaded only when their command runs (eight candidates, about 26,000 bytes), and reading a section once with an index of section hashes.
