@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | Hardware_Tables |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-07 21:22 |
+| Last saved | 2026-12-07 21:24 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, `record_edit.py` or a new add-row script) |
 | Became | none |
 
@@ -71,7 +71,7 @@ Not now: converting old Hardware rows (a later stage).
 
 ## Open
 
-- Where a board's `.fzz` file name goes: in Part URL (for a board the owner made, which has no maker's page) or in its own File column. The wiki import reads it to find the `.fzz`. The owner checks the Fritzing files first.
+- Where a board's `.fzz` file name goes: in Part URL (for a board the owner made, which has no maker's page) or in its own File column. The wiki import reads it to find the `.fzz`. The owner checks the Fritzing files first. Found in `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`: the `.fzz` holds no path to itself; its inner `.fz` is named after the file name it was saved under (`DRIVER_SN74AHCT125N & MAX3490EPA.fz`), and the user parts it uses are named by their paths on the owner's PC [V] the file's contents, read 2026-12-07 21:24. So the record is the only place that says where a board's `.fzz` is.
 - ID prefixes: `HW-` for HARDWARE ITEM rows; PCB BOARDS rows need their own prefix (`PCB-` today names the boards themselves).
 - Whether the add-row script is new (`hardware_add.py`) or part of `record_edit.py`; left to the scripts chat.
 - What happens to the existing Hardware and PCB boards tables in a record that switches: kept as written under their own heading until converted.
@@ -83,10 +83,13 @@ The owner answers where a board's `.fzz` file name goes, then this topic is save
 
 ## References
 
-None.
+| File | Size | SHA-256 | Why |
+|---|---|---|---|
+| `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` | 75265 | `fb12dd582df0c0bed391e7c05051fddb612c51ce26c5bfae13e702994220b41b` | A real owner's board, for the open question on where a board's `.fzz` file name goes, and as an example of the parts and Refs a PCB BOARDS table would hold (U3 SN74AHCT125N socket, U4 MAX3490EPA, Q1 and Q2 buck converters, R8 120, R9 and RT2 10k, C4 and C7 100nF, C6 and C8 10µF, J14, J15, J17, J18, MH1 to MH4; 83.4 x 56.8 mm, 2 layers) [V] the file's contents. Uploaded by the owner as `DRIVER_SN74AHCT125N__MAX3490EPA.fzz`; its inner file name has ` & ` where the upload has `__`. It looks like Rotary_Table PCB-002, which that record names `PCB_Boards/Nano_Driver_and_Talk.fzz` (a different file of 75150 bytes, but the same board size, 83.4 x 56.8 mm, and the same Q1, Q2 and J18) [A]: not compared. |
 
 ## History
 
 - 2026-12-07 20:20 by Claude (Opus 5.5): Started from the talk in the MediaWiki_Hardware_Page_Creator chat, 2026-12-07 15:27 to 16:34.
 - 2026-12-07 20:47 by Claude (Opus 5.5): Added how the hardware file changes with the new tables, and that checkpoints no longer make it; one Open item on the hardware file's PCB boards table.
 - 2026-12-07 21:22 by Claude (Opus 5.5): Moved into its folder `BRAINSTORM/Hardware_Tables/` (AIUPR-1.52 section 2 rule 23l); added the References section (none yet); nothing else changed.
+- 2026-12-07 21:24 by Claude (Opus 5.5): Added reference file `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` (uploaded by the owner); added what it shows to the Open item on where a board's `.fzz` file name goes.
