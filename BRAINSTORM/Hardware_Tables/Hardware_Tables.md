@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | Hardware_Tables |
 | State | Sent |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-08 16:50 |
+| Last saved | 2026-12-08 17:09 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | Owner RULES-001 |
 
@@ -97,15 +97,15 @@ Hardware file (`HARDWARE_<Project>.md`, made by `hardware_build.py`):
 
 Order of work:
 
-| # | Step | Where | Done |
+| # | Done | Step | Where |
 |---|---|---|---|
-| 1 | Settle the last Open items | This topic | Yes |
-| 2 | Rules change: the new tables, script-only writing, the record template, the lookup file in `DATA/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules | Yes |
-| 3 | The lookup-table scan script | AIUPR_Scripts | Yes |
-| 4 | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator | Yes |
-| 5 | `hardware_add.py` with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts | No |
-| 6 | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat | No |
-| 7 | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator | No |
+| 1 | Yes | Settle the last Open items | This topic |
+| 2 | Yes | Rules change: the new tables, script-only writing, the record template, the lookup file in `DATA/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules |
+| 3 | Yes | The lookup-table scan script | AIUPR_Scripts |
+| 4 | Yes | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator |
+| 5 | No | `hardware_add.py` with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts |
+| 6 | No | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
+| 7 | No | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
 
 Switching a record:
 - A record switches only when it is converted, in one save, with `hardware_add.py`. Records not yet converted keep working as today.
@@ -138,3 +138,4 @@ Wait for the AIUPR_Rules project to decide `Owner RULES-001`.
 - 2026-12-07 23:29 by Claude (Opus 5.5): Settled every Open item: IDs `HI-` and `BI-` from 001 with old IDs in Notes; a board's own row has Part Type `PCB board`, with two checks; lookup file `SCRIPTS/Fritzing_Part_ID_LookupTable.md`; new `hardware_add.py`; how a record switches (old tables frozen, then moved whole to the archive after the conversion is confirmed, an exception to rule 17a); labels linked per project; removed the "Not now" line; State Ready. Reference files: none added, replaced or removed.
 - 2026-12-07 23:37 by Claude (Opus 5.5): The owner's check of a conversion is a Test record row naming the conversion's Changelog row, Passed or Failed; the frozen old tables move to the archive at the first save after a Passed row; Became `Owner RULES-001`; State Sent; Next step updated. Reference files: none added, replaced or removed.
 - 2026-12-08 16:50 by Claude (Opus 5.5): The lookup file moves from `SCRIPTS/` to `DATA/Fritzing_Part_ID_LookupTable.md` (rules section 2 rule 24); Order of work gets a Done column, steps 1 to 4 Done (the owner, 2026-12-08). Reference files: none added, replaced or removed.
+- 2026-12-08 17:09 by Claude (Opus 5.5): Order of work columns reordered to #, Done, Step, Where (the owner, 2026-12-08); no values changed. Reference files: none added, replaced or removed.
