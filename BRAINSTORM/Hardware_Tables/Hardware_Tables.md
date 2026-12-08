@@ -7,11 +7,11 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Topic | Hardware_Tables |
-| State | Sent |
+| State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-08 17:09 |
+| Last saved | 2026-12-08 16:26 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
-| Became | Owner RULES-001 |
+| Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
 
 ## Idea
 
@@ -66,6 +66,8 @@ Writing rows:
 - The AI gives each value as its own argument; the script checks it and writes the row, or refuses and says which value is wrong.
 - The script offers fixed lists: Status words; Board ID and Part ID from the items already in the record.
 - Facts still come from the AI (a wrong fact in the right form can't be caught by a script); the owner confirms where only the owner knows.
+- Changing a part: `hardware_add.py` overwrites a changed HI- cell with the owner's latest entry, Status included, with no amendment and no note; ID, Date, By and Notes are never overwritten, and Notes is only added to; the save's Changelog row lists the overwritten HI- IDs, IDs only. One HI- row per part is shared by every board, so a change shows on every board [V] AIUPR-1.55 Record format rule 4l (MediaWiki_Hardware_Page_Creator RULES-006). Every other table keeps its full history.
+- Telling script writes from hand edits: a changed HI- row not named in the save's Changelog list, or a new HI- or BI- row the script didn't write, is a hand edit.
 
 Adding a board from its `.fzz`:
 1. The owner uploads a `.fzz`, with or without a path.
@@ -78,6 +80,13 @@ Linking to parts already in the project's record is automatic:
 - a label already in the project's PCB BOARDS rows: linked to that row's Part ID;
 - a label not seen before in the project: the form asks once whether it is the same item as another; from then on it is linked automatically on every later board in that project. Labels are linked per project, so a label answered in one project is asked once more in another. Example: the two buck converters (Q1 `5-12v To 3.3v Buck Converter`, Q2 `12v To 5v Buck Converter`) are the same Fritzing part but two items; the two terminal blocks are one item used twice.
 The owner's answers go only into the record's rows.
+The form (the owner, 2026-12-08 12:23 to 12:38):
+- The board's Part Title and Part Description are editable; Part MFR Number and Part URL come from the file and the default path.
+- Every part row, linked ones included, has editable Brand, Vendor and Status; a linked row starts with its HI- row's values, and a change overwrites that row (rule 4l).
+- A Brand or Vendor left empty is written as `none` (rule 4g).
+- Status has no default and is picked (rule 4g).
+- A label not seen before is asked as "Same as HI-021 (TO GIGA TALK HEADER)" or "New component", showing the existing item's label.
+- How the form passes between the script and the chat: `hardware_add.py` writes a draft file; the AI shows it as the form; the owner's answers go back as a file, which the script checks and writes from. (Suggested; for AIUPR_Scripts to settle.)
 
 Lookup table (Part Type):
 - One file, `DATA/Fritzing_Part_ID_LookupTable.md`, a Markdown table, columns: Fritzing part ID, Fritzing title, Family, Part Type, From (core or user).
@@ -101,7 +110,7 @@ Order of work:
 |---|---|---|---|
 | 1 | Yes | Settle the last Open items | This topic |
 | 2 | Yes | Rules change: the new tables, script-only writing, the record template, the lookup file in `DATA/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules |
-| 3 | Yes | The lookup-table scan script | AIUPR_Scripts |
+| 3 | Yes | The lookup-table scan script (built into the Page Creator, D-046) | MediaWiki_Hardware_Page_Creator |
 | 4 | Yes | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator |
 | 5 | No | `hardware_add.py` with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts |
 | 6 | No | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
@@ -119,7 +128,7 @@ None.
 
 ## Next step
 
-Wait for the AIUPR_Rules project to decide `Owner RULES-001`.
+Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `hardware_add.py` (with its `.fzz` reader, the form exchange and rule 4l) and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables.
 
 ## References
 
@@ -139,3 +148,4 @@ Wait for the AIUPR_Rules project to decide `Owner RULES-001`.
 - 2026-12-07 23:37 by Claude (Opus 5.5): The owner's check of a conversion is a Test record row naming the conversion's Changelog row, Passed or Failed; the frozen old tables move to the archive at the first save after a Passed row; Became `Owner RULES-001`; State Sent; Next step updated. Reference files: none added, replaced or removed.
 - 2026-12-08 16:50 by Claude (Opus 5.5): The lookup file moves from `SCRIPTS/` to `DATA/Fritzing_Part_ID_LookupTable.md` (rules section 2 rule 24); Order of work gets a Done column, steps 1 to 4 Done (the owner, 2026-12-08). Reference files: none added, replaced or removed.
 - 2026-12-08 17:09 by Claude (Opus 5.5): Order of work columns reordered to #, Done, Step, Where (the owner, 2026-12-08); no values changed. Reference files: none added, replaced or removed.
+- 2026-12-08 16:26 by Claude (Opus 5.5): State Open again for step 5; Became now names both requests, both Done (AIUPR-1.53 and AIUPR-1.55); added rule 4l (overwrite HI- cells) and how script writes are told from hand edits; added the form details from 2026-12-08; step 3's Where corrected to the Page Creator (D-046); Next step is the step 5 script request. Corrections: the lines dated 2026-12-08 16:50 and 17:09 carry UTC times (11:50 and 12:09 local; the commit was 12:10 local); the 2026-12-07 23:29 line's `SCRIPTS/` lookup path was replaced by `DATA/` at the 16:50 line. Reference files: none added, replaced or removed.
