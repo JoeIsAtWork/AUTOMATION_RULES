@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | Hardware_Tables |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-07 20:20 |
+| Last saved | 2026-12-07 20:47 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, `record_edit.py` or a new add-row script) |
 | Became | none |
 
@@ -56,6 +56,15 @@ Writing rows:
 - The script offers fixed lists: Status words; Board ID and Part ID from the items already in the record.
 - Facts still come from the AI (a wrong fact in the right form can't be caught by a script); the owner confirms where only the owner knows.
 
+Hardware file (`HARDWARE_<Project>.md`, made by `hardware_build.py`):
+- Still made only by the script, never by hand, and never edited.
+- `## Hardware` becomes a straight copy of HARDWARE ITEM at each row's current value; nothing is split, so the `Maker`, `Part number`, `Source notes` and `Form` columns go away.
+- `## Hardware shops` goes away (one vendor per item, held in HARDWARE ITEM).
+- `## PCB board items` becomes a copy of PCB BOARDS (Board ID, Part ID, Qty, Notes, Refs).
+- `## Project`, `## Notes` and `## Pointers` stay as they are.
+- A record that still has the old Hardware table: its rows are written to the file as today (`pre-1.48`), under the old table's heading, until converted.
+- The hardware file is made only when needed, by the owner or the Page Creator running `hardware_build.py`; checkpoints no longer make it (a change to section 10, checkpoint .zip rule 7).
+
 Order of work: the rules request first, then the script request (the add-row script and the `record_check.py`, `hardware_build.py` and `record_core.py` updates for the new tables).
 
 Not now: converting old Hardware rows (a later stage).
@@ -66,6 +75,7 @@ Not now: converting old Hardware rows (a later stage).
 - ID prefixes: `HW-` for HARDWARE ITEM rows; PCB BOARDS rows need their own prefix (`PCB-` today names the boards themselves).
 - Whether the add-row script is new (`hardware_add.py`) or part of `record_edit.py`; left to the scripts chat.
 - What happens to the existing Hardware and PCB boards tables in a record that switches: kept as written under their own heading until converted.
+- `## PCB boards` in the hardware file (File, Board, Size, Layers, State): whether it stays, or whether board details come from the board's HARDWARE ITEM row; this depends on where the board's `.fzz` file name goes.
 
 ## Next step
 
@@ -74,3 +84,4 @@ The owner answers where a board's `.fzz` file name goes, then this topic is save
 ## History
 
 - 2026-12-07 20:20 by Claude (Opus 5.5): Started from the talk in the MediaWiki_Hardware_Page_Creator chat, 2026-12-07 15:27 to 16:34.
+- 2026-12-07 20:47 by Claude (Opus 5.5): Added how the hardware file changes with the new tables, and that checkpoints no longer make it; one Open item on the hardware file's PCB boards table.
