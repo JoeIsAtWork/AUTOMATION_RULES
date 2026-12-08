@@ -2,7 +2,7 @@
 
 | Fritzing part ID | Fritzing title | Family | Part Type | From |
 |---|---|---|---|---|
-| 0152b316-ca6e-11ee-a6fa-8be78db221f8BreadboardModuleID | Half breadboard - test | Breadboard | Breadboard | core |
+| 0152b316-ca6e-11ee-a6fa-8be78db221f8BreadboardModuleID | Half breadboard | Breadboard | Breadboard | core |
 | 02_Arduino-nano-rp2040-tht_1 | Arduino NANO RP2040 CONNECT with headers | microcontroller board (arduino) | microcontroller board (arduino) | core |
 | 034578dd-8cbd-41f9-a9c1-5aee236347ce | Basic FET N-Channel | FET-Transistor | Transistor | core |
 | 034578dd-8cbd-41f9-a9c1-5aee236347ce-DPak | Basic FET N-Channel | FET-Transistor | Transistor | core |
