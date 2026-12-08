@@ -7,10 +7,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Topic | Hardware_Tables |
-| State | Open |
+| State | Ready |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-07 22:58 |
-| Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, `record_edit.py` or a new add-row script) |
+| Last saved | 2026-12-07 23:29 |
+| Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | none |
 
 ## Idea
@@ -40,6 +40,11 @@ HARDWARE ITEM, one row per product; a board is an item too:
 - A board's details that people read (size, layers, what was checked and not checked) go in Part Description.
 - A board's own row: Part Title is the name the owner gives, or the file name without `.fzz`; Part MFR Number is the file name with `.fzz` (the owner is the maker, and the file name is the board's identity); Part URL is the folder path. When the owner gives only a name, the script writes the default path in full: `N:\_ELECTRONICS\PCB\<file name without .fzz>\<file name>.fzz` (for example `N:\_ELECTRONICS\PCB\Nano_Driver_and_Talk\Nano_Driver_and_Talk.fzz`). Part Brand Name, the maker URL and the vendor columns are `none`.
 - The owner keeps a board's file name and overwrites the file for a new revision; if the owner renames a file, the owner says to update the row.
+- A board's own row has Part Type `PCB board`, a fixed word that `hardware_add.py` sets when it reads a `.fzz` (not from the lookup table). Checks: every PCB BOARDS Board ID points to a HARDWARE ITEM row with Part Type `PCB board`, and a `PCB board` row's Part MFR Number ends in `.fzz`. Bought modules (Arduino, buck converter modules) are parts, not `PCB board`.
+
+IDs:
+- HARDWARE ITEM rows are `HI-`, PCB BOARDS rows are `BI-`, each starting at 001.
+- A converted row notes its old ID in Notes (for example "was HW-008", "was PCB-001"). `HW-` and `PCB-` keep their old meaning and are not reused.
 
 PCB BOARDS, one row per board, part and label:
 
@@ -56,6 +61,7 @@ PCB BOARDS, one row per board, part and label:
 
 Writing rows:
 - Rows in both tables, and every amendment to them, are written only by a shared script, never by hand, where the shared scripts are loaded.
+- The script is a new `hardware_add.py`, which reads and writes the record through `record_core.py`; `record_edit.py` stays for general edits.
 - The script sets ID (the next free number) and Date (from its own clock).
 - The AI gives each value as its own argument; the script checks it and writes the row, or refuses and says which value is wrong.
 - The script offers fixed lists: Status words; Board ID and Part ID from the items already in the record.
@@ -70,11 +76,11 @@ Linking to parts already in the project's record is automatic:
 - the same Part MFR Number: linked;
 - a generic part with no part number: linked only when every value matches (for example two 10µF capacitors, one 16V and one 35V, stay two items) [V] `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`, C6 and C8;
 - a label already in the project's PCB BOARDS rows: linked to that row's Part ID;
-- a label not seen before in the project: the form asks once whether it is the same item as another. Example: the two buck converters (Q1 `5-12v To 3.3v Buck Converter`, Q2 `12v To 5v Buck Converter`) are the same Fritzing part but two items; the two terminal blocks are one item used twice.
+- a label not seen before in the project: the form asks once whether it is the same item as another; from then on it is linked automatically on every later board in that project. Labels are linked per project, so a label answered in one project is asked once more in another. Example: the two buck converters (Q1 `5-12v To 3.3v Buck Converter`, Q2 `12v To 5v Buck Converter`) are the same Fritzing part but two items; the two terminal blocks are one item used twice.
 The owner's answers go only into the record's rows.
 
 Lookup table (Part Type):
-- One file, columns: Fritzing part ID, Fritzing title, Family, Part Type, From (core or user).
+- One file, `SCRIPTS/Fritzing_Part_ID_LookupTable.md`, a Markdown table, columns: Fritzing part ID, Fritzing title, Family, Part Type, From (core or user).
 - Written only by a scan script the owner runs on the PC. It reads Fritzing's core parts library and the owner's user parts folder (`C:\Users\Joe\Documents\Fritzing\parts\user\`); between them, every part a board can use.
 - Rerun whenever parts are added: it keeps every entry and the owner's edits, only adds, never removes, reports what it added, and a second run in a row changes nothing. A type it can't work out is left blank for the owner to fill in.
 - It lives in `SCRIPTS/` on `main` of the rules repo, so the add-row script can read it from a chat. It is the owner's file: made by the scan script and pushed by the owner's MediaWiki Hardware Page Creator (one menu click: pull, scan, update, push, read back); no request and no approval are needed to change it, and it is outside the `SCRIPTS/MANIFEST.md` check. AIs only read it, never write or push it.
@@ -97,24 +103,22 @@ Order of work:
 | 2 | Rules change: the new tables, script-only writing, the record template, the lookup file in `SCRIPTS/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules |
 | 3 | The lookup-table scan script | AIUPR_Scripts |
 | 4 | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator |
-| 5 | The add-row script with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts |
-| 6 | Convert the current records to the new tables, with the add-row script | Each project's chat |
+| 5 | `hardware_add.py` with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts |
+| 6 | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
 | 7 | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
 
-Not now: converting old Hardware rows (a later stage).
+Switching a record:
+- A record switches only when it is converted, in one save, with `hardware_add.py`. Records not yet converted keep working as today.
+- At conversion the old Hardware and PCB boards tables are frozen in place, under their own headings, and scripts skip them.
+- At the first save after the conversion is confirmed (the converted record passed `record_check.py` and the owner checked the new rows), both frozen tables move whole to the archive, whatever their rows' states. They are not deleted: the archive is read only on demand (rule 17d) and keeps the "was HW-…" and "was PCB-…" notes valid. The rules change adds this exception to rule 17a.
 
 ## Open
 
-- ID prefixes: `HW-` for HARDWARE ITEM rows; PCB BOARDS rows need their own prefix (`PCB-` today names the boards themselves).
-- How a script tells a board's own HARDWARE ITEM row from a part's: suggested, a Part Type such as `PCB board`; not decided.
-- The lookup file's name.
-- Whether the add-row script is new (`hardware_add.py`) or part of `record_edit.py`; left to the scripts chat.
-- What happens to the existing Hardware and PCB boards tables in a record that switches: kept as written under their own heading until converted.
-- Labels are linked per project: a label first answered in one project is asked once more in another.
+None.
 
 ## Next step
 
-Settle the PCB BOARDS ID prefix, how a board's own row is told apart, what happens to old tables in a record that switches, and the lookup file's name; then save this topic as Ready and make an `AIUPR - REQUEST RULES` from it (step 2 of Order of work).
+Make an `AIUPR - REQUEST RULES` from this topic (step 2 of Order of work).
 
 ## References
 
@@ -130,3 +134,4 @@ Settle the PCB BOARDS ID prefix, how a board's own row is told apart, what happe
 - 2026-12-07 21:24 by Claude (Opus 5.5): Added reference file `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` (uploaded by the owner); added what it shows to the Open item on where a board's `.fzz` file name goes.
 - 2026-12-07 22:33 by Claude (Opus 5.5): Settled where a board's `.fzz` file name goes (Part MFR Number, with the folder in Part URL and a default path); added Part Type; PCB BOARDS now one row per board, part and label, with a Label column; added the `.fzz` form with automatic linking and the lookup table; the hardware file's `## PCB boards` goes away; Open updated.
 - 2026-12-07 22:58 by Claude (Opus 5.5): The lookup file lives in `SCRIPTS/` as the owner's file, pushed by the Page Creator, outside the manifest check, read only by AIs; the hardware file is made only on the owner's PC; Order of work replaced by seven steps; Next step and one Open item updated.
+- 2026-12-07 23:29 by Claude (Opus 5.5): Settled every Open item: IDs `HI-` and `BI-` from 001 with old IDs in Notes; a board's own row has Part Type `PCB board`, with two checks; lookup file `SCRIPTS/Fritzing_Part_ID_LookupTable.md`; new `hardware_add.py`; how a record switches (old tables frozen, then moved whole to the archive after the conversion is confirmed, an exception to rule 17a); labels linked per project; removed the "Not now" line; State Ready. Reference files: none added, replaced or removed.
