@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | Hardware_Tables |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-07 22:33 |
+| Last saved | 2026-12-07 22:58 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, `record_edit.py` or a new add-row script) |
 | Became | none |
 
@@ -77,7 +77,7 @@ Lookup table (Part Type):
 - One file, columns: Fritzing part ID, Fritzing title, Family, Part Type, From (core or user).
 - Written only by a scan script the owner runs on the PC. It reads Fritzing's core parts library and the owner's user parts folder (`C:\Users\Joe\Documents\Fritzing\parts\user\`); between them, every part a board can use.
 - Rerun whenever parts are added: it keeps every entry and the owner's edits, only adds, never removes, reports what it added, and a second run in a row changes nothing. A type it can't work out is left blank for the owner to fill in.
-- It lives in the repo so the add-row script can read it from a chat; the owner pushes it after a scan. Nothing in a chat writes to it.
+- It lives in `SCRIPTS/` on `main` of the rules repo, so the add-row script can read it from a chat. It is the owner's file: made by the scan script and pushed by the owner's MediaWiki Hardware Page Creator (one menu click: pull, scan, update, push, read back); no request and no approval are needed to change it, and it is outside the `SCRIPTS/MANIFEST.md` check. AIs only read it, never write or push it.
 
 Hardware file (`HARDWARE_<Project>.md`, made by `hardware_build.py`):
 - Still made only by the script, never by hand, and never edited.
@@ -87,9 +87,19 @@ Hardware file (`HARDWARE_<Project>.md`, made by `hardware_build.py`):
 - `## PCB boards` goes away: a board's file, size and layers are in its own HARDWARE ITEM row.
 - `## Project`, `## Notes` and `## Pointers` stay as they are.
 - A record that still has the old Hardware table: its rows are written to the file as today (`pre-1.48`), under the old table's heading, until converted.
-- The hardware file is made only when needed, by the owner or the Page Creator running `hardware_build.py`; checkpoints no longer make it (a change to section 10, checkpoint .zip rule 7).
+- The hardware file is made only on the owner's PC, by the Page Creator running `hardware_build.py` when the owner imports; no chat makes it, and checkpoints no longer make it (a change to section 10, checkpoint .zip rule 7).
 
-Order of work: the rules request first, then the script request (the add-row script with its `.fzz` reader, the lookup-table scan script, and the `record_check.py`, `hardware_build.py` and `record_core.py` updates for the new tables).
+Order of work:
+
+| # | Step | Where |
+|---|---|---|
+| 1 | Settle the last Open items | This topic |
+| 2 | Rules change: the new tables, script-only writing, the record template, the lookup file in `SCRIPTS/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules |
+| 3 | The lookup-table scan script | AIUPR_Scripts |
+| 4 | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator |
+| 5 | The add-row script with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts |
+| 6 | Convert the current records to the new tables, with the add-row script | Each project's chat |
+| 7 | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
 
 Not now: converting old Hardware rows (a later stage).
 
@@ -97,14 +107,14 @@ Not now: converting old Hardware rows (a later stage).
 
 - ID prefixes: `HW-` for HARDWARE ITEM rows; PCB BOARDS rows need their own prefix (`PCB-` today names the boards themselves).
 - How a script tells a board's own HARDWARE ITEM row from a part's: suggested, a Part Type such as `PCB board`; not decided.
-- Where in the repo the lookup table lives, and its file name.
+- The lookup file's name.
 - Whether the add-row script is new (`hardware_add.py`) or part of `record_edit.py`; left to the scripts chat.
 - What happens to the existing Hardware and PCB boards tables in a record that switches: kept as written under their own heading until converted.
 - Labels are linked per project: a label first answered in one project is asked once more in another.
 
 ## Next step
 
-Settle the ID prefix, how a board row is told apart, and where the lookup table lives; then save this topic as Ready and make an `AIUPR - REQUEST RULES` from it.
+Settle the PCB BOARDS ID prefix, how a board's own row is told apart, what happens to old tables in a record that switches, and the lookup file's name; then save this topic as Ready and make an `AIUPR - REQUEST RULES` from it (step 2 of Order of work).
 
 ## References
 
@@ -119,3 +129,4 @@ Settle the ID prefix, how a board row is told apart, and where the lookup table 
 - 2026-12-07 21:22 by Claude (Opus 5.5): Moved into its folder `BRAINSTORM/Hardware_Tables/` (AIUPR-1.52 section 2 rule 23l); added the References section (none yet); nothing else changed.
 - 2026-12-07 21:24 by Claude (Opus 5.5): Added reference file `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` (uploaded by the owner); added what it shows to the Open item on where a board's `.fzz` file name goes.
 - 2026-12-07 22:33 by Claude (Opus 5.5): Settled where a board's `.fzz` file name goes (Part MFR Number, with the folder in Part URL and a default path); added Part Type; PCB BOARDS now one row per board, part and label, with a Label column; added the `.fzz` form with automatic linking and the lookup table; the hardware file's `## PCB boards` goes away; Open updated.
+- 2026-12-07 22:58 by Claude (Opus 5.5): The lookup file lives in `SCRIPTS/` as the owner's file, pushed by the Page Creator, outside the manifest check, read only by AIs; the hardware file is made only on the owner's PC; Order of work replaced by seven steps; Next step and one Open item updated.
