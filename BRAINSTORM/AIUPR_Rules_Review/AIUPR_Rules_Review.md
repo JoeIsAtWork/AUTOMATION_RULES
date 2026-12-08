@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | AIUPR_Rules_Review |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-08 18:24 |
+| Last saved | 2026-12-08 23:34 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
 | Became | none |
 
@@ -49,6 +49,16 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - Make the AIPM skill's GitHub comparison preference a standing preference to avoid repeatedly asking the same question.
   - **Verdict:** Adopt the parent-and-child architecture as the leading design. Settle the architecture and loading procedure before creating formal rule requests. Measure success by reduced loading cost and maintained or improved compliance and reliability.
   - This is ChatGPT's recommendation only; the owner has not adopted these proposals as decisions.
+
+- **Grok review — recommendation, not an owner decision (2026-12-08).** Grok (Grok 4.5) reviewed the topic and the current rules.
+  - The problem is real: full ~162 kB rules read on every load/resume is costly, and the listed failure modes (State-cell vs. amendment length, multi-command messages, shorter valid pointers, From with no project, mixed rules/project talk) are concrete places AIs already diverge.
+  - Supports the parent-and-child architecture as the leading design. It matches the existing shared-scripts pattern (manifest + SHA-256 + fail-closed), keeps one version and one commit, and cuts first-read cost while preserving exact later loads.
+  - Required before any formal request: (1) explicit cross-reference rules so every "section X rule Y" pointer stays valid or is rewritten to stable IDs, enforced by the check script; (2) parent must state in the Core Card that children never override it; (3) parent stub must be self-sufficient for AIs that accept only one upload, naming exactly which children to attach; (4) keep project-record selective loading as a separate parallel track (rules split helps, but long records still dominate resume cost).
+  - Standing preference for AIPM skill comparison: low-cost, do it.
+  - Explicit multi-command and plain-request handling, plus State-cell/amendment and shorter-pointer checker exceptions: high priority pure fixes; turn into Decided items early.
+  - "Core Card + index only" is weaker than parent/child because the AI would trust an index without the text; prefer manifest + on-demand children.
+  - **Verdict:** Adopt the parent-and-child architecture as the primary design. Fix the four concrete failure modes in parallel. Keep the topic Open until the owner chooses exact child boundaries and the cross-reference / offline rules. Do not rush formal AIUPR - REQUEST RULES until those points are settled; the current Next step is correct.
+  - This is Grok's recommendation only; the owner has not adopted these proposals as decisions.
 
 - Load less at start: read only the Core Card and an index at the start of a chat, then the sections a command uses, checked by SHA-256 per section? Or keep reading in full, but make the file smaller?
 - Split the file into one core file and section files, loaded on demand? What does that do to the "one rules file" authority (section 2) and to AIs that can only take one upload?
@@ -98,3 +108,4 @@ None.
 - 2026-12-08 16:09 by Claude (Opus 5.5): Added two Open items: rarely used parts loaded only when their command runs (eight candidates, about 26,000 bytes), and reading a section once with an index of section hashes.
 - 2026-12-08 16:23 by Claude (Opus 5.5): Added the proposed parent and child rule files design (brainstorming as the first child; one version, one manifest, one-commit publishing, a check script); Next step updated.
 - 2026-12-08 18:24 by ChatGPT (GPT-6): Added ChatGPT's review, architectural recommendation and implementation priorities under Open; explicitly marked them as recommendations, not owner decisions.
+- 2026-12-08 23:34 by Grok (Grok 4.5): Added Grok's review and verdict under Open (recommendation only).
