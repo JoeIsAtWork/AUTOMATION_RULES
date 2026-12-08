@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Project | <Project> |
-| Template | TPL-1.2 |
+| Template | TPL-1.3 |
 | Rules version | AIUPR-<x.yy> |
 | Rules source | GitHub `<last-change commit>`, SHA-256 `<hash>` |
 | Scripts | GitHub `<commit>`, SCR-<version>, <n> of <m> match |
@@ -49,7 +49,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | 1 | Name, goal, done, non-goals | | |
 | 2 | Language, runtime, libraries | | |
 | 3 | Target and how it runs | | |
-| 4 | Hardware (summary; parts in Hardware) | | |
+| 4 | Hardware (summary; parts in Hardware items) | | |
 | 5 | Quirks | | |
 | 6 | Power | | |
 | 7 | UI and controls | | |
@@ -105,31 +105,17 @@ Standing preferences:
 | ID | Date | Wrong claim | Fix | By |
 |---|---|---|---|---|
 
-## Hardware
-<!-- optional -->
+## Hardware items
+<!-- optional; rows written only by hardware_add.py (Record format rule 4i) -->
 
-| ID | Date | Part | Maker / part number | What it does | Where | Power | Source | State | By |
-|---|---|---|---|---|---|---|---|---|---|
+| ID | Date | Part Title | Part Type | Part MFR Number | Part Description | Part Brand Name | Part URL | Part Vendor Name | Part Vendor Number | Part Vendor URL | Status | Notes | By |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-## PCB boards
-<!-- optional -->
+## PCB board parts
+<!-- optional; rows written only by hardware_add.py (Record format rule 4i) -->
 
-| ID | Date | File | Board | Size (W x H) | Layers | State | By |
-|---|---|---|---|---|---|---|---|
-
-### PCB-001: <name>
-
-| Item | Value |
-|---|---|
-| File | `<path>` |
-| Design | |
-| What it does | |
-| Parts | |
-| Power in | |
-| Connectors | |
-| Off-board or hand-wired parts | |
-| Checked | |
-| Not checked | |
+| ID | Date | Board ID | Part ID | Label | Qty | Refs | Notes | By |
+|---|---|---|---|---|---|---|---|---|
 
 ## Images and drawings
 <!-- optional -->
