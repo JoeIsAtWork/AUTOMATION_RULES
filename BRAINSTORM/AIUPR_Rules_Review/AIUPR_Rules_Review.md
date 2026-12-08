@@ -1,0 +1,57 @@
+<!--
+Fact tags: [V] verified (source named) | [M] from memory, NOT verified | [A] assumed, NOT verified
+Anything an AI wrote without [M] or [A] is a verified fact.
+-->
+# AIUPR_Rules_Review
+
+| Key | Value |
+|---|---|
+| Topic | AIUPR_Rules_Review |
+| State | Open |
+| Started | 2026-12-08 14:40 |
+| Last saved | 2026-12-08 14:41 |
+| Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
+| Became | none |
+
+## Idea
+
+Review the rules so they are more reliable, more direct and less error prone for every AI to follow, and so that loading them costs less of the owner's account usage.
+
+Why:
+- The rules file is 160,795 bytes and is read in full at the start of every chat, after every `AIUPR - RESUME` and at every `AIUPR - LOAD RULES` [V] AIUPR-1.55 section 0 rule 2 and section 2 rule 13b. On 2026-12-08 one chat loaded it four times.
+- Two sections are 55% of the file: section 2 (Authority and security) 45,887 bytes and section 5 (Project start and the project record) 43,300 bytes. The Core Card is 7,517 bytes [V] byte counts of AIUPR-1.55, 2026-12-08 14:40.
+- A resume also reads the whole project record (169,220 bytes for MediaWiki_Hardware_Page_Creator at save 16) [V] that record.
+
+Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Page_Creator chat of 2026-12-07 and 2026-12-08 [V] that chat:
+- A State cell whose amendment makes it over 500 characters: rule 8c says the cell holds only a pointer to a notes block, but rule 7 says a State cell starts with a state word, so the checker reports a bad state word. The AI had to shorten the amendment instead.
+- Two commands in one message (`AIUPR - LOAD RULES` and `AIUPR - BRAINSTORM LIST`), and a plain request standing for two commands ("save to both"): the rules don't say how either is handled.
+- A request's time when the owner's message time isn't known: the AI used the save time and said so in the row.
+- `record_check.py` warns under rule 8a when an amendment is shorter than the value it replaces, also for line-number pointers (U-034, U-035), where shorter is correct.
+- A rules request from a chat with no project (the BRAINSTORMING project): the From field has no project to name; it became `Owner RULES-001`.
+- Rule 22b keeps rules talk out of a project record, but deciding which parts of a mixed talk are rules talk is left to the AI each time.
+
+## Decided
+
+- The goals, in the owner's words: reliable, direct, less error prone for AIs to follow, and less load overhead on the owner's account usage (the owner, 2026-12-08 14:40).
+
+## Open
+
+- Load less at start: read only the Core Card and an index at the start of a chat, then the sections a command uses, checked by SHA-256 per section? Or keep reading in full, but make the file smaller?
+- Split the file into one core file and section files, loaded on demand? What does that do to the "one rules file" authority (section 2) and to AIs that can only take one upload?
+- Shorten without losing rules: remove repetition between the Core Card and the sections; move examples and history notes out of the rules into the changelog or a separate guide.
+- Error-prone spots: collect them in one list (the ones above, and any other chat finds), and fix each with a direct rule or a script check.
+- Reliability: which rules should a script check instead of the AI reading for them?
+- The project record: keep resume cost down (archiving by rule 17 is due for MediaWiki_Hardware_Page_Creator); should a resume read only Current state, open rows and the ledger tails?
+- The AI PROJECT MANAGER skill asks "Also check the saved AIPM skill against GitHub?" at every `AIUPR - LOAD RULES`; a standing answer would save a question each time.
+
+## Next step
+
+The owner picks which Open items to work on first; then this topic grows Decided items until it can become one or more `AIUPR - REQUEST RULES` (and, for the skill, an `AIPM` change).
+
+## References
+
+None.
+
+## History
+
+- 2026-12-08 14:41 by Claude (Opus 5.5): Started from the owner's request in the MediaWiki_Hardware_Page_Creator chat, 2026-12-08 14:40, with the file sizes and the error-prone spots seen in that chat.
