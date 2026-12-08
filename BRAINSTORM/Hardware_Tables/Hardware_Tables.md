@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | Hardware_Tables |
 | State | Sent |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-07 23:37 |
+| Last saved | 2026-12-08 16:50 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | Owner RULES-001 |
 
@@ -80,10 +80,10 @@ Linking to parts already in the project's record is automatic:
 The owner's answers go only into the record's rows.
 
 Lookup table (Part Type):
-- One file, `SCRIPTS/Fritzing_Part_ID_LookupTable.md`, a Markdown table, columns: Fritzing part ID, Fritzing title, Family, Part Type, From (core or user).
+- One file, `DATA/Fritzing_Part_ID_LookupTable.md`, a Markdown table, columns: Fritzing part ID, Fritzing title, Family, Part Type, From (core or user).
 - Written only by a scan script the owner runs on the PC. It reads Fritzing's core parts library and the owner's user parts folder (`C:\Users\Joe\Documents\Fritzing\parts\user\`); between them, every part a board can use.
 - Rerun whenever parts are added: it keeps every entry and the owner's edits, only adds, never removes, reports what it added, and a second run in a row changes nothing. A type it can't work out is left blank for the owner to fill in.
-- It lives in `SCRIPTS/` on `main` of the rules repo, so the add-row script can read it from a chat. It is the owner's file: made by the scan script and pushed by the owner's MediaWiki Hardware Page Creator (one menu click: pull, scan, update, push, read back); no request and no approval are needed to change it, and it is outside the `SCRIPTS/MANIFEST.md` check. AIs only read it, never write or push it.
+- It lives in `DATA/` on `main` of the rules repo (rules section 2 rule 24), so the add-row script can read it from a chat. It is the owner's file: made by the scan script and pushed by the owner's MediaWiki Hardware Page Creator (one menu click: pull, scan, update, push, read back); no request and no approval are needed to change it, and, being outside `SCRIPTS/`, it is not in the `SCRIPTS/MANIFEST.md` check. AIs only read it, never write or push it.
 
 Hardware file (`HARDWARE_<Project>.md`, made by `hardware_build.py`):
 - Still made only by the script, never by hand, and never edited.
@@ -97,15 +97,15 @@ Hardware file (`HARDWARE_<Project>.md`, made by `hardware_build.py`):
 
 Order of work:
 
-| # | Step | Where |
-|---|---|---|
-| 1 | Settle the last Open items | This topic |
-| 2 | Rules change: the new tables, script-only writing, the record template, the lookup file in `SCRIPTS/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules |
-| 3 | The lookup-table scan script | AIUPR_Scripts |
-| 4 | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator |
-| 5 | `hardware_add.py` with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts |
-| 6 | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
-| 7 | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
+| # | Step | Where | Done |
+|---|---|---|---|
+| 1 | Settle the last Open items | This topic | Yes |
+| 2 | Rules change: the new tables, script-only writing, the record template, the lookup file in `DATA/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules | Yes |
+| 3 | The lookup-table scan script | AIUPR_Scripts | Yes |
+| 4 | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator | Yes |
+| 5 | `hardware_add.py` with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts | No |
+| 6 | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat | No |
+| 7 | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator | No |
 
 Switching a record:
 - A record switches only when it is converted, in one save, with `hardware_add.py`. Records not yet converted keep working as today.
@@ -137,3 +137,4 @@ Wait for the AIUPR_Rules project to decide `Owner RULES-001`.
 - 2026-12-07 22:58 by Claude (Opus 5.5): The lookup file lives in `SCRIPTS/` as the owner's file, pushed by the Page Creator, outside the manifest check, read only by AIs; the hardware file is made only on the owner's PC; Order of work replaced by seven steps; Next step and one Open item updated.
 - 2026-12-07 23:29 by Claude (Opus 5.5): Settled every Open item: IDs `HI-` and `BI-` from 001 with old IDs in Notes; a board's own row has Part Type `PCB board`, with two checks; lookup file `SCRIPTS/Fritzing_Part_ID_LookupTable.md`; new `hardware_add.py`; how a record switches (old tables frozen, then moved whole to the archive after the conversion is confirmed, an exception to rule 17a); labels linked per project; removed the "Not now" line; State Ready. Reference files: none added, replaced or removed.
 - 2026-12-07 23:37 by Claude (Opus 5.5): The owner's check of a conversion is a Test record row naming the conversion's Changelog row, Passed or Failed; the frozen old tables move to the archive at the first save after a Passed row; Became `Owner RULES-001`; State Sent; Next step updated. Reference files: none added, replaced or removed.
+- 2026-12-08 16:50 by Claude (Opus 5.5): The lookup file moves from `SCRIPTS/` to `DATA/Fritzing_Part_ID_LookupTable.md` (rules section 2 rule 24); Order of work gets a Done column, steps 1 to 4 Done (the owner, 2026-12-08). Reference files: none added, replaced or removed.
