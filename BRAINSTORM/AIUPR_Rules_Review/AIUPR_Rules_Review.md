@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | AIUPR_Rules_Review |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-08 16:09 |
+| Last saved | 2026-12-08 16:23 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
 | Became | none |
 
@@ -57,11 +57,22 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 
   The owner types these commands rarely; none is run in the background by another command (the owner, 2026-12-08 16:05). `STATUS`, `UNDO`, `FREEZE` / `UNFREEZE`, `CHECK SECURITY` and `PACKAGE RELEASE` are described mostly in the command table, so moving them saves little.
 - Read a section once and reuse it only while it is provably still there. An AI can be sure a command ran (it is in the chat) and that the rules are unchanged (SHA-256), but not that text read earlier is still in front of it: long chats shorten or clear older content (seen in the MediaWiki_Hardware_Page_Creator chat of 2026-12-07 and 2026-12-08: cleared tool results after pauses, and an early part replaced by a summary). Suggested: an index at the top of the rules with each section's SHA-256 and size; a short note when a section is loaded ("Loaded section 8, 4,007 bytes, SHA-256 …"); reuse while that note and the text are still in the chat and the section hash is unchanged; otherwise re-read that section only. This keeps section 0 rule 2's test ("can quote the rule word for word") and makes a re-read cost a few KB, not the whole file.
+- Proposed design: parent and child rule files (the owner, 2026-12-08 16:19 to 16:22; not yet decided).
+  - The parent (`UNIVERSAL_AI_PROJECT_RULES_UAPR.md`) keeps everything every chat needs; a rarely used part becomes a child file, read only when one of its commands runs. First child: brainstorming (today's section 2 rule 23, 5,689 bytes); the parent keeps a short stub: the five commands, one line each (so `AIUPR - SHOW CMDS` still lists them), the child's name, and rule 23j (no topic in project files), which applies in every chat.
+  - The parent always wins; a child only adds detail for its own commands and can't change anything in the parent.
+  - One version for the whole set (for example AIUPR-1.56); each child's header names it; any changed file means the next set version. One changelog, in the parent.
+  - One manifest at the end of the parent: each child's file name, size and SHA-256. A file not listed isn't part of the rules; a listed file that is missing or different is an error.
+  - Publishing: the rules chat pushes the parent, the changed children and the manifest in one commit and reads every file back.
+  - Loading: `AIUPR - LOAD RULES` loads the parent and its manifest from one commit; a child is loaded later from the same commit and checked against the manifest's SHA-256; the check line names each child read.
+  - A script (`rules_check.py`, like `checkpoint_check.py`) checks at publish and at load: every listed child present with the right size and SHA-256, no extra rules files, every child naming the parent's version, every cross-reference (for example "section 2 rule 13") pointing to a rule that exists. A failure means nothing is used.
+  - Keep it to a few children (about four or five: brainstorming, reviews, publishing, repo cleaning), not dozens.
+  - An AI that can't reach GitHub needs every file it uses uploaded, from the same version; the parent stub says so.
+  - The shared scripts already work this way: several files, one manifest, a check at every load (SCR-1.13 and later).
 - The AI PROJECT MANAGER skill asks "Also check the saved AIPM skill against GitHub?" at every `AIUPR - LOAD RULES`; a standing answer would save a question each time.
 
 ## Next step
 
-The owner picks which Open items to work on first; then this topic grows Decided items until it can become one or more `AIUPR - REQUEST RULES` (and, for the skill, an `AIPM` change).
+The owner decides on the parent and child design, then picks which other Open items to work on; then this topic grows Decided items until it can become one or more `AIUPR - REQUEST RULES` (and, for the skill, an `AIPM` change).
 
 ## References
 
@@ -71,3 +82,4 @@ None.
 
 - 2026-12-08 14:41 by Claude (Opus 5.5): Started from the owner's request in the MediaWiki_Hardware_Page_Creator chat, 2026-12-08 14:40, with the file sizes and the error-prone spots seen in that chat.
 - 2026-12-08 16:09 by Claude (Opus 5.5): Added two Open items: rarely used parts loaded only when their command runs (eight candidates, about 26,000 bytes), and reading a section once with an index of section hashes.
+- 2026-12-08 16:23 by Claude (Opus 5.5): Added the proposed parent and child rule files design (brainstorming as the first child; one version, one manifest, one-commit publishing, a check script); Next step updated.
