@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | AIUPR_Rules_Review |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-08 16:23 |
+| Last saved | 2026-12-08 18:24 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
 | Became | none |
 
@@ -35,6 +35,20 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - The goals, in the owner's words: reliable, direct, less error prone for AIs to follow, and less load overhead on the owner's account usage (the owner, 2026-12-08 14:40).
 
 ## Open
+
+
+- **ChatGPT review — recommendation, not an owner decision (2026-12-08).** ChatGPT (GPT-6) recommends proceeding with the parent-and-child rules architecture. AIUPR should be treated as one authoritative rules set, not necessarily one physical file.
+  - Retain a parent containing universal rules and frequently needed procedures, with a small number of child files loaded only when their commands are used.
+  - The parent always wins; children cannot override parent rules.
+  - Use one version for the complete rules set and a manifest containing child filenames, sizes and SHA-256 hashes.
+  - Pin the Git commit SHA so the parent and every child are loaded from the same commit.
+  - Validate automatically before rules are used or published; fail closed when validation fails.
+  - Reuse a loaded section only while both its verified hash and its actual text remain available to the AI.
+  - Keep project-record resume optimization separate from rules modularization. Investigate loading current state, open items and relevant ledger tails, retrieving archived material when needed.
+  - Prioritize fixing the State-cell conflict and ambiguous multiple-command handling. Also make the checker distinguish valid shorter pointer replacements from suspicious amendments, and establish consistent handling for unknown timestamps, requests without a project and mixed rules/project discussions.
+  - Make the AIPM skill's GitHub comparison preference a standing preference to avoid repeatedly asking the same question.
+  - **Verdict:** Adopt the parent-and-child architecture as the leading design. Settle the architecture and loading procedure before creating formal rule requests. Measure success by reduced loading cost and maintained or improved compliance and reliability.
+  - This is ChatGPT's recommendation only; the owner has not adopted these proposals as decisions.
 
 - Load less at start: read only the Core Card and an index at the start of a chat, then the sections a command uses, checked by SHA-256 per section? Or keep reading in full, but make the file smaller?
 - Split the file into one core file and section files, loaded on demand? What does that do to the "one rules file" authority (section 2) and to AIs that can only take one upload?
@@ -83,3 +97,4 @@ None.
 - 2026-12-08 14:41 by Claude (Opus 5.5): Started from the owner's request in the MediaWiki_Hardware_Page_Creator chat, 2026-12-08 14:40, with the file sizes and the error-prone spots seen in that chat.
 - 2026-12-08 16:09 by Claude (Opus 5.5): Added two Open items: rarely used parts loaded only when their command runs (eight candidates, about 26,000 bytes), and reading a section once with an index of section hashes.
 - 2026-12-08 16:23 by Claude (Opus 5.5): Added the proposed parent and child rule files design (brainstorming as the first child; one version, one manifest, one-commit publishing, a check script); Next step updated.
+- 2026-12-08 18:24 by ChatGPT (GPT-6): Added ChatGPT's review, architectural recommendation and implementation priorities under Open; explicitly marked them as recommendations, not owner decisions.
