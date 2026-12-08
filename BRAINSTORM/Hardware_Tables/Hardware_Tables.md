@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | Hardware_Tables |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-07 20:47 |
+| Last saved | 2026-12-07 21:22 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, `record_edit.py` or a new add-row script) |
 | Became | none |
 
@@ -81,7 +81,12 @@ Not now: converting old Hardware rows (a later stage).
 
 The owner answers where a board's `.fzz` file name goes, then this topic is saved as Ready and an `AIUPR - REQUEST RULES` is made from it.
 
+## References
+
+None.
+
 ## History
 
 - 2026-12-07 20:20 by Claude (Opus 5.5): Started from the talk in the MediaWiki_Hardware_Page_Creator chat, 2026-12-07 15:27 to 16:34.
 - 2026-12-07 20:47 by Claude (Opus 5.5): Added how the hardware file changes with the new tables, and that checkpoints no longer make it; one Open item on the hardware file's PCB boards table.
+- 2026-12-07 21:22 by Claude (Opus 5.5): Moved into its folder `BRAINSTORM/Hardware_Tables/` (AIUPR-1.52 section 2 rule 23l); added the References section (none yet); nothing else changed.
