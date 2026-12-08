@@ -7,11 +7,11 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Topic | Hardware_Tables |
-| State | Ready |
+| State | Sent |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-07 23:29 |
+| Last saved | 2026-12-07 23:37 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
-| Became | none |
+| Became | Owner RULES-001 |
 
 ## Idea
 
@@ -110,7 +110,8 @@ Order of work:
 Switching a record:
 - A record switches only when it is converted, in one save, with `hardware_add.py`. Records not yet converted keep working as today.
 - At conversion the old Hardware and PCB boards tables are frozen in place, under their own headings, and scripts skip them.
-- At the first save after the conversion is confirmed (the converted record passed `record_check.py` and the owner checked the new rows), both frozen tables move whole to the archive, whatever their rows' states. They are not deleted: the archive is read only on demand (rule 17d) and keeps the "was HW-…" and "was PCB-…" notes valid. The rules change adds this exception to rule 17a.
+- After a conversion, the owner's check of the new `HI-` and `BI-` rows is a Test record row naming the conversion's Changelog row, with Passed or Failed.
+- At the first save after a Passed row, both frozen tables move whole to the archive, whatever their rows' states. They are not deleted: the archive is read only on demand (rule 17d) and keeps the "was HW-…" and "was PCB-…" notes valid. The rules change adds this exception to rule 17a.
 
 ## Open
 
@@ -118,7 +119,7 @@ None.
 
 ## Next step
 
-Make an `AIUPR - REQUEST RULES` from this topic (step 2 of Order of work).
+Wait for the AIUPR_Rules project to decide `Owner RULES-001`.
 
 ## References
 
@@ -135,3 +136,4 @@ Make an `AIUPR - REQUEST RULES` from this topic (step 2 of Order of work).
 - 2026-12-07 22:33 by Claude (Opus 5.5): Settled where a board's `.fzz` file name goes (Part MFR Number, with the folder in Part URL and a default path); added Part Type; PCB BOARDS now one row per board, part and label, with a Label column; added the `.fzz` form with automatic linking and the lookup table; the hardware file's `## PCB boards` goes away; Open updated.
 - 2026-12-07 22:58 by Claude (Opus 5.5): The lookup file lives in `SCRIPTS/` as the owner's file, pushed by the Page Creator, outside the manifest check, read only by AIs; the hardware file is made only on the owner's PC; Order of work replaced by seven steps; Next step and one Open item updated.
 - 2026-12-07 23:29 by Claude (Opus 5.5): Settled every Open item: IDs `HI-` and `BI-` from 001 with old IDs in Notes; a board's own row has Part Type `PCB board`, with two checks; lookup file `SCRIPTS/Fritzing_Part_ID_LookupTable.md`; new `hardware_add.py`; how a record switches (old tables frozen, then moved whole to the archive after the conversion is confirmed, an exception to rule 17a); labels linked per project; removed the "Not now" line; State Ready. Reference files: none added, replaced or removed.
+- 2026-12-07 23:37 by Claude (Opus 5.5): The owner's check of a conversion is a Test record row naming the conversion's Changelog row, Passed or Failed; the frozen old tables move to the archive at the first save after a Passed row; Became `Owner RULES-001`; State Sent; Next step updated. Reference files: none added, replaced or removed.
