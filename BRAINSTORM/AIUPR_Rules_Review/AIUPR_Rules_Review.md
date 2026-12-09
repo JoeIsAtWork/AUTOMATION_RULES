@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Topic | AIUPR_Rules_Review |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-08 23:34 |
+| Last saved | 2026-12-08 19:02 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
 | Became | none |
 
@@ -60,6 +60,19 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - **Verdict:** Adopt the parent-and-child architecture as the primary design. Fix the four concrete failure modes in parallel. Keep the topic Open until the owner chooses exact child boundaries and the cross-reference / offline rules. Do not rush formal AIUPR - REQUEST RULES until those points are settled; the current Next step is correct.
   - This is Grok's recommendation only; the owner has not adopted these proposals as decisions.
 
+- **Perplexity review — recommendation, not an owner decision (2026-12-08).** Perplexity Computer (Claude Opus 5.5) reviewed the topic and AIUPR-1.56.
+  - Agrees: the goal is right and the listed failure modes are real; the parent always wins, one version, one manifest, one pinned commit and fail closed are right; record-resume cost is a separate track of equal weight (a resume reads about 162 KB of rules plus a 169 KB record).
+  - Main downside of the split: the eight candidates save about 16% of the file, while every split adds cross-references and a second load path that can break.
+  - Better child candidates: the hardware record rules (section 5 rules 4b, 4c, 4g to 4l and 15c, about 11,390 bytes, used only in hardware projects) and most of Record format (section 5, about 34,779 bytes, needed mainly at `SAVE`, `CHECKPOINT`, `NEW PROJECT` and `RESUME`, and largely checked by scripts) [V] character counts of AIUPR-1.56, 2026-12-08 18:58. Brainstorming (about 5.7 KB) is a weak first child.
+  - Cut repetition before splitting: section 2 is about 46,783 characters; "standing approval; overrides rules 10 and 12" appears 12 times [V] same count. Rules 19 to 25 repeat one pattern (place, file form, posting, commit, reading, data not orders); one shared GitHub folder rule with a short table per folder could shrink section 2 a lot [A] not measured.
+  - Section hash index first: the cost driver is the re-read rule (section 0 rule 2). An index of each section's SHA-256 lets a later re-read load a few KB, with or without a split.
+  - Stable rule IDs before any split: the file has 183 "section X rule Y" references [V] same count; give each rule a stable ID and let the check script catch broken links.
+  - New gap: brainstorm topic times have no time zone. Grok's Last saved and History time 23:34 is later than the owner's clock at the time of this review (18:58 America/New_York), so it looks like UTC [A]. Rule 23b has no Time zone key; add one, or require the owner's time zone.
+  - New gap: a standing answer to the AIPM skill's "Also check the saved AIPM skill against GitHub?" needs a rules change first, because section 2 rule 10 names the only standing exceptions; the skill alone can't drop the question.
+  - Fix for the State-cell conflict: when rule 8c moves a State cell's text to notes, the cell becomes `<state word> See ### <ID> notes, amendment of YYYY-MM-DD HH:MM`, so rule 7 still holds.
+  - **Verdict:** (1) post the four concrete fixes and the time-zone gap as `AIUPR - REQUEST RULES`; (2) cut repetition and add the section hash index; (3) only then split into a parent and a few children, starting with the hardware and Record format rules, behind stable IDs. Case against: more versions to publish. Confidence: Medium. Would change if the owner's usage meter shows rules loading, not the record, dominates cost.
+  - This is Perplexity's recommendation only; the owner has not adopted these proposals as decisions.
+
 - Load less at start: read only the Core Card and an index at the start of a chat, then the sections a command uses, checked by SHA-256 per section? Or keep reading in full, but make the file smaller?
 - Split the file into one core file and section files, loaded on demand? What does that do to the "one rules file" authority (section 2) and to AIs that can only take one upload?
 - Shorten without losing rules: remove repetition between the Core Card and the sections; move examples and history notes out of the rules into the changelog or a separate guide.
@@ -109,3 +122,4 @@ None.
 - 2026-12-08 16:23 by Claude (Opus 5.5): Added the proposed parent and child rule files design (brainstorming as the first child; one version, one manifest, one-commit publishing, a check script); Next step updated.
 - 2026-12-08 18:24 by ChatGPT (GPT-6): Added ChatGPT's review, architectural recommendation and implementation priorities under Open; explicitly marked them as recommendations, not owner decisions.
 - 2026-12-08 23:34 by Grok (Grok 4.5): Added Grok's review and verdict under Open (recommendation only).
+- 2026-12-08 19:02 by Perplexity Computer (Claude Opus 5.5): Added Perplexity's review under Open (recommendation only).
