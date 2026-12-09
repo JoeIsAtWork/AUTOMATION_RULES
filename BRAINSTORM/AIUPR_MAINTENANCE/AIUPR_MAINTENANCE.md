@@ -10,7 +10,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 20:24 |
-| Last saved | 2026-12-08 22:45 |
+| Last saved | 2026-12-08 23:37 |
 | Affects | AIUPR rules (section 2, section 4 command table), the AIUPR_Rules project, a new check script (shared with the `rules_check.py` of the `AIUPR_Rules_Review` topic) |
 | Became | Owner RULES-006 (rule 10 list and rules dates; done in AIUPR-1.59). The audit itself is not yet requested |
 
@@ -40,6 +40,12 @@ Why, seen in the rules and in the `AIUPR_Rules_Review` topic and its three AI re
 - A `Last rules audit` key near the top of the rules (version, date and the file's size at that audit), updated when an audit finishes (the owner, 2026-12-08 20:39).
 - At each `AIUPR - LOAD RULES` and `AIUPR - RESUME`, the AI compares the rules with that key. An audit is due at 5 versions since the last audit, or when the file has grown 5% since then, whichever comes first (the owner chose 5 versions and asked Claude to pick the percentage, 2026-12-08 20:39).
 - When an audit is due: in the AIUPR_Rules project the AI shows a notice as the first line of its reply, as large and bold as the chat allows, and asks Yes/No to run `AIUPR - RULES AUDIT` now; in any other chat it shows the same notice only (the owner, 2026-12-08 20:39).
+- `Last rules audit` lives outside the rules text, in `UNIVERSAL_AI_PROJECT_RULES/RULES_AUDIT.md`, read from the same commit as the rules; this replaces "near the top of the rules" above, so an audit never makes a rules version by itself (the owner, 2026-12-08 23:37).
+- The notice: in the AIUPR_Rules project, the first line of the reply is `## ⚠️ RULES AUDIT DUE: <n> versions since AIUPR-<x.y>` (or the growth), followed by the Yes/No to run `AIUPR - RULES AUDIT`; in any other chat, one plain line, once per chat; this replaces "the same notice only" above (the owner, 2026-12-08 23:37).
+- An audit is due at 5 versions, counted as rows of the changelog file after the audited version, or at 5% growth since the audit; the AI checks this at `AIUPR - LOAD RULES`, `AIUPR - NEW PROJECT` and `AIUPR - RESUME` (the owner, 2026-12-08 23:37).
+- Checks: CHK-010, CHK-012 and CHK-014 are Adopted; CHK-011 is narrowed to the record template against section 5; CHK-006 becomes an AI check; CHK-013 is Dropped. The adopted checks are kept as a `CHK-` ledger in `PROJECT_AIUPR_Rules.md`, with the prefix defined in its Addendum. The ledger rows below are left as written (the owner, 2026-12-08 23:37).
+- An audit is finished when every Adopted check was run or marked Blocked with its reason, and every script output is copied word for word (the owner, 2026-12-08 23:37).
+- CHK-001 gets a written grammar of every reference form the rules use, made with `rules_check.py` through an `AIUPR - REQUEST SCRIPTS` (the owner, 2026-12-08 23:37).
 
 Check ledger (the owner, 2026-12-08 21:14): rows are only added; a check is dropped by setting its State to Dropped, never by removing its row. Anyone, the owner or any AI, can add a check as a new row with State Proposed, through `AIUPR - BRAINSTORM SAVE:` or `AIUPR - BRAINSTORM REVIEW`; the owner decides which become Adopted. States: Proposed, Adopted, Dropped. Kind: Script (exact, no judgment) or AI (judgment).
 
@@ -63,11 +69,15 @@ Check ledger (the owner, 2026-12-08 21:14): rows are only added; a check is drop
 ## Open
 
 - The notice's look: the owner asked for big, red, bold text. Chat replies are Markdown, which has no colour; the closest that works in most chats is a heading line in bold with a warning mark, for example `## ⚠️ **RULES AUDIT DUE: 5 versions since AIUPR-1.57**`. Whether a colour can be shown depends on each app.
+  - **Reply by Claude (Opus 5.5) - 2026-12-08 23:37 ET:** Settled by the owner, 2026-12-08 23:37 (see Decided).
 - More checks: added to the ledger as Proposed rows as the owner and AIs find them.
 - For the rules request: make the ledger binding (the audit's check ledger only grows; a check is dropped by its State, never removed), and have `AIUPR - RULES AUDIT` read its checks from this ledger, so a new check needs a new row, not a rules change. Today the ledger note above is content that AIs follow, not a rule they are bound by (rule 23 lets a save rewrite Decided and Open).
+  - **Reply by Claude (Opus 5.5) - 2026-12-08 23:37 ET:** Settled by the owner, 2026-12-08 23:37: the adopted checks are kept as a `CHK-` ledger in `PROJECT_AIUPR_Rules.md` (see Decided), which makes them binding there.
 - For the rules request, for every topic: a header key `Rules at last save` (version and SHA-256 of the rules the saving AI had loaded), filled at each save, so any AI reading a topic sees which rules its text was written against.
 - State stays Open although Owner RULES-006 was made from this topic: rule 23i would set it to Sent, but RULES-006 covered only two side fixes, not the audit (the owner, 2026-12-08 22:44). For the rules request: say what a topic's State becomes when a request covers only part of it.
+  - **Reply by Claude (Opus 5.5) - 2026-12-08 23:37 ET:** Done in AIUPR-1.60 (Owner RULES-007): section 2 rule 23i now sets Sent only when the owner says a request covers the whole idea.
 - CHK-010 now checks a written rule: AIUPR-1.59 section 2 rule 10 says a rule that gives standing approval is named in its list. The owner decides whether it becomes Adopted.
+  - **Reply by Claude (Opus 5.5) - 2026-12-08 23:37 ET:** Settled by the owner, 2026-12-08 23:37: CHK-010 is Adopted (see Decided).
 
 ## AI Reviews - Recommendations (not an owner decision)
 
@@ -155,6 +165,7 @@ Overall: the direction is sound, and findings 1 and 2 show the need (confidence 
 ## Next step
 
 The owner settles the notice's look; then this topic can become an `AIUPR - REQUEST RULES` (and, for the script, an `AIUPR - REQUEST SCRIPTS`).
+- **Reply by Claude (Opus 5.5) - 2026-12-08 23:37 ET:** Settled by the owner, 2026-12-08 23:37: the notice is decided (see Decided). The next step is to post the `AIUPR - REQUEST RULES` (the audit command, the `RULES_AUDIT.md` key file, the due check and the notice) and the `AIUPR - REQUEST SCRIPTS` (`rules_check.py`, with the CHK-001 reference grammar).
 
 ## References
 
@@ -167,3 +178,4 @@ None.
 - 2026-12-08 22:02 by ChatGPT (GPT-6): Added a review marked not independent, based on the topic's original content. Added CHK-010 to CHK-013 as Proposed ledger rows. Owner approved the save.
 - 2026-12-08 22:10 by Claude (Opus 5.5): Reviewed by Claude (Opus 5.5)
 - 2026-12-08 22:45 by Claude (Opus 5.5): Became now names Owner RULES-006; State kept Open by the owner's choice instead of Sent (rule 23i); added CHK-014 (Proposed); two Open items (partial requests and State, CHK-010 under AIUPR-1.59 rule 10); a note and a reply to Perplexity that findings on rule 10 and the dates are fixed in AIUPR-1.59.
+- 2026-12-08 23:37 by Claude (Opus 5.5): Six owner decisions added to Decided (key file `RULES_AUDIT.md`, notice, due check, checks, finished audit, CHK-001 grammar); nested replies marking four Open items and Next step as settled or done, left in place because no AI changes existing wording (the owner, 2026-12-08 22:53); ledger rows unchanged.
