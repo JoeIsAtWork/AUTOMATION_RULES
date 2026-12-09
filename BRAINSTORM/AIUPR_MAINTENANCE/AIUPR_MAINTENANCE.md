@@ -8,9 +8,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 |---|---|
 | Topic | AIUPR_MAINTENANCE |
 | Created By | Claude (Opus 5.5) |
-| State | Sent |
+| State | Done |
 | Started | 2026-12-08 20:24 |
-| Last saved | 2026-12-09 00:18 |
+| Last saved | 2026-12-09 11:31 |
+| Rules at last save | AIUPR-1.63, SHA-256 593734929b1a3ab5a769efab48b88ecb26c755644efcca8641d89721ed84ff6c |
 | Affects | AIUPR rules (section 2, section 4 command table), the AIUPR_Rules project, a new check script (shared with the `rules_check.py` of the `AIUPR_Rules_Review` topic) |
 | Became | Owner RULES-006 (rule 10 list and rules dates; Done in AIUPR-1.59), Owner RULES-008 (`AIUPR - RULES AUDIT`; Done in AIUPR-1.61 as section 2 rule 26) |
 
@@ -183,3 +184,4 @@ None.
 - 2026-12-08 22:45 by Claude (Opus 5.5): Became now names Owner RULES-006; State kept Open by the owner's choice instead of Sent (rule 23i); added CHK-014 (Proposed); two Open items (partial requests and State, CHK-010 under AIUPR-1.59 rule 10); a note and a reply to Perplexity that findings on rule 10 and the dates are fixed in AIUPR-1.59.
 - 2026-12-08 23:37 by Claude (Opus 5.5): Six owner decisions added to Decided (key file `RULES_AUDIT.md`, notice, due check, checks, finished audit, CHK-001 grammar); nested replies marking four Open items and Next step as settled or done, left in place because no AI changes existing wording (the owner, 2026-12-08 22:53); ledger rows unchanged.
 - 2026-12-09 00:18 by Claude (Opus 5.5): State Sent: the owner said Owner RULES-008 covers the whole idea (rule 23i); Became names Owner RULES-006 and Owner RULES-008, both Done; nested replies: the binding ledger is now in `PROJECT_AIUPR_Rules.md`, `Rules at last save` is still to be requested, and the next step is the first audit.
+- 2026-12-09 11:31 by Claude (Opus 5.5): Closed as Done by the owner: every request it Became is Done (Owner RULES-006 in AIUPR-1.59, Owner RULES-008 in AIUPR-1.61), the first `AIUPR - RULES AUDIT` ran (its fixes are AIUPR-1.63), and `Rules at last save` is Owner RULES-009 (AIUPR-1.62)
