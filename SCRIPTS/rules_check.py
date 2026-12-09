@@ -2,17 +2,21 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    rules_check.py
-# Version: 1.0.0
-# Date:    2026-12-08
+# Version: 1.1.0
+# Date:    2026-12-09
 # Usage:   python3 -I rules_check.py [--json] [--changelog "<changelog file>"]
-#                  [--audit "<RULES_AUDIT.md>"] "<rules file>"
+#                  [--audit "<RULES_AUDIT.md>"]
+#                  [--template "<AIUPR_PROJECT_TEMPLATE.md>"] "<rules file>"
 #            --json      line 1 is one JSON object with every result, then
 #                        the plain text; without it, only the plain text
 #            --changelog the changelog file beside the rules
 #                        (UNIVERSAL_AI_PROJECT_RULES_UAPR_CHANGELOG.md), for
 #                        CHK-005 and the due check
-#            --audit     RULES_AUDIT.md, for CHK-003's growth and the due
-#                        check
+#            --audit     RULES_AUDIT.md, for CHK-003's growth (per section
+#                        when it holds the | Section | Bytes | table) and
+#                        the due check
+#            --template  the record template, for CHK-011; without it
+#                        CHK-011 is not run
 #            --help      this text and the reference grammar of CHK-001
 # Exit:    0 no findings, 1 findings, 2 could not run (a file can't be read,
 #          isn't UTF-8, or the rules file has no "Rules version:" line).
@@ -20,12 +24,20 @@
 #          rule 26d), IDs as in the CHK- ledger of PROJECT_AIUPR_Rules.md
 #          (AIUPR_Rules REQ-003): CHK-001 rule references, CHK-002 commands,
 #          CHK-003 section sizes, CHK-004 repeated passages, CHK-005
-#          versions, CHK-010 standing approval list, CHK-014 header Date;
+#          versions, CHK-010 standing approval list, CHK-011 record
+#          template, CHK-014 header Date;
 #          then whether an audit is due (rule 26f). Reads every file as
 #          bytes; never writes, renames or deletes a file. Standard library
 #          only.
 # History: 1.0.0  2026-12-08  First version (AIUPR_Scripts UPD-076, AIUPR_Rules
 #                             REQ-003). Claude (Opus 5.5)
+#          1.1.0  2026-12-09  CHK-003 prints the RULES_AUDIT.md rows (Rules
+#                             SHA-256, | Section | Bytes |) and the growth of
+#                             each section since the audit; CHK-011 checks the
+#                             record template's header keys and sections
+#                             against section 5 (--template). AIUPR-1.65 rules
+#                             26d and 26e (AIUPR_Scripts UPD-078, Owner
+#                             REQ-001). Claude (Opus 5.5)
 """Script checks of the AIUPR rules audit (section 2 rule 26)."""
 
 import datetime
@@ -35,7 +47,7 @@ import re
 import sys
 from collections import defaultdict
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 GRAMMAR = """Reference grammar (CHK-001)
 
@@ -63,7 +75,8 @@ be a numbered rule ("13. "), the letter one of its lettered sub-rules
 A reference right after a version (AIUPR-1.48 section 10, UAPR-1.20 rule 5)
 points into older rules and is not checked."""
 
-USAGE = ("usage: rules_check.py [--json] [--changelog FILE] [--audit RULES_AUDIT.md] RULES_FILE\n"
+USAGE = ("usage: rules_check.py [--json] [--changelog FILE] [--audit RULES_AUDIT.md] [--template TEMPLATE]"
+         " RULES_FILE\n"
          "       rules_check.py --help")
 
 AUDIT_ROWS_DUE = 5
@@ -541,8 +554,173 @@ def check_standing(rules):
 
 
 # --------------------------------------------------------------------------
+# CHK-011 record template
+# --------------------------------------------------------------------------
+
+def expected_template(rules):
+    """The header keys and ## sections section 5 defines for the template:
+    Record format rule 1's keys, and the sections table's rows, without the
+    rows for records not yet converted. Returns (keys, sections, problem)."""
+    lists = rules.lists_of("5", "Record format")
+    if not lists:
+        return None, None, 'section 5 has no "Record format" list'
+    _section, _name, _rules, first, last = lists[0]
+    keys = None
+    for number in range(first, last + 1):
+        line = rules.lines[number - 1]
+        if line.startswith("1. "):
+            found = re.search(r"with these keys, in this order: (.+?)\.(?: |$)", _blank_code(line))
+            if found:
+                text = re.sub(r"\s*\([^)]*\)", "", line[found.start(1):found.end(1)])
+                keys = [re.sub(r"^and ", "", key.strip()) for key in text.split(", ") if key.strip()]
+            break
+    if not keys:
+        return None, None, 'section 5 Record format rule 1 has no "with these keys, in this order:" list'
+    sections = []
+    s_first, s_last = rules.sections["5"]
+    in_table = False
+    for number in range(s_first, s_last + 1):
+        line = rules.lines[number - 1]
+        if line.startswith("| Section | Core or optional |"):
+            in_table = True
+            continue
+        if in_table:
+            if not line.startswith("|"):
+                break
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if set(cells[0]) <= set("-: "):
+                continue
+            if "records not yet converted" in cells[1]:
+                continue
+            sections.append(cells[0])
+    if not sections:
+        return None, None, "section 5 has no sections table (| Section | Core or optional | ...)"
+    return keys, sections, None
+
+
+def template_parts(text):
+    """The template's ## Record header keys and its ## sections, with lines."""
+    keys, sections = [], []
+    fence, in_header = False, False
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.startswith("```"):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if line.startswith("## "):
+            title = line[3:].strip()
+            sections.append((title, number))
+            in_header = title == "Record header"
+            continue
+        if in_header and line.startswith("|"):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if cells and cells[0] not in ("Key", "") and not set(cells[0]) <= set("-: "):
+                keys.append((cells[0], number))
+    return keys, sections
+
+
+def _order_findings(kind, expected, found, findings):
+    """Missing, extra and out-of-order items of found against expected."""
+    names = [name for name, _line in found]
+    for name in expected:
+        if name not in names:
+            findings.append(Finding(0, "CHK-011", "the template has no %s %s" % (kind, name)))
+    for name, line in found:
+        if name not in expected:
+            findings.append(Finding(line, "CHK-011", "the template's %s %s is not one section 5 defines"
+                                    % (kind, name)))
+    common = [(name, line) for name, line in found if name in expected]
+    order = [expected.index(name) for name, _line in common]
+    keep = _longest_rising(order)
+    for index, (name, line) in enumerate(common):
+        if index not in keep:
+            findings.append(Finding(line, "CHK-011", "the template's %s %s is out of order (section 5: %s)"
+                                    % (kind, name, ", ".join(expected))))
+
+
+def _longest_rising(values):
+    """Indexes of one longest strictly rising subsequence."""
+    best = []
+    for index, value in enumerate(values):
+        chain = max((chain for chain in best if values[chain[-1]] < value), key=len, default=[])
+        best.append(chain + [index])
+    return set(max(best, key=len)) if best else set()
+
+
+def check_template(rules, template_text):
+    if template_text is None:
+        return [], "not run (no --template)"
+    keys, sections, problem = expected_template(rules)
+    if problem:
+        return [Finding(rules.sections.get("5", (0, 0))[0], "CHK-011", problem)], ""
+    found_keys, found_sections = template_parts(template_text.replace("\r\n", "\n"))
+    findings = []
+    if not any(name == "Record header" for name, _line in found_sections):
+        findings.append(Finding(0, "CHK-011", "the template has no ## Record header section"))
+    else:
+        _order_findings("header key", keys, found_keys, findings)
+    _order_findings("section", sections, found_sections, findings)
+    return findings, "%d header keys and %d sections compared; lines are the template's" % (len(keys), len(sections))
+
+
+# --------------------------------------------------------------------------
 # Due check (rule 26f)
 # --------------------------------------------------------------------------
+
+def audit_sections(audit_text):
+    """The | Section | Bytes | rows of RULES_AUDIT.md as [(section, bytes)],
+    and its Rules SHA-256 (or None for either)."""
+    rows, in_table, sha = None, False, None
+    for line in audit_text.split("\n"):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if len(cells) == 2 and cells[0] == "Rules SHA-256":
+            found = re.search(r"[0-9a-f]{64}", cells[1])
+            sha = found.group(0) if found else None
+        if cells == ["Section", "Bytes"]:
+            rows, in_table = [], True
+            continue
+        if in_table:
+            if not cells:
+                in_table = False
+            elif set(cells[0]) <= set("-: ") and set(cells[1]) <= set("-: "):
+                continue
+            elif len(cells) == 2 and re.fullmatch(r"[0-9]+", cells[1].replace(",", "")):
+                rows.append((cells[0], int(cells[1].replace(",", ""))))
+    return rows, sha
+
+
+def section_growth(sizes, audit_text):
+    """Lines for CHK-003's growth per section since the audit."""
+    if audit_text is None:
+        return []
+    rows, sha = audit_sections(audit_text)
+    lines = []
+    if sha is not None:
+        lines.append("audited SHA-256 %s: %s" % (sha, "the same as now" if sha == sizes_sha(sizes) else "changed since"))
+    if not rows:
+        lines.append("per-section growth not available (no section sizes in RULES_AUDIT.md)")
+        return lines
+    old = dict(rows)
+    now = dict((size["section"], size["bytes"]) for size in sizes)
+    for size in sizes:
+        name = size["section"]
+        if name not in old:
+            lines.append("%s: new section, %d bytes" % (name, size["bytes"]))
+        else:
+            before = old[name]
+            change = size["bytes"] - before
+            percent = change * 100.0 / before if before else 0.0
+            lines.append("%s: %d -> %d bytes, %+d (%+.1f%%)" % (name, before, size["bytes"], change, percent))
+    for name, before in rows:
+        if name not in now:
+            lines.append("%s: gone (was %d bytes)" % (name, before))
+    return lines
+
+
+def sizes_sha(sizes):
+    return sizes[0].get("file_sha256") if sizes else None
+
 
 def audit_state(audit_text):
     """Return ("none"|"audit"|"unreadable", version, size)."""
@@ -604,10 +782,11 @@ def read_text(path):
     return data, data.decode("utf-8")
 
 
-def run(path, changelog_path, audit_path):
+def run(path, changelog_path, audit_path, template_path=None):
     data, text = read_text(path)
     changelog = read_text(changelog_path)[1] if changelog_path else None
     audit = read_text(audit_path)[1] if audit_path else None
+    template = read_text(template_path)[1] if template_path else None
     if not _VERSION_LINE.search(text):
         raise ValueError('%s has no "**Rules version:** AIUPR-x.y" line' % path)
     rules = Rules(text.replace("\r\n", "\n"))
@@ -619,6 +798,11 @@ def run(path, changelog_path, audit_path):
     findings = check_commands(rules)
     checks.append(("CHK-002", "commands", findings, ""))
     sizes = section_sizes(rules, data.replace(b"\r\n", b"\n"))
+    if sizes:
+        sizes[0]["file_sha256"] = hashlib.sha256(data).hexdigest()
+    growth = section_growth(sizes, audit)
+    if sizes:
+        del sizes[0]["file_sha256"]
     checks.append(("CHK-003", "section sizes", [], ""))
     findings = check_repeats(rules)
     checks.append(("CHK-004", "repeated passages", findings, ""))
@@ -626,6 +810,8 @@ def run(path, changelog_path, audit_path):
     checks.append(("CHK-005", "versions", findings, note))
     findings = check_standing(rules)
     checks.append(("CHK-010", "standing approval list", findings, ""))
+    findings, note = check_template(rules, template)
+    checks.append(("CHK-011", "record template", findings, note))
     findings = check_date(rules)
     checks.append(("CHK-014", "header Date", findings, ""))
     due = due_check(len(data), changelog, audit)
@@ -633,6 +819,7 @@ def run(path, changelog_path, audit_path):
     result["checks"] = [{"id": check, "name": name, "findings": [finding.as_json() for finding in found],
                          "note": note} for check, name, found, note in checks]
     result["sections"] = sizes
+    result["section_growth"] = growth
     result["audit_due"] = due
     result["findings"] = [finding.as_json() for _c, _n, found, _note in checks for finding in found]
     result["exit_code"] = 1 if result["findings"] else 0
@@ -650,6 +837,15 @@ def run(path, changelog_path, audit_path):
             if due.get("growth_percent") is not None:
                 lines.append("  whole file: %+.1f%% since %s (%d bytes)" % (due["growth_percent"], due["audited"],
                                                                            due["audited_bytes"]))
+            for line in growth:
+                lines.append("  " + line)
+            lines.append("  RULES_AUDIT.md rows (copy word for word):")
+            lines.append("| Rules SHA-256 | %s |" % result["sha256"])
+            lines.append("")
+            lines.append("| Section | Bytes |")
+            lines.append("|---|---|")
+            for size in sizes:
+                lines.append("| %s | %d |" % (size["section"].replace("|", "\\|"), size["bytes"]))
         for finding in found:
             lines.append("  line %d: %s" % (finding.line, finding.text))
         lines.append("")
@@ -664,7 +860,7 @@ def main(argv):
         sys.stdout.write(USAGE + "\n\n" + GRAMMAR + "\n")
         return 0
     as_json = False
-    changelog = audit = None
+    changelog = audit = template = None
     paths = []
     index = 0
     try:
@@ -672,14 +868,16 @@ def main(argv):
             arg = args[index]
             if arg == "--json":
                 as_json = True
-            elif arg in ("--changelog", "--audit"):
+            elif arg in ("--changelog", "--audit", "--template"):
                 index += 1
                 if index >= len(args):
                     raise ValueError("%s needs a file" % arg)
                 if arg == "--changelog":
                     changelog = args[index]
-                else:
+                elif arg == "--audit":
                     audit = args[index]
+                else:
+                    template = args[index]
             elif arg.startswith("--"):
                 raise ValueError("unknown option %s" % arg)
             else:
@@ -687,7 +885,7 @@ def main(argv):
             index += 1
         if len(paths) != 1:
             raise ValueError("give exactly one rules file")
-        result, text = run(paths[0], changelog, audit)
+        result, text = run(paths[0], changelog, audit, template)
     except (OSError, ValueError, UnicodeDecodeError) as error:
         message = str(error)
         if as_json:
