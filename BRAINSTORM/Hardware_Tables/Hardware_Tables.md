@@ -7,9 +7,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Topic | Hardware_Tables |
+| Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-08 16:26 |
+| Last saved | 2026-12-08 20:00 |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
 
@@ -149,3 +150,4 @@ Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `
 - 2026-12-08 16:50 by Claude (Opus 5.5): The lookup file moves from `SCRIPTS/` to `DATA/Fritzing_Part_ID_LookupTable.md` (rules section 2 rule 24); Order of work gets a Done column, steps 1 to 4 Done (the owner, 2026-12-08). Reference files: none added, replaced or removed.
 - 2026-12-08 17:09 by Claude (Opus 5.5): Order of work columns reordered to #, Done, Step, Where (the owner, 2026-12-08); no values changed. Reference files: none added, replaced or removed.
 - 2026-12-08 16:26 by Claude (Opus 5.5): State Open again for step 5; Became now names both requests, both Done (AIUPR-1.53 and AIUPR-1.55); added rule 4l (overwrite HI- cells) and how script writes are told from hand edits; added the form details from 2026-12-08; step 3's Where corrected to the Page Creator (D-046); Next step is the step 5 script request. Corrections: the lines dated 2026-12-08 16:50 and 17:09 carry UTC times (11:50 and 12:09 local; the commit was 12:10 local); the 2026-12-07 23:29 line's `SCRIPTS/` lookup path was replaced by `DATA/` at the 16:50 line. Reference files: none added, replaced or removed.
+- 2026-12-08 20:00 by Claude (Opus 5.5): Brought in line with AIUPR-1.57: Created By added, from the first History line (rule 23o). The History lines dated 2026-12-08 16:50 and 17:09 were written in UTC; in ET they are 2026-12-08 11:50 and 12:09 (they stay as written). Reference files: none added, replaced or removed.
