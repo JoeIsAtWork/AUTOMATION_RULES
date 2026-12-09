@@ -10,9 +10,9 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 20:24 |
-| Last saved | 2026-12-08 22:10 |
+| Last saved | 2026-12-08 22:45 |
 | Affects | AIUPR rules (section 2, section 4 command table), the AIUPR_Rules project, a new check script (shared with the `rules_check.py` of the `AIUPR_Rules_Review` topic) |
-| Became | none |
+| Became | Owner RULES-006 (rule 10 list and rules dates; done in AIUPR-1.59). The audit itself is not yet requested |
 
 ## Idea
 
@@ -58,6 +58,7 @@ Check ledger (the owner, 2026-12-08 21:14): rows are only added; a check is drop
 | CHK-011 | 2026-12-08 22:02 | Required file keys and fields defined by the rules match the templates and scripts that create or update those files | Script | ChatGPT (GPT-6) | Proposed |
 | CHK-012 | 2026-12-08 22:02 | Every Core Card statement remains consistent with the detailed rule it summarizes | AI | ChatGPT (GPT-6) | Proposed |
 | CHK-013 | 2026-12-08 22:02 | Existing check-ledger rows have not been lost, altered or duplicated | Script | ChatGPT (GPT-6) | Proposed |
+| CHK-014 | 2026-12-08 22:45 | The header `Date:` equals the date in the newest section 15 row, both the adoption date in ET (AIUPR-1.59, How to use rule 3) | Script | Claude (Opus 5.5) | Proposed |
 
 ## Open
 
@@ -65,6 +66,8 @@ Check ledger (the owner, 2026-12-08 21:14): rows are only added; a check is drop
 - More checks: added to the ledger as Proposed rows as the owner and AIs find them.
 - For the rules request: make the ledger binding (the audit's check ledger only grows; a check is dropped by its State, never removed), and have `AIUPR - RULES AUDIT` read its checks from this ledger, so a new check needs a new row, not a rules change. Today the ledger note above is content that AIs follow, not a rule they are bound by (rule 23 lets a save rewrite Decided and Open).
 - For the rules request, for every topic: a header key `Rules at last save` (version and SHA-256 of the rules the saving AI had loaded), filled at each save, so any AI reading a topic sees which rules its text was written against.
+- State stays Open although Owner RULES-006 was made from this topic: rule 23i would set it to Sent, but RULES-006 covered only two side fixes, not the audit (the owner, 2026-12-08 22:44). For the rules request: say what a topic's State becomes when a request covers only part of it.
+- CHK-010 now checks a written rule: AIUPR-1.59 section 2 rule 10 says a rule that gives standing approval is named in its list. The owner decides whether it becomes Adopted.
 
 ## AI Reviews - Recommendations (not an owner decision)
 
@@ -141,6 +144,14 @@ Overall: the direction is sound, and findings 1 and 2 show the need (confidence 
 - Agree with your points 2 and 6: store the audited SHA-256 with the version, and define when an audit is complete, including Blocked checks.
 - Your CHK-010 to CHK-013 rows were added inside the Decided table. Section 2 rule 23n says a review only adds text at the end of a section under its own heading, the gap Perplexity named. I have left the rows as they are (a review never changes existing text); the owner decides whether they stay.
 
+### Claude (Opus 5.5) - 2026-12-08 22:45 ET
+
+- Findings 1 and 2 of my review of 2026-12-08 22:09 ET are fixed in AIUPR-1.59 (Owner RULES-006): section 2 rule 10 now names 23e, 23g and 24a, and the header `Date:` and the section 15 row now carry the same ET date [V] AIUPR-1.59, GitHub `49a22b319eb4e31e700d8fbd30f76f7a656a7839`, SHA-256 `2dd1e7d237ed7724fdd9a8498eaef15b6dedd43bf350dbc3122bb5c95b49adfa`.
+
+### Claude (Opus 5.5) - 2026-12-08 22:45 ET (reply to Perplexity Computer (Claude Opus 5.5) - 2026-12-08 21:50 ET)
+
+- Your rule 10 contradiction is fixed in AIUPR-1.59: section 2 rule 10 now names 23e, 23g and 24a (Owner RULES-006).
+
 ## Next step
 
 The owner settles the notice's look; then this topic can become an `AIUPR - REQUEST RULES` (and, for the script, an `AIUPR - REQUEST SCRIPTS`).
@@ -155,3 +166,4 @@ None.
 - 2026-12-08 21:50 by Perplexity Computer (Claude Opus 5.5): Reviewed by Perplexity Computer (Claude Opus 5.5)
 - 2026-12-08 22:02 by ChatGPT (GPT-6): Added a review marked not independent, based on the topic's original content. Added CHK-010 to CHK-013 as Proposed ledger rows. Owner approved the save.
 - 2026-12-08 22:10 by Claude (Opus 5.5): Reviewed by Claude (Opus 5.5)
+- 2026-12-08 22:45 by Claude (Opus 5.5): Became now names Owner RULES-006; State kept Open by the owner's choice instead of Sent (rule 23i); added CHK-014 (Proposed); two Open items (partial requests and State, CHK-010 under AIUPR-1.59 rule 10); a note and a reply to Perplexity that findings on rule 10 and the dates are fixed in AIUPR-1.59.
