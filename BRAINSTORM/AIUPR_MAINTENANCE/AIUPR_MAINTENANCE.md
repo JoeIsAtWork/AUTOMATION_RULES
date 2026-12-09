@@ -10,7 +10,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 20:24 |
-| Last saved | 2026-12-08 21:35 |
+| Last saved | 2026-12-08 21:50 |
 | Affects | AIUPR rules (section 2, section 4 command table), the AIUPR_Rules project, a new check script (shared with the `rules_check.py` of the `AIUPR_Rules_Review` topic) |
 | Became | none |
 
@@ -62,6 +62,27 @@ Check ledger (the owner, 2026-12-08 21:14): rows are only added; a check is drop
 - For the rules request: make the ledger binding (the audit's check ledger only grows; a check is dropped by its State, never removed), and have `AIUPR - RULES AUDIT` read its checks from this ledger, so a new check needs a new row, not a rules change. Today the ledger note above is content that AIs follow, not a rule they are bound by (rule 23 lets a save rewrite Decided and Open).
 - For the rules request, for every topic: a header key `Rules at last save` (version and SHA-256 of the rules the saving AI had loaded), filled at each save, so any AI reading a topic sees which rules its text was written against.
 
+## AI Reviews - Recommendations (not an owner decision)
+
+### Perplexity Computer (Claude Opus 5.5) - 2026-12-08 21:50 ET
+
+Reviewed against AIUPR-1.58 (GitHub `89fb2514c8cf0c55bc0bcb39b1049605097904c1`, SHA-256 `240ceae14b146f0b9a162617a50755ccaa55f4fde735a6da09e12bb10a0dc0f9`). This is a recommendation only; the owner has not adopted it.
+
+- **Agree:** an audit that only reports and proposes, runs only when the owner sends it, and only in AIUPR_Rules is the right shape. Splitting Script checks (exact, copied output) from AI checks (judgment) is the strongest part of the design.
+- **Main downside: the 5-version trigger will fire about once a day.** AIUPR-1.51 to AIUPR-1.58 were published between 2026-12-07 20:11 ET and 2026-12-08 21:36 ET, 8 versions in about 25 hours [V] GitHub commit history of `UNIVERSAL_AI_PROJECT_RULES_UAPR.md`, 2026-12-08. A notice that shows in every project chat that often becomes noise, and the owner can't act on it there (the audit runs only in AIUPR_Rules). Suggest: keep 5 versions or 5% for the Yes/No in AIUPR_Rules, and in other chats show the notice only, or not at all, at a higher threshold (for example 10 versions or 10%).
+- **Circular count:** `Last rules audit` lives in the rules file, so writing it after an audit makes a new rules version. The rule should say that version is the audit's own version and counts as 0, or the key starts a count of 1 at once.
+- **New contradiction found (CHK-007 kind):** section 2 rule 10 says "Rules 13, 14, 16, 19a, 20, 21 and 22 are the only standing exceptions", but rule 23e, 23g (LOAD, LIST and REVIEW) and rule 24a also claim standing approval [V] AIUPR-1.58 lines 71, 178, 180 and 197. One of them has to change; rule 10's list is the likely fix.
+- **CHK-001 needs a defined grammar first.** Counts differ because they count different forms: in AIUPR-1.58 there are 106 "section X rule Y", 186 "section X" and about 229 bare "rule N" references [V] grep counts, 2026-12-08. Bare "rule 13g" depends on which section it sits in, and forms like "Record format rule 8c", "Files rule 4" and "Honesty rule 3" name sub-lists. The script must resolve all of these, or the rules move to stable rule IDs (as the AIUPR_Rules_Review topic suggests) before CHK-001 can be exact.
+- **CHK-005** must read the changelog file `UNIVERSAL_AI_PROJECT_RULES_UAPR_CHANGELOG.md` too, since section 15 holds only the newest row.
+- **Proposed checks** (for the owner to add as Proposed rows; see the gap below):
+  - CHK-010, Script: every rule that claims standing approval is in section 2 rule 10's list, and every rule in that list claims one.
+  - CHK-011, Script: every key list and section list the rules define for a file (record header, handoff header, topic keys, manifest keys) matches the template or scripts that write it.
+  - CHK-012, AI: every Core Card line still agrees with the section it summarizes.
+- **Gap: adding ledger rows in a review.** The ledger note says any AI can add a Proposed row through `AIUPR - BRAINSTORM REVIEW`, but rule 23n says a review only adds text at the end of a section under its own heading. A table row can't go there, so this review lists its checks here instead. The rules request should allow a review to add rows to a topic's own ledger.
+- **Notice look:** colour can't be relied on in Markdown. `## ⚠️ RULES AUDIT DUE: <n> versions since AIUPR-<x.y>` works in most chats.
+- **Agree** with `Rules at last save` for every topic: it is cheap and would have flagged this topic's AIUPR-1.57 counts.
+- **Verdict:** sound design; before the rules request, settle the trigger frequency, the circular count and the reference grammar for CHK-001, and fix the rule 10 contradiction separately, because it exists today. Case against: a stricter trigger may let the rules grow longer between audits. Confidence: Medium. Would change if versions slow to a few a week.
+
 ## Next step
 
 The owner settles the notice's look; then this topic can become an `AIUPR - REQUEST RULES` (and, for the script, an `AIUPR - REQUEST SCRIPTS`).
@@ -73,3 +94,4 @@ None.
 ## History
 
 - 2026-12-08 21:35 by Claude (Opus 5.5): Started from the owner's request in the MediaWiki_Hardware_Page_Creator chat, 2026-12-08 20:24 to 21:14, with counts from AIUPR-1.57 and points from the `AIUPR_Rules_Review` topic and its reviews: name `AIUPR - RULES AUDIT`; never changes the rules itself; AIUPR_Rules only; never automatic; the `Last rules audit` key; due at 5 versions or 5% growth; the notice; the CHK ledger (CHK-001 to CHK-009, Adopted) with its only-add note; a first Idea line naming the rules the topic is about. Reference files: none.
+- 2026-12-08 21:50 by Perplexity Computer (Claude Opus 5.5): Reviewed by Perplexity Computer (Claude Opus 5.5)
