@@ -10,7 +10,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 20:24 |
-| Last saved | 2026-12-08 21:50 |
+| Last saved | 2026-12-08 22:02 |
 | Affects | AIUPR rules (section 2, section 4 command table), the AIUPR_Rules project, a new check script (shared with the `rules_check.py` of the `AIUPR_Rules_Review` topic) |
 | Became | none |
 
@@ -54,6 +54,10 @@ Check ledger (the owner, 2026-12-08 21:14): rows are only added; a check is drop
 | CHK-007 | 2026-12-08 20:27 | Rules that contradict each other (for example Record format rule 8c against rule 7 for State cells) | AI | Claude (Opus 5.5) | Adopted |
 | CHK-008 | 2026-12-08 20:27 | Cases no rule covers (for example two commands in one message) | AI | Claude (Opus 5.5) | Adopted |
 | CHK-009 | 2026-12-08 20:27 | Wording more than one AI has read differently | AI | Claude (Opus 5.5) | Adopted |
+| CHK-010 | 2026-12-08 22:02 | Every rule claiming standing approval is included in the authoritative list, and every listed rule actually claims standing approval | Script | ChatGPT (GPT-6) | Proposed |
+| CHK-011 | 2026-12-08 22:02 | Required file keys and fields defined by the rules match the templates and scripts that create or update those files | Script | ChatGPT (GPT-6) | Proposed |
+| CHK-012 | 2026-12-08 22:02 | Every Core Card statement remains consistent with the detailed rule it summarizes | AI | ChatGPT (GPT-6) | Proposed |
+| CHK-013 | 2026-12-08 22:02 | Existing check-ledger rows have not been lost, altered or duplicated | Script | ChatGPT (GPT-6) | Proposed |
 
 ## Open
 
@@ -83,6 +87,22 @@ Reviewed against AIUPR-1.58 (GitHub `89fb2514c8cf0c55bc0bcb39b1049605097904c1`, 
 - **Agree** with `Rules at last save` for every topic: it is cheap and would have flagged this topic's AIUPR-1.57 counts.
 - **Verdict:** sound design; before the rules request, settle the trigger frequency, the circular count and the reference grammar for CHK-001, and fix the rule 10 contradiction separately, because it exists today. Case against: a stricter trigger may let the rules grow longer between audits. Confidence: Medium. Would change if versions slow to a few a week.
 
+### ChatGPT (GPT-6) - 2026-12-08 22:02 ET (not independent)
+
+This review is marked **not independent** because the existing AI review content was exposed before ChatGPT completed its own review. The assessment was written from the topic's original content; the existing AI review is treated as a separate contribution, not as evidence for this assessment.
+
+- **Verdict:** The design is worth implementing. The separation between deterministic Script checks and judgment-based AI checks, owner-triggered operation, no automatic rule changes, and a persistent check ledger are all sound.
+- **Resolve before implementation:**
+  1. Define a notification policy so the five-version/5% trigger does not repeatedly notify unrelated project chats.
+  2. Store the exact audited rules SHA-256 in the audit baseline, and define how the version used to record the audit is counted.
+  3. Define the reference grammar and resolution rules before treating CHK-001 as a complete automated check.
+  4. Ensure CHK-005 reads the authoritative full changelog, including any separate changelog file.
+  5. Give the review/save process an explicit way to append Proposed rows to the check ledger without changing existing rows.
+  6. Define audit completion, including treatment of blocked checks and preservation of exact script output.
+- **Additional Proposed checks added to the ledger:** CHK-010 through CHK-013. They cover standing-approval consistency, template/script key consistency, Core Card consistency, and ledger integrity. These are recommendations only; the owner has not adopted them.
+- **Confidence:** High in the design; Medium in implementation details until the outstanding questions are resolved.
+- **Recommendation:** Proceed after resolving the implementation issues above. The audit should be a continuing maintenance and consistency system, not merely an error-reporting script.
+
 ## Next step
 
 The owner settles the notice's look; then this topic can become an `AIUPR - REQUEST RULES` (and, for the script, an `AIUPR - REQUEST SCRIPTS`).
@@ -95,3 +115,4 @@ None.
 
 - 2026-12-08 21:35 by Claude (Opus 5.5): Started from the owner's request in the MediaWiki_Hardware_Page_Creator chat, 2026-12-08 20:24 to 21:14, with counts from AIUPR-1.57 and points from the `AIUPR_Rules_Review` topic and its reviews: name `AIUPR - RULES AUDIT`; never changes the rules itself; AIUPR_Rules only; never automatic; the `Last rules audit` key; due at 5 versions or 5% growth; the notice; the CHK ledger (CHK-001 to CHK-009, Adopted) with its only-add note; a first Idea line naming the rules the topic is about. Reference files: none.
 - 2026-12-08 21:50 by Perplexity Computer (Claude Opus 5.5): Reviewed by Perplexity Computer (Claude Opus 5.5)
+- 2026-12-08 22:02 by ChatGPT (GPT-6): Added a review marked not independent, based on the topic's original content. Added CHK-010 to CHK-013 as Proposed ledger rows. Owner approved the save.
