@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.3.0
+# Version: 2.4.0
 # Date:    2026-12-05
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
@@ -213,6 +213,19 @@
 #                             words for "not known"; hardware_form_findings
 #                             and hardware_standing_problems for
 #                             hardware_build.py. Claude (Opus 5.5)
+#          2.4.0  2026-12-08  AIUPR_Rules REQ-002 (AIUPR_Scripts UPD-075):
+#                             AIUPR-1.60 Record format rule 8c in a State
+#                             cell: "<state word>; See ### <ID> notes,
+#                             amendment of YYYY-MM-DD HH:MM" is the pointer;
+#                             the word must be one of the ledger's state
+#                             words, the block and its amendment must exist,
+#                             and the value there must start with the same
+#                             word; any other State text holding "See ###"
+#                             is a finding (_see_notes_findings); only
+#                             amendments from the record's switch to
+#                             AIUPR-1.60 on (amendment_rules_from with since).
+#                             hardware_cell_value follows the State form.
+#                             Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -233,7 +246,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.3.0"
+__version__ = "2.4.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -1589,10 +1602,20 @@ _WORD = re.compile(r"[0-9a-z]+(?:[._'-][0-9a-z]+)*")
 _SEE_NOTES = re.compile(r"See ###")
 _SEE_NOTES_FORM = re.compile(r"See ### (%s) notes, amendment of ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2})"
                              % ID_PATTERN)
+# AIUPR-1.60 rule 8c: in a State cell the pointer starts with the new state
+# word, "<state word>; See ### <ID> notes, amendment of YYYY-MM-DD HH:MM"
+# (AIUPR_Rules REQ-002). Amendments written before the record switched to
+# AIUPR-1.60 stay as written (rules 8d and 15): there a State cell's pointer
+# is checked as any other cell's.
+STATE_POINTER_FROM = (1, 60)
+_STATE_POINTER = re.compile(r"([^;]+); (See ### .*)", re.S)
 
 
-def amendment_rules_from(record):
+def amendment_rules_from(record, since=AMENDMENT_RULES_FROM):
     """Give the time from which Record format rule 8 a and c apply.
+
+    With since (a rules version), the same for that version: from 2.4.0 the
+    State cell pointer of AIUPR-1.60 uses it (STATE_POINTER_FROM).
 
     Rule 8d: amendments written before the record switched to AIUPR-1.41
     stay as written. The switch is the Date of the first Changelog row whose
@@ -1609,7 +1632,7 @@ def amendment_rules_from(record):
         as "YYYY-MM-DD HH:MM".
     """
     version = format_rules_version(record)
-    if version is None or version < AMENDMENT_RULES_FROM:
+    if version is None or version < since:
         return None
     switches = []
     for section, table in record.tables():
@@ -1624,7 +1647,7 @@ def amendment_rules_from(record):
                 continue
             named = [(int(major), int(minor)) for major, minor in _RULES_VERSION.findall(row.cells[change_at])]
             found = _FULL_TIME.match(visible_text(row.cells[date_at]).strip())
-            if found and any(number >= AMENDMENT_RULES_FROM for number in named):
+            if found and any(number >= since for number in named):
                 switches.append(_time_key(found.group(1), found.group(2), found.group(3)))
     return min(switches) if switches else ""
 
@@ -1740,19 +1763,77 @@ def partial_amendments(record):
     return warnings
 
 
-def _see_notes_findings(record):
+def _state_cells(record, ledgers, template):
+    """Map (row line, column heading) to its Ledger for every State cell of
+    the ledgers' tables, found as _ledger_findings finds them."""
+    cells = {}
+    by_section = dict((ledger.section, ledger) for ledger in ledgers)
+    for section in record.sections(level=2):
+        ledger = by_section.get(section.title)
+        if ledger is None or not ledger.state_column:
+            continue
+        for table in _ledger_tables(section, ledger, template):
+            names = [visible_text(cell).strip() for cell in table.header]
+            if ledger.state_column in names:
+                for row in table.rows:
+                    cells[(row.line, ledger.state_column)] = ledger
+    return cells
+
+
+def _is_state_word(text, ledger):
+    """True when text is exactly one of the ledger's state words."""
+    text = visible_text(text).strip()
+    for word in ledger.states:
+        if word == "Superseded":
+            if re.fullmatch(r"Superseded by %s[0-9]+" % re.escape(ledger.prefix), text):
+                return True
+        elif text == word:
+            return True
+    return False
+
+
+def _starts_with_word(text, word):
+    """True when text starts with word, not followed by a letter."""
+    text = visible_text(text).strip()
+    return text.startswith(word) and not text[len(word):len(word) + 1].isalpha()
+
+
+def _see_notes_findings(record, ledgers=(), template=False):
     """Check amendments that point to a notes block (Record format rule 8c):
     the text is exactly "See ### <ID> notes, amendment of YYYY-MM-DD HH:MM",
     the block exists and holds an amendment with that date and time. Only
-    amendments from the record's switch to AIUPR-1.41 on (rule 8d)."""
+    amendments from the record's switch to AIUPR-1.41 on (rule 8d).
+
+    In a State cell of one of ledgers (AIUPR-1.60; AIUPR_Rules REQ-002), for
+    an amendment from the record's switch to AIUPR-1.60 on, the pointer is
+    "<state word>; See ### ...": the word is one of the ledger's state words
+    and the value in the block starts with it. Any other text there that
+    holds "See ###" outside a code span is a finding."""
     blocks = {}
     for section in record.sections(level=3):
         if _NOTES_HEADING.fullmatch(section.title.strip()):
             blocks.setdefault(section.title.strip(), section)
+    state_from = amendment_rules_from(record, STATE_POINTER_FROM)
+    state_cells = _state_cells(record, ledgers, template) if ledgers and state_from is not None else {}
     findings = []
-    for line, _column, amendment, _old in _cell_amendments(record):
+    for line, column, amendment, _old in _cell_amendments(record):
         text = amendment.text.strip()
-        if not _SEE_NOTES.match(text):
+        ledger = (state_cells.get((line, column))
+                  if state_cells and amendment.key and amendment.key >= state_from else None)
+        word = None
+        if ledger is not None:
+            if "See ###" not in _without_code(text):
+                continue
+            pointer = _STATE_POINTER.fullmatch(text)
+            if not pointer or not _is_state_word(pointer.group(1), ledger):
+                findings.append(Finding(FINDING_AMENDMENT, line, 'the amendment of %s in the %s cell points to a '
+                                        'notes block, but its text is not exactly "<state word>; See ### <ID> notes, '
+                                        'amendment of YYYY-MM-DD HH:MM" with one of the state words: %s (Record '
+                                        'format rule 8c)' % (amendment.when, column, ", ".join(ledger.states))))
+                continue
+            word = visible_text(pointer.group(1)).strip()
+            text = pointer.group(2).strip()
+        elif not _SEE_NOTES.match(text):
             continue
         form = _SEE_NOTES_FORM.fullmatch(text)
         if not form:
@@ -1771,6 +1852,13 @@ def _see_notes_findings(record):
             findings.append(Finding(FINDING_AMENDMENT, line, "the amendment of %s points to ### %s, which holds no "
                                     "amendment of %s (Record format rule 8c)"
                                     % (amendment.when, heading, form.group(2))))
+            continue
+        if word is not None:
+            value = notes_value(record, blocks, form.group(1), form.group(2))
+            if value is None or not _starts_with_word(value, word):
+                findings.append(Finding(FINDING_AMENDMENT, line, 'the amendment of %s in the %s cell starts with "%s", '
+                                        "but the value under ### %s, amendment of %s, does not (Record format "
+                                        "rule 8c)" % (amendment.when, column, word, heading, form.group(2))))
     return findings
 
 
@@ -2382,11 +2470,16 @@ def notes_value(record, blocks, notes_id, when):
 def hardware_cell_value(record, blocks, start, cell, state=False):
     """Return (current value, the rule 8c pointer as written or "", found):
     the cell's current value with a "**Moved ...**" mark taken off and an 8c
-    pointer followed; found is False when the pointer names an amendment
-    that isn't there (the value is then the pointer as written)."""
+    pointer followed (with state, also "<state word>; See ### ...", AIUPR-1.60);
+    found is False when the pointer names an amendment that isn't there
+    (the value is then the pointer as written)."""
     value = current_cell_state(cell) if state else current_cell_value(cell, start)
     value = _MOVED_MARK.sub("", value).strip()
     pointer = _8C_POINTER.fullmatch(value)
+    if pointer is None and state:
+        # AIUPR-1.60 rule 8c: "<state word>; See ### ..." (AIUPR_Rules REQ-002)
+        prefixed = _STATE_POINTER.fullmatch(value)
+        pointer = _8C_POINTER.fullmatch(prefixed.group(2).strip()) if prefixed else None
     if not pointer:
         return value, "", True
     found = notes_value(record, blocks, pointer.group(1), pointer.group(2))
@@ -2725,14 +2818,14 @@ def check_format(record, archive=None, this_save=None, previous=None):
                      + _header_value_findings(record, version, False) + _section_findings(record, section_names)
                      + _ledger_findings(record, ledgers_for(version))
                      + _amendment_findings(record) + _table_findings(record) + _versions_findings(record)
-                     + _encoding_findings(record) + _see_notes_findings(record))
+                     + _encoding_findings(record) + _see_notes_findings(record, ledgers_for(version)))
     elif version is not None and version >= (1, 33):
         findings += (_header_findings(record, header_keys_for(version, True))
                      + _header_value_findings(record, version, True) + _section_findings(record, SECTION_NAMES_TEMPLATE, suffix_allowed=False)
                      + _ledger_findings(record, template_ledgers_for(version), template=True)
                      + _amendment_findings(record) + _table_findings(record) + _versions_findings(record)
                      + _encoding_findings(record) + _template_findings(record, archive)
-                     + _see_notes_findings(record))
+                     + _see_notes_findings(record, template_ledgers_for(version), template=True))
         if version >= HARDWARE_1_50_FROM:
             findings += _hardware_findings(record, this_save, previous, archive)
     # Rows before a Converted line's ID are exempt from rules 7 and 9 as a
