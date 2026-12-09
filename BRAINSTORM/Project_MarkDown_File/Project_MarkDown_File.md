@@ -7,9 +7,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Topic | Project_MarkDown_File |
+| Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 16:29 |
-| Last saved | 2026-12-08 16:30 |
+| Last saved | 2026-12-08 20:03 |
 | Affects | AIUPR rules (section 5, the project record; section 10, resume and checkpoint), the record template, the shared scripts (`record_core.py`, `record_check.py`, `contents_build.py`, `checkpoint_check.py`) |
 | Became | none |
 
@@ -60,3 +61,4 @@ None.
 ## History
 
 - 2026-12-08 16:30 by Claude (Opus 5.5): Started from the owner's request in the MediaWiki_Hardware_Page_Creator chat, 2026-12-08 16:29, with byte counts of that project's record at save 17 and the ideas of `AIUPR_Rules_Review`. Reference files: none.
+- 2026-12-08 20:03 by Claude (Opus 5.5): Brought in line with AIUPR-1.57: Created By added, from the first History line (rule 23o). Reference files: none added, replaced or removed.
