@@ -10,7 +10,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-10 01:04 |
+| Last saved | 2026-12-10 01:08 |
 | Rules at last save | AIUPR-1.69, SHA-256 41f63cf3ee4e3225272eb2b63264d1b831e7241b78d7f3d207d2c324a83cafae |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rule 24), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
@@ -274,6 +274,12 @@ Recommendation: put findings 1 to 4 into the step 5 `AIUPR - REQUEST SCRIPTS:` a
 
 Every review finding is answered (the owner, 2026-12-09 21:43 to 2026-12-10 01:00). First, step 9: `AIUPR - REQUEST RULES:` for the rules change. Then step 5: `AIUPR - REQUEST SCRIPTS:` for `hardware_add.py` (its `.fzz` reader, the JSON form exchange, board updates and record conversion) and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables, with the expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` (Decided) as its acceptance test.
 
+Request text for step 9, to send as it is:
+
+```
+AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Order of work step 9): Fritzing ID column, Part URL full path, Part Type from the Overrides file and case, linking order, PCB tab only and what is skipped, Refs none for hand-wired parts, deleting unused items and BI- rows; see BRAINSTORM/Hardware_Tables Decided
+```
+
 ## References
 
 | File | Size | SHA-256 | Git SHA | Why |
@@ -302,3 +308,4 @@ Every review finding is answered (the owner, 2026-12-09 21:43 to 2026-12-10 01:0
 - 2026-12-09 21:24 by Grok: Reviewed by Grok.
 - 2026-12-09 21:35 by Claude (Opus 5.5): Reviewed by Claude (Opus 5.5)
 - 2026-12-10 01:04 by Claude (Opus 5.5): The owner's answers to the four reviews (2026-12-09 21:43 to 2026-12-10 01:00) written into Decided: D-015 does not apply; one Status per item; new Fritzing ID column; Part URL holds the full `.fzz` path and file name; linking order (Overrides Item, maker number, then Fritzing ID, values and label; case and spaces ignored; pin spacing, alternative values and `voltageHigh` left out); PCB tab only, with jumpers, silkscreen and mounting holes skipped; hand-wired parts with Refs `none`; the JSON form exchange; updating a board (unused items deleted); converting a record; the Overrides file (tested at DATA `52e03fb`). Table names now Hardware items and PCB board parts; Order of work steps 8 (Done) and 9 added and step 5 widened; Next step updated; two replies added under Claude's review. Reference files: none added, replaced or removed.
+- 2026-12-10 01:08 by Claude (Opus 5.5): Next step now holds the exact request text for step 9, so it isn't lost (the owner, 2026-12-10). Reference files: none added, replaced or removed.
