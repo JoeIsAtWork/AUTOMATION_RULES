@@ -10,7 +10,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-10 11:54 |
+| Last saved | 2026-12-10 12:12 |
 | Rules at last save | AIUPR-1.69, SHA-256 41f63cf3ee4e3225272eb2b63264d1b831e7241b78d7f3d207d2c324a83cafae |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rules 12 and 24; the command table), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
@@ -91,8 +91,10 @@ Expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` [V] the file's inst
 
 Adding a part that is not on a board (from a shop link or the owner's text; the owner, 2026-12-10):
 - Command `AIUPR - ADD HARDWARE: <anything>`: the text after the colon can be a link only, a title and description with no link, or a title only (the owner, 2026-12-10 11:47). Standing approval, an exception to section 2 rule 12, for this one product only: the AI reads the owner's link without asking; when there is no link, or the page can't be read, it may use up to 3 other sources (search or page read), the maker's own site first. Read only, no downloads; facts are used only on an exact match, otherwise the owner's words stand; every source used is named in Notes; when nothing matches exactly, the editable form is filled from the owner's text. Any source beyond those 3 still needs a Yes first.
-- The AI reads the shop page and fills in the row. The form then asks only what is missing: Status always; for a board component bought ahead of its board, "Which Fritzing part?" (choices from the lookup table, and `none`), which gives its Fritzing ID and Part Type so it links when it later shows up on a board.
-- When the shop page can't be read, the script fills in what it can from the owner's text and the link, and shows an editable form with every field filled in before anything is written; Notes then says `From the owner's form, <date>; shop page not readable`.
+- The AI reads the shop page and fills in the row. Then, for every part the owner enters (from a shop link or the owner's text), the AI always shows the editable form with every field filled in, Notes included, before anything is written, whether the page was read or not (the owner, 2026-12-10). In the form the AI asks Status always; for a board component bought ahead of its board, "Which Fritzing part?" (choices from the lookup table, and `none`), which gives its Fritzing ID and Part Type so it links when it later shows up on a board.
+- When the shop page can't be read, the script fills in what it can from the owner's text and the link, and the editable form shows that; Notes then says `From the owner's form, <date>; shop page not readable`.
+- Parts read from a `.fzz` (Adding a board, below) don't get the full form: the form asks only what still needs an answer (the owner, 2026-12-10).
+- The form is the same every time, until the owner asks to change it (the owner, 2026-12-10 11:54): one field per column the owner can change; ID, Date and By shown as set by the script, not editable; Status a pick list of its four words; each changed field marked; no field left blank (`none` instead); a Send edits button that posts every field as `<column> = <value>` lines, naming the changed ones; Copy and Reset buttons. An AI that can't show a web form gives the same fields in one copy box, one `<column> = <value>` line each, for the owner to edit and send back. Tried on HI-020 (below).
 - The maker's own site is used only when it matches the product exactly. With any guess or question (for example a size the maker doesn't sell), only the shop link is used, and the maker columns stay as the owner's text gives them, or `none`.
 
 Worked examples from the simulations of 2026-12-10 (examples only; no record holds them; Date and By as the script would write them):
@@ -103,11 +105,13 @@ Worked examples from the simulations of 2026-12-10 (examples only; no record hol
 | HI-017 | 2026-12-10 07:40 | Electrolytic capacitor 10µF 50V | Capacitor | none | 10µF, 50V; body 12 x 5 mm; pack of 10 | none | none | Adafruit | 2195 | https://www.adafruit.com/product/2195 | Have but Waiting | MediumElectrolyticCapacitorModuleID | [V] adafruit.com/product/2195, stored copy of 2026-10-17 | Claude (Opus 5.5) |
 | HI-018 | 2026-12-10 07:46 | CNMG120408 CNMG432 Carbide Turning Inserts | none | none | Rough Semi Finishing for steel | none | none | Amazon | B09PY5C2QC | https://www.amazon.com/dp/B09PY5C2QC | In use | none | From the owner's form, 2026-12-10; shop page not readable | Claude (Opus 5.5) |
 | HI-019 | 2026-12-10 07:48 | Logitech Signature M650 for Business Wireless Mouse Small - Graphite | none | none | Wireless mouse, Graphite, Small | Logitech | none | Amazon | B09NSCZVB1 | https://www.amazon.com/dp/B09NSCZVB1 | In use | none | From the owner's form, 2026-12-10; shop page not readable | Claude (Opus 5.5) |
+| HI-020 | 2026-12-10 11:38 | CCMT09T308-HMP PC9030 CCMT32.52-HMP PC9030 Carbide Inserts | none | none | Turning Insert; Carbide; pack of 10; country of origin China | none | none | eBay | 266836824592 | https://www.ebay.com/itm/266836824592 | In use | none | [V] ebay.com/itm/266836824592, read 2026-12-10 11:38; full item description not read (on a separate eBay page) | Claude (Opus 5.5) |
 
 - HI-016: the shop is the maker, so both number columns hold 4020; not a board part, so Part Type and Fritzing ID are `none`.
 - HI-017: a reseller, so the maker columns are `none`; "Which Fritzing part?" answered Medium electrolytic, giving Part Type `Capacitor`.
 - HI-018: `CNMG120408` is a shape code, so it stays in the title; the page could not be read, so the owner checked the form.
 - HI-019: Logitech sells the M650 for Business only in Medium and Large [V] logitech.com spec pages, read 2026-12-10; "Small" was a guess away from an exact match, so the maker columns stay `none` and only the shop link is used.
+- HI-020: the page was read after the owner's Yes [V] ebay.com/itm/266836824592, read 2026-12-10 11:38: Brand "Unbranded", MPN "Does Not Apply", so the maker columns are `none`; `CCMT09T308` and `CCMT32.52` are shape codes, so they stay in the title; "10pcs" from the listing title went into Part Description. The owner then asked for the editable form, which became the rule above.
 
 Overrides file (`DATA/Fritzing_Part_Overrides.md`, the owner, 2026-12-09):
 - One table, `| Fritzing part ID | Item | Part Type | Rule |`. Item: every Fritzing part ID with the same Item is one item. Part Type: replaces the lookup table's Part Type; `ask` means the form asks once. Rule names what made the row: `terminal`, `socket` or `owner`.
@@ -174,7 +178,7 @@ Order of work:
 | 6 | No | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
 | 7 | No | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
 | 8 | Yes | The Overrides file, kept by the lookup-table run (Page Creator v3.17.0, DATA commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230`) | MediaWiki_Hardware_Page_Creator |
-| 9 | No | Rules change for the answers of 2026-12-09 and 2026-12-10: the Fritzing ID column, Part URL, Part Type from the Overrides file and case, linking, PCB tab only and what is skipped, Refs `none` for hand-wired parts, deleting unused items and BI- rows (Record format rules 4g, 4h, 4j and 4l; section 2 rule 24 names the Overrides file); the `AIUPR - ADD HARDWARE:` command and its standing approval (an exception to section 2 rule 12); before step 5 | AIUPR_Rules |
+| 9 | No | Rules change for the answers of 2026-12-09 and 2026-12-10: the Fritzing ID column, Part URL, Part Type from the Overrides file and case, linking, PCB tab only and what is skipped, Refs `none` for hand-wired parts, deleting unused items and BI- rows (Record format rules 4g, 4h, 4j and 4l; section 2 rule 24 names the Overrides file); the `AIUPR - ADD HARDWARE:` command and its standing approval (an exception to section 2 rule 12); the editable form always shown first for parts the owner enters; before step 5 | AIUPR_Rules |
 
 Switching a record:
 - A record switches only when it is converted, in one save, with `hardware_add.py`. Records not yet converted keep working as today.
@@ -184,7 +188,8 @@ Switching a record:
 
 ## Open
 
-None.
+- Are "Unbranded" and "Does Not Apply" in a shop listing always written as `none` (HI-020)?
+- Does a pack count in the listing title ("10pcs") always go in Part Description, not Part Title (HI-020, HI-017)?
 
 ## AI Reviews - Recommendations (not an owner decision)
 
@@ -300,7 +305,7 @@ Every review finding is answered (the owner, 2026-12-09 21:43 to 2026-12-10 01:0
 Request text for step 9, to send as it is:
 
 ```
-AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Order of work step 9): Fritzing ID column, Part URL full path, Part Type from the Overrides file and case, linking order, PCB tab only and what is skipped, Refs none for hand-wired parts, deleting unused items and BI- rows; AIUPR - ADD HARDWARE: command, with standing approval to read the owner's link and up to 3 other sources; see BRAINSTORM/Hardware_Tables Decided
+AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Order of work step 9): Fritzing ID column, Part URL full path, Part Type from the Overrides file and case, linking order, PCB tab only and what is skipped, Refs none for hand-wired parts, deleting unused items and BI- rows; AIUPR - ADD HARDWARE: command, with standing approval to read the owner's link and up to 3 other sources; editable form always first for parts the owner enters; see BRAINSTORM/Hardware_Tables Decided
 ```
 
 ## References
@@ -334,3 +339,4 @@ AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Ord
 - 2026-12-10 01:08 by Claude (Opus 5.5): Next step now holds the exact request text for step 9, so it isn't lost (the owner, 2026-12-10). Reference files: none added, replaced or removed.
 - 2026-12-10 07:53 by Claude (Opus 5.5): The owner's answers from four add-hardware simulations (2026-12-10 07:29 to 07:52) written into Decided: Part Type `none` for parts on no board, and a `none` button; Part Description as entered or sourced; shape codes in Part Title, not Part MFR Number; maker versus shop columns; shortened vendor URLs with the shop's item number; no prices or stock; linking by shop and item number (2a) and a one-time "Same as HI-0xx?" for values that can't be compared; a new part "Adding a part that is not on a board", with the editable form when a shop page can't be read and the maker's site only on an exact match; four worked examples (HI-016 to HI-019). Reference files: none added, replaced or removed.
 - 2026-12-10 11:54 by Claude (Opus 5.5): Added the `AIUPR - ADD HARDWARE: <anything>` command with standing approval for the owner's link and up to 3 other sources (the owner, 2026-12-10 11:40 to 11:49) to Decided, Order of work step 9, the step 9 request text and Affects. Mistake logged: in the four simulations of 2026-12-10 07:29 to 07:48, Claude (Opus 5.5) fetched the owner's links and searched other sites without asking first, against section 2 rule 12. Reference files: none added, replaced or removed.
+- 2026-12-10 12:12 by Claude (Opus 5.5): The owner's answers from the HI-020 add-hardware simulation (2026-12-10 11:36 to 11:54) written into Decided: the editable form with every field filled in, Notes included, always comes first for parts the owner enters; parts from a `.fzz` are asked only what needs an answer; the form is the same every time, with a copy-box form for AIs without web forms; worked example HI-020 added; Order of work step 9 and its request text name the form. Two questions from HI-020 added to Open. Reference files: none added, replaced or removed.
