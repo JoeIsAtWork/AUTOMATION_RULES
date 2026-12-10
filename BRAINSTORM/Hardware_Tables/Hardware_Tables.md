@@ -10,8 +10,8 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-09 21:05 |
-| Rules at last save | AIUPR-1.64, SHA-256 `eb828bcf2e4c8b67a8b7c7a05ecf23254f173396fb6a44f8483aafaf238bebeb` |
+| Last saved | 2026-12-09 21:21 |
+| Rules at last save | AIUPR-1.69, Git blob `0e64950c9e7170dbdb9f9aba0feb774ea40287d7` |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
 
@@ -149,17 +149,60 @@ Findings, worst first:
 
 Recommendation: settle findings 1 and 2, then post the step 5 `AIUPR - REQUEST SCRIPTS:`. Confidence: Medium. Best case against: this is a small personal project and the overwrite was accepted on purpose. What would change it: a reason for the D-015 rejection.
 
+### ChatGPT (GPT-6) - 2026-12-09 21:21 ET (not independent)
+
+**Review scope and checks**
+
+Reviewed the topic and its three reference files at `main`, commit `78d2747d1a7706857ccf36e3f6cd44fdbfd80826`. This review is marked not independent because the complete topic, including Perplexity's review, had already been retrieved in this chat before the review was written.
+
+- `Hardware_Tables.md`: Git blob `ec8a5f64b4a4d759d90d12790528846cd7a73bf3`, read as text.
+- `refs/PROJECT_Rotary_Table.md`: 556412 bytes; Git blob `49fd654746b7bddce4ae5a723025e7a67b2bfbfc`, read as text.
+- `refs/PROJECT_Thermocouple_Reader.md`: 78679 bytes; Git blob `3d0fd1ab2775ea53dd11d912b47c3b8bea81faee`, read as text.
+- `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`: 75265 bytes; Git blob `cef101ef123b8a1c85bb2794c34d0e87b0759ddd`, read as text. The binary Fritzing archive was not unpacked or inspected internally, so its component examples were not independently validated in this review.
+
+The reference files' Git blob IDs and sizes were checked against the recursive Git tree for the loaded commit. The connector returned text rather than exact file bytes, so the checks above use Git blob SHA, not a newly computed SHA-256.
+
+**Findings, worst first**
+
+1. **Prior owner rejection needs to be reconciled — High.**  
+   `PROJECT_Thermocouple_Reader.md` records D-015: the owner rejected UPD-019, described as “Hardware as one table, as in the template.” This proposal also consolidates the four old Hardware group tables into one `HARDWARE ITEM` table, although it adds a separate `PCB BOARDS` relationship table and changes the row model. It may be a sufficiently different design, but the topic does not record that distinction or an owner decision superseding D-015. Recommendation: explicitly establish whether D-015 applies to this revised design before implementation.
+
+2. **Automatic component linking could merge different items — High.**  
+   The proposal automatically links an item when its Part MFR Number matches, and uses a previously seen Fritzing label for automatic linking within a project. A label is a user-entered property, not necessarily a globally unique component identity. If a later board reuses a label for a different component, the script could silently link it to the wrong HI row. Generic parts also need a clearly defined identity key: “every value matches” could include fields such as vendor or Status that describe the purchase or current use rather than the component itself. Recommendation: define the identity key and require a conflict check using the Fritzing part ID and relevant component properties before accepting a label-based match.
+
+3. **Status may be at the wrong level — Medium-high.**  
+   Status lives in the shared `HARDWARE ITEM` row, while one item can be associated with multiple boards. The same part could be planned for one board and already in use on another. A single Status cannot represent both conditions. This is not a problem if Status deliberately means the overall project-level status of that item, but that meaning is not explicit. Recommendation: define Status as global inventory/project status, or move board-specific installation status to `PCB BOARDS`.
+
+4. **The .fzz import does not define the manual-component path — Medium.**  
+   The topic requires every component tied to a board, including hand-wired components, to have a `PCB BOARDS` row. A parser can only extract components represented in the `.fzz`; it cannot discover a physical component that was never entered in that file. Recommendation: specify how the owner adds missing components, including their Board ID, Part ID, Label, Qty and Refs, and how the script reports components that cannot be identified automatically.
+
+5. **The board file path is overloaded into Part URL — Medium.**  
+   Part URL is defined as the maker's page, but a board's Part URL contains a local Windows file path. The default-path example is a full file path, while the description also calls it a folder path. The Page Creator/wiki import therefore needs an explicit special case, and the folder-versus-file distinction needs to be settled. Recommendation: use a dedicated board-file-path field, or define the precise special meaning and downstream handling of Part URL for `PCB board` items.
+
+6. **The script/chat form exchange is still unsettled — Medium.**  
+   The topic calls the draft-file/form/answer-file exchange “Suggested; for AIUPR_Scripts to settle,” while Open says “None.” This is an implementation dependency, not a settled detail. Recommendation: include it explicitly in the step 5 script request and require the request to specify the draft format, returned-answer format, validation errors and handling of incomplete submissions.
+
+**Recommendation**
+
+Before step 5 implementation, settle D-015's applicability and define the component identity/linking rules and Status scope. Include the manual-component workflow, board path handling and form exchange in the script request's acceptance criteria.
+
+**Confidence:** Medium-high.
+
+**Best case against these findings:** This is a small personal project. The owner may intend Status to be global, may control Fritzing labels consistently, and may expect manual additions to use the same script. The board path may also be intentionally local input for the Page Creator. If those are the intended semantics, documenting them may be enough; a larger redesign may not be worthwhile.
+
+**What would change this review:** An explicit owner decision on D-015, together with definitions for Status scope and the matching key, would remove the largest design uncertainties.
+
 ## Next step
 
 Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `hardware_add.py` (with its `.fzz` reader, the form exchange and rule 4l) and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables.
 
 ## References
 
-| File | Size | SHA-256 | Why |
+| File | Size | SHA-256 | Git SHA | Why |
 |---|---|---|---|
-| `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` | 75265 | `fb12dd582df0c0bed391e7c05051fddb612c51ce26c5bfae13e702994220b41b` | A real owner's board, for the open question on where a board's `.fzz` file name goes, and as an example of the parts and Refs a PCB BOARDS table would hold (U3 SN74AHCT125N socket, U4 MAX3490EPA, Q1 and Q2 buck converters, R8 120, R9 and RT2 10k, C4 and C7 100nF, C6 and C8 10µF, J14, J15, J17, J18, MH1 to MH4; 83.4 x 56.8 mm, 2 layers) [V] the file's contents. Uploaded by the owner as `DRIVER_SN74AHCT125N__MAX3490EPA.fzz`; its inner file name has ` & ` where the upload has `__`. It looks like Rotary_Table PCB-002, which that record names `PCB_Boards/Nano_Driver_and_Talk.fzz` (a different file of 75150 bytes, but the same board size, 83.4 x 56.8 mm, and the same Q1, Q2 and J18) [A]: not compared. |
-| `refs/PROJECT_Rotary_Table.md` | 556412 | `2358263515c7983c1955a2f4bb7ff6f1c123d34882f956e982ae0af244f754e0` | A real project record with old-form Hardware and PCB boards tables (AIUPR-1.49, save 48), for converting to Hardware items (HI-) and PCB board parts (BI-) at Order of work step 6, and as test data for `hardware_add.py` at step 5. Uploaded by the owner 2026-12-09; byte-identical to the record in the reference `Checkpoint_Rotary_Table.zip` of 2026-12-07. |
-| `refs/PROJECT_Thermocouple_Reader.md` | 78679 | `ed23933203061d8dadb16be5469b4451c389dfdc1a5c5bca7527f25e2e9c2760` | A real project record with old-form Hardware (HW-001 to HW-016 in 4 group tables) and PCB boards (PCB-001, PCB-002) (AIUPR-1.49, save 9), for the same uses; the smaller of the two, so the first to convert. Uploaded by the owner 2026-12-09; byte-identical to the record in the reference `Checkpoint_Thermocouple_Reader.zip` of 2026-12-07. |
+| `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` | 75265 | `fb12dd582df0c0bed391e7c05051fddb612c51ce26c5bfae13e702994220b41b` | `cef101ef123b8a1c85bb2794c34d0e87b0759ddd` | A real owner's board, for the open question on where a board's `.fzz` file name goes, and as an example of the parts and Refs a PCB BOARDS table would hold (U3 SN74AHCT125N socket, U4 MAX3490EPA, Q1 and Q2 buck converters, R8 120, R9 and RT2 10k, C4 and C7 100nF, C6 and C8 10µF, J14, J15, J17, J18, MH1 to MH4; 83.4 x 56.8 mm, 2 layers) [V] the file's contents. Uploaded by the owner as `DRIVER_SN74AHCT125N__MAX3490EPA.fzz`; its inner file name has ` & ` where the upload has `__`. It looks like Rotary_Table PCB-002, which that record names `PCB_Boards/Nano_Driver_and_Talk.fzz` (a different file of 75150 bytes, but the same board size, 83.4 x 56.8 mm, and the same Q1, Q2 and J18) [A]: not compared. |
+| `refs/PROJECT_Rotary_Table.md` | 556412 | `2358263515c7983c1955a2f4bb7ff6f1c123d34882f956e982ae0af244f754e0` | `49fd654746b7bddce4ae5a723025e7a67b2bfbfc` | A real project record with old-form Hardware and PCB boards tables (AIUPR-1.49, save 48), for converting to Hardware items (HI-) and PCB board parts (BI-) at Order of work step 6, and as test data for `hardware_add.py` at step 5. Uploaded by the owner 2026-12-09; byte-identical to the record in the reference `Checkpoint_Rotary_Table.zip` of 2026-12-07. |
+| `refs/PROJECT_Thermocouple_Reader.md` | 78679 | `ed23933203061d8dadb16be5469b4451c389dfdc1a5c5bca7527f25e2e9c2760` | `3d0fd1ab2775ea53dd11d912b47c3b8bea81faee` | A real project record with old-form Hardware (HW-001 to HW-016 in 4 group tables) and PCB boards (PCB-001, PCB-002) (AIUPR-1.49, save 9), for the same uses; the smaller of the two, so the first to convert. Uploaded by the owner 2026-12-09; byte-identical to the record in the reference `Checkpoint_Thermocouple_Reader.zip` of 2026-12-07. |
 
 ## History
 
@@ -177,3 +220,4 @@ Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `
 - 2026-12-08 20:00 by Claude (Opus 5.5): Brought in line with AIUPR-1.57: Created By added, from the first History line (rule 23o). The History lines dated 2026-12-08 16:50 and 17:09 were written in UTC; in ET they are 2026-12-08 11:50 and 12:09 (they stay as written). Reference files: none added, replaced or removed.
 - 2026-12-09 20:38 by Claude (Opus 5.5): Added two reference files the owner uploaded, as test and conversion data for steps 5 and 6: `refs/PROJECT_Rotary_Table.md` and `refs/PROJECT_Thermocouple_Reader.md`; Rules at last save added (AIUPR-1.62 rule). Reference files: 2 added.
 - 2026-12-09 21:05 by Perplexity: Reviewed by Perplexity (not independent); the .fzz reference was not checked.
+- 2026-12-09 21:21 by ChatGPT (GPT-6): Reviewed by ChatGPT (GPT-6) (not independent); references checked by Git blob SHA.
