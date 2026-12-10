@@ -10,8 +10,8 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-09 21:21 |
-| Rules at last save | AIUPR-1.69, Git blob `0e64950c9e7170dbdb9f9aba0feb774ea40287d7` |
+| Last saved | 2026-12-09 21:24 |
+| Rules at last save | AIUPR-1.68, SHA-256 4ef666acc9a3460d0685400034589a222f31c8d3bdf7747fc7f581e29f70182f |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
 
@@ -192,6 +192,31 @@ Before step 5 implementation, settle D-015's applicability and define the compon
 
 **What would change this review:** An explicit owner decision on D-015, together with definitions for Status scope and the matching key, would remove the largest design uncertainties.
 
+### Grok - 2026-12-09 21:24 ET
+
+**Summary**  
+The design is coherent and solves the real problems shown in the two project records: multi-value cells, multi-part rows, parts living only in board text, and hand-written IDs/Dates. One-value-per-cell + script-owned IDs/Dates is the right direction. HI- (product identity) / BI- (board placement) separation is clean. Order of work is clear; steps 1–4 are done. Next step (script request) is correct.
+
+**Findings (worst first)**
+
+1. **Status is global per HI- item.** A part used on two boards cannot be “Planned” on one and “In use” on the other. If that is intentional, state it explicitly in the rules change / script request. If board-specific status is needed later, it belongs on BI- rows.
+
+2. **Form exchange still marked “Suggested”.** Open says “None.” The draft-file → form → answer-file path, validation errors, and incomplete-submission behaviour must be acceptance criteria in the step-5 script request.
+
+3. **Hand-wired / missing components.** Every board-tied part (including ones never entered in the `.fzz`) must get a BI- row. The `.fzz` reader cannot invent them. The script request must define the manual-add path (same script, same validation).
+
+4. **Board Part URL holds a local Windows path.** Part URL is defined as the maker’s page; for `PCB board` rows it becomes a filesystem path. Document the special case so the wiki/import code and any future reader treat it correctly. Prefer a dedicated field only if the Page Creator cannot special-case on Part Type = `PCB board`.
+
+5. **Generic-part linking key is underspecified.** “Every value matches” for parts with no MFR number needs an explicit ordered key (e.g. Part Type + Part Title + Part Description + Part Brand Name, or whatever the owner decides) so two 10 µF capacitors of different voltage stay separate.
+
+6. **One vendor per item.** Accepted for a personal project; just note that a second shop requires a second HI- row.
+
+**Recommendation**  
+Proceed to the step-5 `AIUPR - REQUEST SCRIPTS:` as written in Next step. Put findings 1–5 into that request’s acceptance criteria (or obtain an explicit owner decision on each first). No change to State. No change to existing text.
+
+Confidence: High on the core design; Medium on the five points above until the owner confirms them.
+
+
 ## Next step
 
 Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `hardware_add.py` (with its `.fzz` reader, the form exchange and rule 4l) and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables.
@@ -221,3 +246,4 @@ Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `
 - 2026-12-09 20:38 by Claude (Opus 5.5): Added two reference files the owner uploaded, as test and conversion data for steps 5 and 6: `refs/PROJECT_Rotary_Table.md` and `refs/PROJECT_Thermocouple_Reader.md`; Rules at last save added (AIUPR-1.62 rule). Reference files: 2 added.
 - 2026-12-09 21:05 by Perplexity: Reviewed by Perplexity (not independent); the .fzz reference was not checked.
 - 2026-12-09 21:21 by ChatGPT (GPT-6): Reviewed by ChatGPT (GPT-6) (not independent); references checked by Git blob SHA.
+- 2026-12-09 21:24 by Grok: Reviewed by Grok.
