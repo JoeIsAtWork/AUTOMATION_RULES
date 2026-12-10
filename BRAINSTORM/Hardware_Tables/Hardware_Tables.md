@@ -10,14 +10,14 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-09 21:35 |
+| Last saved | 2026-12-10 01:04 |
 | Rules at last save | AIUPR-1.69, SHA-256 41f63cf3ee4e3225272eb2b63264d1b831e7241b78d7f3d207d2c324a83cafae |
-| Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
+| Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rule 24), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
 
 ## Idea
 
-Replace the Hardware table and the PCB boards parts lists with two tables that hold one value per cell: HARDWARE ITEM, one row per product (boards included), and PCB BOARDS, which ties each component to its board with a quantity and board designators. Rows in both tables are written only by a shared script, never by hand, so every row is in the right form and its ID and Date are always right. Started in the MediaWiki_Hardware_Page_Creator chat, where the wiki import needs clean hardware data.
+Replace the Hardware table and the PCB boards parts lists with two tables that hold one value per cell: Hardware items, one row per product (boards included), and PCB board parts, which ties each component to its board with a quantity and board designators. Rows in both tables are written only by a shared script, never by hand, so every row is in the right form and its ID and Date are always right. Started in the MediaWiki_Hardware_Page_Creator chat, where the wiki import needs clean hardware data.
 
 Why:
 - Today's Hardware row packs several values into one cell (maker and part number in `Maker / part number`; every shop, notes and fact tags in `Source`), so it needs code spans and a `Shop: ` prefix, and `hardware_build.py` must split the cells again [V] AIUPR-1.50 Record format rule 4b.
@@ -27,84 +27,117 @@ Why:
 
 ## Decided
 
-HARDWARE ITEM, one row per product; a board is an item too:
+Hardware items (`HI-`), one row per product; a board is an item too:
 
-| ID | Date | Part Title | Part Type | Part MFR Number | Part Description | Part Brand Name | Part URL | Part Vendor Name | Part Vendor Number | Part Vendor URL | Status | Notes | By |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ID | Date | Part Title | Part Type | Part MFR Number | Part Description | Part Brand Name | Part URL | Part Vendor Name | Part Vendor Number | Part Vendor URL | Status | Fritzing ID | Notes | By |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 - One value per cell; no code spans, no `Shop: ` prefix.
-- Part Title is the product's name and can be the wiki page title.
-- Part Type is the kind of part (for example Resistor, Capacitor, Buck converter, Terminal, Diode), filled in from the lookup table (below); it can also serve wiki categories later.
-- Part URL is the maker's page; Part Vendor URL is the shop's page.
+- Part Title is the product's name and can be the wiki page title. A grouped item (Overrides file, below) takes its Item name, for example `Terminal header` [A].
+- Part Type is the kind of part, taken from the Overrides file when it has a Part Type for the Fritzing ID, otherwise from the lookup table (below). `ask`, or no Part Type in either file, means the form asks once [A]. Part Types are compared ignoring case and spaces; the first spelling used in a record is the one every later row in that record uses (the owner, 2026-12-09). Wiki categories are a reference only; they don't shape these tables (the owner, 2026-12-09).
+- Part MFR Number is the maker's part number. It comes from Fritzing's "part number" text when that text is a maker number: no spaces, and it appears in the part's Fritzing ID or title (for example `MAX3490EPA`) [A]; the form shows the guess. Otherwise it is `none`, grouped and socket items included.
+- Part URL is the maker's page (an `http` URL). For a board's own row it is the full folder path and file name of the `.fzz` (the owner, 2026-12-09); default `N:\_ELECTRONICS\PCB\<file name without .fzz>\<file name>.fzz`.
+- Part Vendor URL is the shop's page.
+- Fritzing ID is the Fritzing part ID word for word (for example `ResistorModuleID`). It is `none` for a board's own row, a grouped item and a hand-wired part (the owner, 2026-12-09 and 2026-12-10). Column place [A].
 - One vendor per item. No vendor table: this is a personal project and will stay small. A different colour or version with its own part number or item number is a separate item (for example the two Amazon push buttons on Rotary_Table, one blank and one silver; the owner, 2026-12-07 16:25).
-- Status replaces State. Its words: Planned, Have but Waiting, In use, Removed (the AIUPR-1.50 Hardware state words). There is no State column.
-- Notes holds fact tags and sources.
-- A board's details that people read (size, layers, what was checked and not checked) go in Part Description.
-- A board's own row: Part Title is the name the owner gives, or the file name without `.fzz`; Part MFR Number is the file name with `.fzz` (the owner is the maker, and the file name is the board's identity); Part URL is the folder path. When the owner gives only a name, the script writes the default path in full: `N:\_ELECTRONICS\PCB\<file name without .fzz>\<file name>.fzz` (for example `N:\_ELECTRONICS\PCB\Nano_Driver_and_Talk\Nano_Driver_and_Talk.fzz`). Part Brand Name, the maker URL and the vendor columns are `none`.
+- Status replaces State. Its words: Planned, Have but Waiting, In use, Removed. There is no State column. One Status per item, shared by every board that uses it (the owner, 2026-12-09). It has no default and is picked.
+- Notes holds fact tags and sources only. No pin count, Fritzing ID or silkscreen text goes in Notes (the owner, 2026-12-09).
+- A board's details that people read go in Part Description: size and layers, read from the board outline on the PCB tab, and what was checked and not checked.
 - The owner keeps a board's file name and overwrites the file for a new revision; if the owner renames a file, the owner says to update the row.
-- A board's own row has Part Type `PCB board`, a fixed word that `hardware_add.py` sets when it reads a `.fzz` (not from the lookup table). Checks: every PCB BOARDS Board ID points to a HARDWARE ITEM row with Part Type `PCB board`, and a `PCB board` row's Part MFR Number ends in `.fzz`. Bought modules (Arduino, buck converter modules) are parts, not `PCB board`.
+- A board's own row has Part Type `PCB board`, a fixed word that `hardware_add.py` sets when it reads a `.fzz` (not from the lookup table). Part MFR Number is the file name with `.fzz`. Part Brand Name and the vendor columns are `none`. Checks: every PCB board parts Board ID points to a Hardware items row with Part Type `PCB board`, and a `PCB board` row's Part MFR Number ends in `.fzz`. Bought modules (Arduino, buck converter modules) are parts, not `PCB board`.
 
 IDs:
-- HARDWARE ITEM rows are `HI-`, PCB BOARDS rows are `BI-`, each starting at 001.
+- Hardware items rows are `HI-`, PCB board parts rows are `BI-`, each starting at 001.
 - A converted row notes its old ID in Notes (for example "was HW-008", "was PCB-001"). `HW-` and `PCB-` keep their old meaning and are not reused.
+- An ID of a deleted row (Updating a board, below) is never reused.
 
-PCB BOARDS, one row per board, part and label:
+PCB board parts (`BI-`), one row per board, part and label:
 
 | ID | Date | Board ID | Part ID | Label | Qty | Refs | Notes | By |
 |---|---|---|---|---|---|---|---|---|
 
-- Board ID and Part ID are HARDWARE ITEM IDs.
+- Board ID and Part ID are Hardware items IDs.
 - Rows with the same Board ID, Part ID and Label are one row: identical parts on a board share it (for example five identical resistors: Qty 5, Refs `R1, R2, R3, R4, R5`).
-- Label is the text the owner gives a part in Fritzing's "part number" property (for example `TO GIGA TALK HEADER`), or `none`. The same part with two labels on one board is two rows (for example a Camdenboss CTB0158-4 terminal block at J14, `TO GIGA TALK HEADER`, and at J17, `NANO & DRIVER HEADER`) [V] `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`.
+- Label is Fritzing's "part number" text word for word (for example `TO GIGA TALK HEADER`), or `none`. The same part with two labels on one board is two rows (for example the Camdenboss CTB0158-4 terminal block at J14, `TO GIGA TALK HEADER`, and at J17, `NANO & DRIVER HEADER`) [V] `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`.
 - Qty is how many of that part, with that label, the board holds; Refs are their board designators from the `.fzz`.
 - Notes: `none`; notes on what each part does are not needed.
-- Each board has its own rows, because each has its own Refs and Qty; the part's details are written once, in its HARDWARE ITEM row, never in the board rows.
-- Every component tied to a board, hand-wired ones included, gets a PCB BOARDS row. A part tied to no board (for example a thermocouple probe or a battery) has only its HARDWARE ITEM row.
+- Each board has its own rows, because each has its own Refs and Qty; the part's details are written once, in its Hardware items row, never in the board rows.
+- Every component tied to a board, hand-wired ones included, gets a PCB board parts row. A hand-wired part has Refs `none`, and that alone marks it as hand-wired (the owner, 2026-12-10). A part tied to no board (for example a thermocouple probe or a battery) has only its Hardware items row.
+
+What the reader takes from a `.fzz`:
+- Only the PCB tab: parts on the copper layers (the owner, 2026-12-09).
+- Skipped, never logged: mounting holes, jumpers, silkscreen text (never read or used), the breadboard, schematic sub-parts, vias, wires, pads, copper fill, logo images and other holes (the owner, 2026-12-09 and 2026-12-10). A jumper is a part with "jumper" in its Fritzing ID, title or family (case and spaces ignored); Fritzing's own drawn PCB jumper is not in the lookup table and its Fritzing ID is not known yet [M]: the first board that has one shows it.
+- The board outline gives the board's size and layers.
+- One board per `.fzz`; a file with more than one board outline stops and asks [A].
+- Checked on `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` [V] the file's instances: the breadboard is on layer `breadboardbreadboard` and the five SN74AHCT125N socket sub-parts on `schematic`, so the PCB tab rule skips them.
+
+Linking a part to an item already in the record, in this order (the owner, 2026-12-09 and 2026-12-10). Everything is compared ignoring case and spaces; values are written as given.
+1. Overrides Item: parts whose Fritzing IDs have the same Item in the Overrides file are one item, whatever their pin count, label, values or maker number. All terminal headers are one item, `Terminal header`.
+2. Same Part MFR Number: one item. The maker number wins over the label.
+3. Otherwise, the same Fritzing ID, the same values and the same label: one item. A different Fritzing ID, a different value or a different label is a new item, automatically, with no question. Values left out of the comparison: pin spacing, Fritzing's alternative-value lists (`capacitance5mm` and the like) and `voltageHigh`.
+Labels are linked per project. The owner's answers go only into the record's rows.
+
+Expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` [V] the file's instances and the Overrides file at DATA commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230`:
+- J14, J15, J17 and J18: one `Terminal header` item, four PCB board parts rows (four labels).
+- C4 and C7 (100nF, 50V): one item, Qty 2.
+- R9 and RT2 (10k): one item, Qty 2; their pin spacing differs (400 and 200 mil), which is ignored. They are the same resistor, mounted differently (the owner, 2026-12-09).
+- C6 (10µF 16V) and C8 (10µF 35V): two items.
+- Q1 and Q2: the same Fritzing part with two labels (`5-12v To 3.3v Buck Converter`, `12v To 5v Buck Converter`): two items.
+- U3: the SN74AHCT125N socket with its chip is one item (the owner, 2026-12-09); Part Type `ask`.
+- MH1 to MH4: skipped.
+
+Overrides file (`DATA/Fritzing_Part_Overrides.md`, the owner, 2026-12-09):
+- One table, `| Fritzing part ID | Item | Part Type | Rule |`. Item: every Fritzing part ID with the same Item is one item. Part Type: replaces the lookup table's Part Type; `ask` means the form asks once. Rule names what made the row: `terminal`, `socket` or `owner`.
+- Kept by the Page Creator's existing lookup-table run (no new menu item): keyword rules `terminal` (terminal headers) and `socket` (Part Type `ask`). Rows may be deleted (the owner, 2026-12-10). Rows sorted by Fritzing part ID, ignoring case.
+- The owner's file, like the lookup table (rules section 2 rule 24): AIs only read it.
+- Tested in this topic at DATA commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230` (Page Creator v3.17.0), 31 rows: format, keyword rows and the board's expected rows pass.
 
 Writing rows:
-- Rows in both tables, and every amendment to them, are written only by a shared script, never by hand, where the shared scripts are loaded.
+- Rows in both tables, and every change to them, are written only by a shared script, never by hand, where the shared scripts are loaded.
 - The script is a new `hardware_add.py`, which reads and writes the record through `record_core.py`; `record_edit.py` stays for general edits.
 - The script sets ID (the next free number) and Date (from its own clock).
 - The AI gives each value as its own argument; the script checks it and writes the row, or refuses and says which value is wrong.
 - The script offers fixed lists: Status words; Board ID and Part ID from the items already in the record.
 - Facts still come from the AI (a wrong fact in the right form can't be caught by a script); the owner confirms where only the owner knows.
-- Changing a part: `hardware_add.py` overwrites a changed HI- cell with the owner's latest entry, Status included, with no amendment and no note; ID, Date, By and Notes are never overwritten, and Notes is only added to; the save's Changelog row lists the overwritten HI- IDs, IDs only. One HI- row per part is shared by every board, so a change shows on every board [V] AIUPR-1.55 Record format rule 4l (MediaWiki_Hardware_Page_Creator RULES-006). Every other table keeps its full history.
+- Changing a part: `hardware_add.py` overwrites a changed HI- cell with the owner's latest entry, Status included, with no amendment and no note; ID, Date, By and Notes are never overwritten, and Notes is only added to; the save's Changelog row lists the overwritten HI- IDs, IDs only. One HI- row per part is shared by every board, so a change shows on every board [V] AIUPR-1.55 Record format rule 4l (MediaWiki_Hardware_Page_Creator RULES-006). Every other table keeps its full history, except the deletions under Updating a board.
 - Telling script writes from hand edits: a changed HI- row not named in the save's Changelog list, or a new HI- or BI- row the script didn't write, is a hand edit.
 
 Adding a board from its `.fzz`:
 1. The owner uploads a `.fzz`, with or without a path.
-2. A script reads it and drafts the board's HARDWARE ITEM row, one HARDWARE ITEM row per part, and the PCB BOARDS rows (Label, Qty, Refs), with Part Type from the lookup table.
-3. The AI shows the draft as a form with the known fields filled in; the owner fills in the rest (Status, brand, vendor) and submits.
-4. The add-row script checks every value and writes the rows.
-Linking to parts already in the project's record is automatic:
-- the same Part MFR Number: linked;
-- a generic part with no part number: linked only when every value matches (for example two 10µF capacitors, one 16V and one 35V, stay two items) [V] `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`, C6 and C8;
-- a label already in the project's PCB BOARDS rows: linked to that row's Part ID;
-- a label not seen before in the project: the form asks once whether it is the same item as another; from then on it is linked automatically on every later board in that project. Labels are linked per project, so a label answered in one project is asked once more in another. Example: the two buck converters (Q1 `5-12v To 3.3v Buck Converter`, Q2 `12v To 5v Buck Converter`) are the same Fritzing part but two items; the two terminal blocks are one item used twice.
-The owner's answers go only into the record's rows.
-The form (the owner, 2026-12-08 12:23 to 12:38):
-- The board's Part Title and Part Description are editable; Part MFR Number and Part URL come from the file and the default path.
-- Every part row, linked ones included, has editable Brand, Vendor and Status; a linked row starts with its HI- row's values, and a change overwrites that row (rule 4l).
-- A Brand or Vendor left empty is written as `none` (rule 4g).
-- Status has no default and is picked (rule 4g).
-- A label not seen before is asked as "Same as HI-021 (TO GIGA TALK HEADER)" or "New component", showing the existing item's label.
-- How the form passes between the script and the chat: `hardware_add.py` writes a draft file; the AI shows it as the form; the owner's answers go back as a file, which the script checks and writes from. (Suggested; for AIUPR_Scripts to settle.)
+2. `hardware_add.py` reads it and writes a draft file (JSON): the board's Hardware items row, one row per new item, and the PCB board parts rows (Label, Qty, Refs), with the links found and the fields still blank.
+3. The AI shows the draft and asks only what is blank, with as few questions as possible: one question for all new items (Status; Brand and Vendor `none`), then only the exceptions; Part Type where it is `ask` or missing; and "Any parts wired to this board that aren't drawn in the .fzz?", default `none`, each answered as "Same as HI-0xx" or "New".
+4. The AI writes the owner's answers word for word to an answers file (JSON). The script checks every value and writes all the rows at once, or writes nothing and lists each problem by row and column; the AI then asks only about those.
+- The owner never sees or edits the JSON files; JSON is used because every AI and script reads it the same way (the owner, 2026-12-09). They are working files, never saved in the record or the checkpoint. The exact JSON fields are for AIUPR_Scripts to settle.
+- The board's Part Title and Part Description are editable; Part MFR Number and Part URL come from the file and the default path. Every part row, linked ones included, has editable Brand, Vendor and Status; a linked row starts with its HI- row's values, and a change overwrites that row (rule 4l). A Brand or Vendor left empty is `none` (rule 4g).
+
+Updating a board (a new revision of a `.fzz` already in the record; the owner, 2026-12-10):
+1. The script compares the parts in the old `.fzz` (from the checkpoint) with the new one. No SHA-256 check: the owner's files may have silkscreen changes while the board and parts are the same.
+2. New parts are added as in Adding a board.
+3. A part no longer on the board: its PCB board parts row is deleted; if no other board in the project uses the item, its Hardware items row is deleted too. A deleted ID is never reused.
+4. Rows with Refs `none` (hand-wired) are never touched by the comparison; the hand-wired question also takes removals.
+
+Converting a record (step 6; the owner, 2026-12-09 and 2026-12-10):
+- Every record is converted to Hardware items and PCB board parts. D-015 in Thermocouple_Reader (UPD-019, "Hardware as one table", rejected 2026-12-07) does not apply to the new tables (the owner, 2026-12-09).
+- The owner uploads all the record's board `.fzz` files at once, matched to the PCB- rows by file name; each board is added as above.
+- Old Hardware rows link by maker number, otherwise the form asks once; rows on no board become items on their own; each new row's Notes gives its old ID ("was HW-008", "was PCB-001"); each old row's State is copied into Status, so it isn't asked again.
+- No new command: listing the record's boards is a plain question, and the conversion itself is an update item (`UPD-`) approved in that project.
 
 Lookup table (Part Type):
 - One file, `DATA/Fritzing_Part_ID_LookupTable.md`, a Markdown table, columns: Fritzing part ID, Fritzing title, Family, Part Type, From (core or user).
 - Written only by a scan script the owner runs on the PC. It reads Fritzing's core parts library and the owner's user parts folder (`C:\Users\Joe\Documents\Fritzing\parts\user\`); between them, every part a board can use.
 - Rerun whenever parts are added: it keeps every entry and the owner's edits, only adds, never removes, reports what it added, and a second run in a row changes nothing. A type it can't work out is left blank for the owner to fill in.
 - It lives in `DATA/` on `main` of the rules repo (rules section 2 rule 24), so the add-row script can read it from a chat. It is the owner's file: made by the scan script and pushed by the owner's MediaWiki Hardware Page Creator (one menu click: pull, scan, update, push, read back); no request and no approval are needed to change it, and, being outside `SCRIPTS/`, it is not in the `SCRIPTS/MANIFEST.md` check. AIs only read it, never write or push it.
+- Its Part Type values are the owner's (some are wrong, for example `microcontroller` for MAX3490EPA, an RS-485 transceiver [M]); fixing them is outside this topic. The Overrides file can replace one.
 
 Hardware file (`HARDWARE_<Project>.md`, made by `hardware_build.py`):
 - Still made only by the script, never by hand, and never edited.
-- `## Hardware` becomes a straight copy of HARDWARE ITEM at each row's current value; nothing is split, so the `Maker`, `Part number`, `Source notes` and `Form` columns go away.
-- `## Hardware shops` goes away (one vendor per item, held in HARDWARE ITEM).
-- `## PCB board items` becomes a copy of PCB BOARDS (Board ID, Part ID, Label, Qty, Refs, Notes).
-- `## PCB boards` goes away: a board's file, size and layers are in its own HARDWARE ITEM row.
+- `## Hardware` becomes a straight copy of Hardware items at each row's current value, the Fritzing ID column included; nothing is split, so the `Maker`, `Part number`, `Source notes` and `Form` columns go away.
+- `## Hardware shops` goes away (one vendor per item, held in Hardware items).
+- `## PCB board items` becomes a copy of PCB board parts (Board ID, Part ID, Label, Qty, Refs, Notes).
+- `## PCB boards` goes away: a board's file, size and layers are in its own Hardware items row.
 - `## Project`, `## Notes` and `## Pointers` stay as they are.
 - A record that still has the old Hardware table: its rows are written to the file as today (`pre-1.48`), under the old table's heading, until converted.
-- The hardware file is made only on the owner's PC, by the Page Creator running `hardware_build.py` when the owner imports; no chat makes it, and checkpoints no longer make it (a change to section 10, checkpoint .zip rule 7).
+- The hardware file is made only on the owner's PC, by the Page Creator running `hardware_build.py` when the owner imports; no chat makes it, and checkpoints no longer make it (a change to section 10, checkpoint .zip rule 7). The import reading the new file is Page Creator work (step 7).
 
 Order of work:
 
@@ -114,9 +147,11 @@ Order of work:
 | 2 | Yes | Rules change: the new tables, script-only writing, the record template, the lookup file in `DATA/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules |
 | 3 | Yes | The lookup-table scan script (built into the Page Creator, D-046) | MediaWiki_Hardware_Page_Creator |
 | 4 | Yes | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator |
-| 5 | No | `hardware_add.py` with its `.fzz` reader, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables | AIUPR_Scripts |
+| 5 | No | `hardware_add.py` with its `.fzz` reader, the JSON form exchange, board updates and record conversion, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables; after step 9 | AIUPR_Scripts |
 | 6 | No | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
 | 7 | No | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
+| 8 | Yes | The Overrides file, kept by the lookup-table run (Page Creator v3.17.0, DATA commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230`) | MediaWiki_Hardware_Page_Creator |
+| 9 | No | Rules change for the answers of 2026-12-09 and 2026-12-10: the Fritzing ID column, Part URL, Part Type from the Overrides file and case, linking, PCB tab only and what is skipped, Refs `none` for hand-wired parts, deleting unused items and BI- rows (Record format rules 4g, 4h, 4j and 4l; section 2 rule 24 names the Overrides file); before step 5 | AIUPR_Rules |
 
 Switching a record:
 - A record switches only when it is converted, in one save, with `hardware_add.py`. Records not yet converted keep working as today.
@@ -227,15 +262,17 @@ Findings, worst first:
 1. **The `.fzz` holds instances that are not board parts.** Besides the parts listed in References, the file has `Breadboard1` (a breadboard object) and five schematic subparts of the SN74AHCT125N socket (`Part1`, `U1_1` to `U1_4`), each with "part number" `4071` [V] the file's instances. A reader that takes every instance with a "part number" would add five rows labelled `4071` and a breadboard. The step 5 request should say which instances count (for example: skip breadboards, wires, vias and `_subpart` instances) and test it on this file.
 2. **Fritzing's "part number" property holds both labels and maker part numbers.** On this board it holds labels (`TO GIGA TALK HEADER`) but also `MAX3490EPA` (U4) and `SN74AHCT125N SOCKET` (U3) [V] the file. Rule 4h reads it only as Label, so U4's Label would be `MAX3490EPA` and its Part MFR Number would have to come from somewhere else. Step 5 should say how the reader tells a label from a part number, or have the form ask.
 3. **Generic parts with the same value merge into one row.** R9 and RT2 are both `ResistorModuleID`, 10k, with no label [V] the file, so the "every value matches" link makes them one HI- item and one BI- row (Qty 2, Refs `R9, RT2`). The `RT` designator suggests RT2 may be a thermistor [A]; if so, they are different items. The form should show merged rows so the owner can split them.
+   - **Reply by Claude (Opus 5.5) - 2026-12-10 01:04 ET:** Correction: R9 and RT2 are not the same in the file; R9 has 400 mil and RT2 200 mil pin spacing [V] the file's instances. The owner decided that pin spacing is ignored and that they are the same resistor, mounted differently (2026-12-09), so they are one item, Qty 2 (Decided, Linking).
 4. **Mounting holes.** MH1 to MH4 are `MountingHole_0125in_Isolated_v2` instances [V] the file. Decided doesn't say whether a mounting hole is a part with HI- and BI- rows or is skipped. One line in the step 5 request settles it.
 5. **The topic's table names are out of date.** The rules call them Hardware items and PCB board parts (AIUPR-1.69 Record format rules 4g and 4h); this topic still says HARDWARE ITEM and PCB BOARDS [V] `UNIVERSAL_AI_PROJECT_RULES_UAPR.md` at `4031a05`. The step 5 request should use the rules' names.
+   - **Reply by Claude (Opus 5.5) - 2026-12-10 01:04 ET:** Done: the topic now uses the rules' names, Hardware items and PCB board parts.
 6. **D-015.** Confirmed [V] `refs/PROJECT_Thermocouple_Reader.md`: D-015 (2026-12-07 04:24) rejected UPD-019, "Hardware as one table, as in the template", reason not given. It was decided before AIUPR-1.53 added Hardware items, so it may only have rejected merging the old group tables [A]. Only the owner can say; Thermocouple_Reader's conversion at step 6 depends on it.
 
 Recommendation: put findings 1 to 4 into the step 5 `AIUPR - REQUEST SCRIPTS:` as acceptance tests on `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`, and ask the owner about D-015 before step 6. Confidence: High on 1, 2 and 5 (seen in the files); Medium on 3 and 4. Best case against: the owner fills in every row on the form anyway, so a wrong draft is caught there. What would change it: a reader design that already skips subparts and asks about every label.
 
 ## Next step
 
-Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `hardware_add.py` (with its `.fzz` reader, the form exchange and rule 4l) and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables.
+Every review finding is answered (the owner, 2026-12-09 21:43 to 2026-12-10 01:00). First, step 9: `AIUPR - REQUEST RULES:` for the rules change. Then step 5: `AIUPR - REQUEST SCRIPTS:` for `hardware_add.py` (its `.fzz` reader, the JSON form exchange, board updates and record conversion) and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables, with the expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` (Decided) as its acceptance test.
 
 ## References
 
@@ -264,3 +301,4 @@ Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `
 - 2026-12-09 21:21 by ChatGPT (GPT-6): Reviewed by ChatGPT (GPT-6) (not independent); references checked by Git blob SHA.
 - 2026-12-09 21:24 by Grok: Reviewed by Grok.
 - 2026-12-09 21:35 by Claude (Opus 5.5): Reviewed by Claude (Opus 5.5)
+- 2026-12-10 01:04 by Claude (Opus 5.5): The owner's answers to the four reviews (2026-12-09 21:43 to 2026-12-10 01:00) written into Decided: D-015 does not apply; one Status per item; new Fritzing ID column; Part URL holds the full `.fzz` path and file name; linking order (Overrides Item, maker number, then Fritzing ID, values and label; case and spaces ignored; pin spacing, alternative values and `voltageHigh` left out); PCB tab only, with jumpers, silkscreen and mounting holes skipped; hand-wired parts with Refs `none`; the JSON form exchange; updating a board (unused items deleted); converting a record; the Overrides file (tested at DATA `52e03fb`). Table names now Hardware items and PCB board parts; Order of work steps 8 (Done) and 9 added and step 5 widened; Next step updated; two replies added under Claude's review. Reference files: none added, replaced or removed.
