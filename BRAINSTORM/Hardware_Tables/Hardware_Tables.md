@@ -10,7 +10,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-09 20:38 |
+| Last saved | 2026-12-09 21:05 |
 | Rules at last save | AIUPR-1.64, SHA-256 `eb828bcf2e4c8b67a8b7c7a05ecf23254f173396fb6a44f8483aafaf238bebeb` |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
@@ -128,6 +128,27 @@ Switching a record:
 
 None.
 
+## AI Reviews - Recommendations (not an owner decision)
+
+### Perplexity (not independent) - 2026-12-09 21:05 ET
+
+Not independent: the whole topic was read earlier in this chat before this review was written. Checked (the owner attached the files, 2026-12-09): `Hardware_Tables.md` 19620 bytes, Git blob `6efc129d1778172a98b4c5e82ed1cff4dd5788a1`, the same as `main`; `refs/PROJECT_Rotary_Table.md` 556412 bytes, SHA-256 matches the References row; `refs/PROJECT_Thermocouple_Reader.md` 78679 bytes, SHA-256 matches the References row. Not checked and not used: `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` (not attached; size 75265 matches `main`, SHA-256 not computed), so the C6/C8 and J14/J17 examples are unverified here.
+
+Confirmed [V] `PROJECT_Thermocouple_Reader.md`, `PROJECT_Rotary_Table.md`:
+- Thermocouple_Reader HW-012 is "Capacitors C7, C8 and C9, 0.1 µF" in one row.
+- Rotary_Table PCB-006 Parts text is "Q2, Q3 NPN (TO-92, EBC); D1 1N4001; R2 100K; R5 10K; J1 7-pin terminal".
+- Thermocouple_Reader has HW-001 to HW-016 in 4 group tables and PCB-001 and PCB-002, on AIUPR-1.49 and TPL-1.2, so it is the smaller record to convert first.
+
+Findings, worst first:
+1. Conversion collapses the 4 Thermocouple_Reader group tables into one HARDWARE ITEM table, but the owner Rejected UPD-019 (Hardware as one table, D-015, 2026-12-07 04:23, reason not given) [V] `PROJECT_Thermocouple_Reader.md`. The topic does not mention D-015. Ask the owner whether the rejection still stands for the converted table.
+2. Open says "None", but the form exchange between `hardware_add.py` and the chat is marked "Suggested; for AIUPR_Scripts to settle". Put it in Open or in the step 5 request.
+3. The header says "Rules at last save: AIUPR-1.64"; the newest History line says AIUPR-1.62. One of them is wrong.
+4. Rule 4l overwrites an HI- cell, Status included, with no amendment and no note, while every other table keeps its full history. One Status per item is shared by every board, so a part cannot be Planned on one board and In use on another.
+5. One vendor per item drops the old Hardware shops table; a part bought from two shops needs a second item.
+6. A board's Part URL holds a Windows folder path, which is not a maker's page; the wiki import must treat `PCB board` rows as a special case.
+
+Recommendation: settle findings 1 and 2, then post the step 5 `AIUPR - REQUEST SCRIPTS:`. Confidence: Medium. Best case against: this is a small personal project and the overwrite was accepted on purpose. What would change it: a reason for the D-015 rejection.
+
 ## Next step
 
 Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `hardware_add.py` (with its `.fzz` reader, the form exchange and rule 4l) and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables.
@@ -155,3 +176,4 @@ Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `
 - 2026-12-08 16:26 by Claude (Opus 5.5): State Open again for step 5; Became now names both requests, both Done (AIUPR-1.53 and AIUPR-1.55); added rule 4l (overwrite HI- cells) and how script writes are told from hand edits; added the form details from 2026-12-08; step 3's Where corrected to the Page Creator (D-046); Next step is the step 5 script request. Corrections: the lines dated 2026-12-08 16:50 and 17:09 carry UTC times (11:50 and 12:09 local; the commit was 12:10 local); the 2026-12-07 23:29 line's `SCRIPTS/` lookup path was replaced by `DATA/` at the 16:50 line. Reference files: none added, replaced or removed.
 - 2026-12-08 20:00 by Claude (Opus 5.5): Brought in line with AIUPR-1.57: Created By added, from the first History line (rule 23o). The History lines dated 2026-12-08 16:50 and 17:09 were written in UTC; in ET they are 2026-12-08 11:50 and 12:09 (they stay as written). Reference files: none added, replaced or removed.
 - 2026-12-09 20:38 by Claude (Opus 5.5): Added two reference files the owner uploaded, as test and conversion data for steps 5 and 6: `refs/PROJECT_Rotary_Table.md` and `refs/PROJECT_Thermocouple_Reader.md`; Rules at last save added (AIUPR-1.62 rule). Reference files: 2 added.
+- 2026-12-09 21:05 by Perplexity: Reviewed by Perplexity (not independent); the .fzz reference was not checked.
