@@ -22,8 +22,6 @@
 | screw_terminal_2_3.5mm | Terminal header | Terminal header | terminal |
 | screw_terminal_2_300mil | Terminal header | Terminal header | terminal |
 | SN74AHCT125N-socket_02cf553792fba290a616c3af2d02f876_1 | none | ask | socket |
-| SparkFun-Connectors-M03-SCREW_LOCK | Terminal header | Terminal header | terminal |
-| SparkFun-Connectors-M04-SCREW_LOCK | Terminal header | Terminal header | terminal |
 | SparkFun-Connectors-SD_CARD_SOCKET-4UCON | none | ask | socket |
 | SparkFun-Connectors-SIMHOLDER- | none | ask | socket |
 | SparkFun-Connectors-SIMHOLDER2- | none | ask | socket |
