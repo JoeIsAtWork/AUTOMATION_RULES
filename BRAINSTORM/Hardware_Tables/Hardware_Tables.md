@@ -10,7 +10,8 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-08 20:00 |
+| Last saved | 2026-12-09 20:38 |
+| Rules at last save | AIUPR-1.64, SHA-256 `eb828bcf2e4c8b67a8b7c7a05ecf23254f173396fb6a44f8483aafaf238bebeb` |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
 
@@ -136,6 +137,8 @@ Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `
 | File | Size | SHA-256 | Why |
 |---|---|---|---|
 | `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` | 75265 | `fb12dd582df0c0bed391e7c05051fddb612c51ce26c5bfae13e702994220b41b` | A real owner's board, for the open question on where a board's `.fzz` file name goes, and as an example of the parts and Refs a PCB BOARDS table would hold (U3 SN74AHCT125N socket, U4 MAX3490EPA, Q1 and Q2 buck converters, R8 120, R9 and RT2 10k, C4 and C7 100nF, C6 and C8 10µF, J14, J15, J17, J18, MH1 to MH4; 83.4 x 56.8 mm, 2 layers) [V] the file's contents. Uploaded by the owner as `DRIVER_SN74AHCT125N__MAX3490EPA.fzz`; its inner file name has ` & ` where the upload has `__`. It looks like Rotary_Table PCB-002, which that record names `PCB_Boards/Nano_Driver_and_Talk.fzz` (a different file of 75150 bytes, but the same board size, 83.4 x 56.8 mm, and the same Q1, Q2 and J18) [A]: not compared. |
+| `refs/PROJECT_Rotary_Table.md` | 556412 | `2358263515c7983c1955a2f4bb7ff6f1c123d34882f956e982ae0af244f754e0` | A real project record with old-form Hardware and PCB boards tables (AIUPR-1.49, save 48), for converting to Hardware items (HI-) and PCB board parts (BI-) at Order of work step 6, and as test data for `hardware_add.py` at step 5. Uploaded by the owner 2026-12-09; byte-identical to the record in the reference `Checkpoint_Rotary_Table.zip` of 2026-12-07. |
+| `refs/PROJECT_Thermocouple_Reader.md` | 78679 | `ed23933203061d8dadb16be5469b4451c389dfdc1a5c5bca7527f25e2e9c2760` | A real project record with old-form Hardware (HW-001 to HW-016 in 4 group tables) and PCB boards (PCB-001, PCB-002) (AIUPR-1.49, save 9), for the same uses; the smaller of the two, so the first to convert. Uploaded by the owner 2026-12-09; byte-identical to the record in the reference `Checkpoint_Thermocouple_Reader.zip` of 2026-12-07. |
 
 ## History
 
@@ -151,3 +154,4 @@ Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `
 - 2026-12-08 17:09 by Claude (Opus 5.5): Order of work columns reordered to #, Done, Step, Where (the owner, 2026-12-08); no values changed. Reference files: none added, replaced or removed.
 - 2026-12-08 16:26 by Claude (Opus 5.5): State Open again for step 5; Became now names both requests, both Done (AIUPR-1.53 and AIUPR-1.55); added rule 4l (overwrite HI- cells) and how script writes are told from hand edits; added the form details from 2026-12-08; step 3's Where corrected to the Page Creator (D-046); Next step is the step 5 script request. Corrections: the lines dated 2026-12-08 16:50 and 17:09 carry UTC times (11:50 and 12:09 local; the commit was 12:10 local); the 2026-12-07 23:29 line's `SCRIPTS/` lookup path was replaced by `DATA/` at the 16:50 line. Reference files: none added, replaced or removed.
 - 2026-12-08 20:00 by Claude (Opus 5.5): Brought in line with AIUPR-1.57: Created By added, from the first History line (rule 23o). The History lines dated 2026-12-08 16:50 and 17:09 were written in UTC; in ET they are 2026-12-08 11:50 and 12:09 (they stay as written). Reference files: none added, replaced or removed.
+- 2026-12-09 20:38 by Claude (Opus 5.5): Added two reference files the owner uploaded, as test and conversion data for steps 5 and 6: `refs/PROJECT_Rotary_Table.md` and `refs/PROJECT_Thermocouple_Reader.md`; Rules at last save added (AIUPR-1.62 rule). Reference files: 2 added.
