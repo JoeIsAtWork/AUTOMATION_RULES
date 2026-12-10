@@ -10,7 +10,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-10 01:08 |
+| Last saved | 2026-12-10 07:53 |
 | Rules at last save | AIUPR-1.69, SHA-256 41f63cf3ee4e3225272eb2b63264d1b831e7241b78d7f3d207d2c324a83cafae |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rule 24), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
@@ -34,10 +34,12 @@ Hardware items (`HI-`), one row per product; a board is an item too:
 
 - One value per cell; no code spans, no `Shop: ` prefix.
 - Part Title is the product's name and can be the wiki page title. A grouped item (Overrides file, below) takes its Item name, for example `Terminal header` [A].
-- Part Type is the kind of part, taken from the Overrides file when it has a Part Type for the Fritzing ID, otherwise from the lookup table (below). `ask`, or no Part Type in either file, means the form asks once [A]. Part Types are compared ignoring case and spaces; the first spelling used in a record is the one every later row in that record uses (the owner, 2026-12-09). Wiki categories are a reference only; they don't shape these tables (the owner, 2026-12-09).
-- Part MFR Number is the maker's part number. It comes from Fritzing's "part number" text when that text is a maker number: no spaces, and it appears in the part's Fritzing ID or title (for example `MAX3490EPA`) [A]; the form shows the guess. Otherwise it is `none`, grouped and socket items included.
+- Part Type is the kind of part, taken from the Overrides file when it has a Part Type for the Fritzing ID, otherwise from the lookup table (below). `ask`, or no Part Type in either file, means the form asks once [A], with `none` always one of the buttons. A part with no Fritzing ID that is on no board gets `none` automatically, with no question; the owner can still set one. An answer such as "n/a" is written as `none` (the owner, 2026-12-10). Part Types are compared ignoring case and spaces; the first spelling used in a record is the one every later row in that record uses (the owner, 2026-12-09). Wiki categories are a reference only; they don't shape these tables (the owner, 2026-12-09).
+- Part MFR Number is the maker's part number. It comes from Fritzing's "part number" text when that text is a maker number: no spaces, and it appears in the part's Fritzing ID or title (for example `MAX3490EPA`) [A]; the form shows the guess. Otherwise it is `none`, grouped and socket items included. A standard shape or size code shared by many makers (for example the insert code `CNMG120408`) is not a maker number: it goes in Part Title. When the shop is the maker (Adafruit's own NeoTrellis M4), Part MFR Number and Part Vendor Number both hold its product number; when the shop only resells (Adafruit's capacitors, Amazon), the maker columns hold the real maker's values or `none` (the owner, 2026-12-10).
 - Part URL is the maker's page (an `http` URL). For a board's own row it is the full folder path and file name of the `.fzz` (the owner, 2026-12-09); default `N:\_ELECTRONICS\PCB\<file name without .fzz>\<file name>.fzz`.
-- Part Vendor URL is the shop's page.
+- Part Description is written as entered by the owner or as the source gives it; the script never reformats it (the owner, 2026-12-10).
+- Part Vendor URL is the shop's page, shortened to the plain product link (for example `https://www.amazon.com/dp/B09PY5C2QC`, without search and tracking text). The shop's own item number (for example Amazon's `B09PY5C2QC`) goes in Part Vendor Number (the owner, 2026-12-10).
+- Prices and stock are never written: they change (the owner, 2026-12-10).
 - Fritzing ID is the Fritzing part ID word for word (for example `ResistorModuleID`). It is `none` for a board's own row, a grouped item and a hand-wired part (the owner, 2026-12-09 and 2026-12-10). Column place [A].
 - One vendor per item. No vendor table: this is a personal project and will stay small. A different colour or version with its own part number or item number is a separate item (for example the two Amazon push buttons on Rotary_Table, one blank and one silver; the owner, 2026-12-07 16:25).
 - Status replaces State. Its words: Planned, Have but Waiting, In use, Removed. There is no State column. One Status per item, shared by every board that uses it (the owner, 2026-12-09). It has no default and is picked.
@@ -74,7 +76,8 @@ What the reader takes from a `.fzz`:
 Linking a part to an item already in the record, in this order (the owner, 2026-12-09 and 2026-12-10). Everything is compared ignoring case and spaces; values are written as given.
 1. Overrides Item: parts whose Fritzing IDs have the same Item in the Overrides file are one item, whatever their pin count, label, values or maker number. All terminal headers are one item, `Terminal header`.
 2. Same Part MFR Number: one item. The maker number wins over the label.
-3. Otherwise, the same Fritzing ID, the same values and the same label: one item. A different Fritzing ID, a different value or a different label is a new item, automatically, with no question. Values left out of the comparison: pin spacing, Fritzing's alternative-value lists (`capacitance5mm` and the like) and `voltageHigh`.
+2a. No maker number and no Fritzing ID: the same Part Vendor Name and Part Vendor Number is one item (for example Amazon `B09PY5C2QC`), so the same product bought again is not a second item (the owner, 2026-12-10).
+3. Otherwise, the same Fritzing ID, the same values and the same label: one item. An item whose values can't be compared (a bought part with a Fritzing ID but no board values, such as HI-017 in the examples) is offered once on the form: "Same as HI-0xx?"; once answered, it is linked. A different Fritzing ID, a different value or a different label is a new item, automatically, with no question. Values left out of the comparison: pin spacing, Fritzing's alternative-value lists (`capacitance5mm` and the like) and `voltageHigh`.
 Labels are linked per project. The owner's answers go only into the record's rows.
 
 Expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` [V] the file's instances and the Overrides file at DATA commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230`:
@@ -85,6 +88,25 @@ Expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` [V] the file's inst
 - Q1 and Q2: the same Fritzing part with two labels (`5-12v To 3.3v Buck Converter`, `12v To 5v Buck Converter`): two items.
 - U3: the SN74AHCT125N socket with its chip is one item (the owner, 2026-12-09); Part Type `ask`.
 - MH1 to MH4: skipped.
+
+Adding a part that is not on a board (from a shop link or the owner's text; the owner, 2026-12-10):
+- The AI reads the shop page and fills in the row. The form then asks only what is missing: Status always; for a board component bought ahead of its board, "Which Fritzing part?" (choices from the lookup table, and `none`), which gives its Fritzing ID and Part Type so it links when it later shows up on a board.
+- When the shop page can't be read, the script fills in what it can from the owner's text and the link, and shows an editable form with every field filled in before anything is written; Notes then says `From the owner's form, <date>; shop page not readable`.
+- The maker's own site is used only when it matches the product exactly. With any guess or question (for example a size the maker doesn't sell), only the shop link is used, and the maker columns stay as the owner's text gives them, or `none`.
+
+Worked examples from the simulations of 2026-12-10 (examples only; no record holds them; Date and By as the script would write them):
+
+| ID | Date | Part Title | Part Type | Part MFR Number | Part Description | Part Brand Name | Part URL | Part Vendor Name | Part Vendor Number | Part Vendor URL | Status | Fritzing ID | Notes | By |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| HI-016 | 2026-12-10 07:31 | Adafruit NeoTrellis M4 with Enclosure and Buttons Kit Pack | none | 4020 | ATSAMD51 Cortex M4 120 MHz; 4x8 elastomer button pads with NeoPixels; includes enclosure kit, 2 x 4x4 silicone keypads, 4 rubber feet | Adafruit | https://www.adafruit.com/product/4020 | Adafruit | 4020 | https://www.adafruit.com/product/4020 | In use | none | [V] adafruit.com/product/4020, read 2026-12-10 07:29 | Claude (Opus 5.5) |
+| HI-017 | 2026-12-10 07:40 | Electrolytic capacitor 10µF 50V | Capacitor | none | 10µF, 50V; body 12 x 5 mm; pack of 10 | none | none | Adafruit | 2195 | https://www.adafruit.com/product/2195 | Have but Waiting | MediumElectrolyticCapacitorModuleID | [V] adafruit.com/product/2195, stored copy of 2026-10-17 | Claude (Opus 5.5) |
+| HI-018 | 2026-12-10 07:46 | CNMG120408 CNMG432 Carbide Turning Inserts | none | none | Rough Semi Finishing for steel | none | none | Amazon | B09PY5C2QC | https://www.amazon.com/dp/B09PY5C2QC | In use | none | From the owner's form, 2026-12-10; shop page not readable | Claude (Opus 5.5) |
+| HI-019 | 2026-12-10 07:48 | Logitech Signature M650 for Business Wireless Mouse Small - Graphite | none | none | Wireless mouse, Graphite, Small | Logitech | none | Amazon | B09NSCZVB1 | https://www.amazon.com/dp/B09NSCZVB1 | In use | none | From the owner's form, 2026-12-10; shop page not readable | Claude (Opus 5.5) |
+
+- HI-016: the shop is the maker, so both number columns hold 4020; not a board part, so Part Type and Fritzing ID are `none`.
+- HI-017: a reseller, so the maker columns are `none`; "Which Fritzing part?" answered Medium electrolytic, giving Part Type `Capacitor`.
+- HI-018: `CNMG120408` is a shape code, so it stays in the title; the page could not be read, so the owner checked the form.
+- HI-019: Logitech sells the M650 for Business only in Medium and Large [V] logitech.com spec pages, read 2026-12-10; "Small" was a guess away from an exact match, so the maker columns stay `none` and only the shop link is used.
 
 Overrides file (`DATA/Fritzing_Part_Overrides.md`, the owner, 2026-12-09):
 - One table, `| Fritzing part ID | Item | Part Type | Rule |`. Item: every Fritzing part ID with the same Item is one item. Part Type: replaces the lookup table's Part Type; `ask` means the form asks once. Rule names what made the row: `terminal`, `socket` or `owner`.
@@ -309,3 +331,4 @@ AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Ord
 - 2026-12-09 21:35 by Claude (Opus 5.5): Reviewed by Claude (Opus 5.5)
 - 2026-12-10 01:04 by Claude (Opus 5.5): The owner's answers to the four reviews (2026-12-09 21:43 to 2026-12-10 01:00) written into Decided: D-015 does not apply; one Status per item; new Fritzing ID column; Part URL holds the full `.fzz` path and file name; linking order (Overrides Item, maker number, then Fritzing ID, values and label; case and spaces ignored; pin spacing, alternative values and `voltageHigh` left out); PCB tab only, with jumpers, silkscreen and mounting holes skipped; hand-wired parts with Refs `none`; the JSON form exchange; updating a board (unused items deleted); converting a record; the Overrides file (tested at DATA `52e03fb`). Table names now Hardware items and PCB board parts; Order of work steps 8 (Done) and 9 added and step 5 widened; Next step updated; two replies added under Claude's review. Reference files: none added, replaced or removed.
 - 2026-12-10 01:08 by Claude (Opus 5.5): Next step now holds the exact request text for step 9, so it isn't lost (the owner, 2026-12-10). Reference files: none added, replaced or removed.
+- 2026-12-10 07:53 by Claude (Opus 5.5): The owner's answers from four add-hardware simulations (2026-12-10 07:29 to 07:52) written into Decided: Part Type `none` for parts on no board, and a `none` button; Part Description as entered or sourced; shape codes in Part Title, not Part MFR Number; maker versus shop columns; shortened vendor URLs with the shop's item number; no prices or stock; linking by shop and item number (2a) and a one-time "Same as HI-0xx?" for values that can't be compared; a new part "Adding a part that is not on a board", with the editable form when a shop page can't be read and the maker's site only on an exact match; four worked examples (HI-016 to HI-019). Reference files: none added, replaced or removed.
