@@ -10,8 +10,8 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-09 21:24 |
-| Rules at last save | AIUPR-1.68, SHA-256 4ef666acc9a3460d0685400034589a222f31c8d3bdf7747fc7f581e29f70182f |
+| Last saved | 2026-12-09 21:35 |
+| Rules at last save | AIUPR-1.69, SHA-256 41f63cf3ee4e3225272eb2b63264d1b831e7241b78d7f3d207d2c324a83cafae |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 7, 14 and 15, the Hardware and PCB boards tables), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a) |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
 
@@ -217,6 +217,22 @@ Proceed to the step-5 `AIUPR - REQUEST SCRIPTS:` as written in Next step. Put fi
 Confidence: High on the core design; Medium on the five points above until the owner confirms them.
 
 
+### Claude (Opus 5.5) - 2026-12-09 21:35 ET (not independent)
+
+Not independent: the whole topic, other AIs' reviews included, was shown by `AIUPR - BRAINSTORM LOAD:` earlier in this chat; the owner chose to review anyway (2026-12-09 21:35). Read at commit `4031a0548f470b14f772e742f4e70f473110aaec`: `Hardware_Tables.md` 30610 bytes, SHA-256 `199fcc8b8fa76ad7281028e33a8336a41c80c48d93b51dcb0245d0daded6248a`; all three reference files match their References size, SHA-256 and Git SHA. `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` was unpacked and its `.fz` instances listed by a script. `refs/PROJECT_Thermocouple_Reader.md` was searched for D-015 and UPD-019. `refs/PROJECT_Rotary_Table.md` (556412 bytes) was checked by hash only and not read word for word. Rules in use: AIUPR-1.69.
+
+Confirmed [V] `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`: C6 is 10µF 16V and C8 is 10µF 35V; J14 is a Camdenboss CTB0158-4 labelled `TO GIGA TALK HEADER` and J17 the same part labelled `NANO & DRIVER HEADER`; Q1 and Q2 are the same Fritzing part (`My_12v_Converter_…`) labelled `5-12v To 3.3v Buck Converter` and `12v To 5v Buck Converter`. The examples in Decided hold.
+
+Findings, worst first:
+1. **The `.fzz` holds instances that are not board parts.** Besides the parts listed in References, the file has `Breadboard1` (a breadboard object) and five schematic subparts of the SN74AHCT125N socket (`Part1`, `U1_1` to `U1_4`), each with "part number" `4071` [V] the file's instances. A reader that takes every instance with a "part number" would add five rows labelled `4071` and a breadboard. The step 5 request should say which instances count (for example: skip breadboards, wires, vias and `_subpart` instances) and test it on this file.
+2. **Fritzing's "part number" property holds both labels and maker part numbers.** On this board it holds labels (`TO GIGA TALK HEADER`) but also `MAX3490EPA` (U4) and `SN74AHCT125N SOCKET` (U3) [V] the file. Rule 4h reads it only as Label, so U4's Label would be `MAX3490EPA` and its Part MFR Number would have to come from somewhere else. Step 5 should say how the reader tells a label from a part number, or have the form ask.
+3. **Generic parts with the same value merge into one row.** R9 and RT2 are both `ResistorModuleID`, 10k, with no label [V] the file, so the "every value matches" link makes them one HI- item and one BI- row (Qty 2, Refs `R9, RT2`). The `RT` designator suggests RT2 may be a thermistor [A]; if so, they are different items. The form should show merged rows so the owner can split them.
+4. **Mounting holes.** MH1 to MH4 are `MountingHole_0125in_Isolated_v2` instances [V] the file. Decided doesn't say whether a mounting hole is a part with HI- and BI- rows or is skipped. One line in the step 5 request settles it.
+5. **The topic's table names are out of date.** The rules call them Hardware items and PCB board parts (AIUPR-1.69 Record format rules 4g and 4h); this topic still says HARDWARE ITEM and PCB BOARDS [V] `UNIVERSAL_AI_PROJECT_RULES_UAPR.md` at `4031a05`. The step 5 request should use the rules' names.
+6. **D-015.** Confirmed [V] `refs/PROJECT_Thermocouple_Reader.md`: D-015 (2026-12-07 04:24) rejected UPD-019, "Hardware as one table, as in the template", reason not given. It was decided before AIUPR-1.53 added Hardware items, so it may only have rejected merging the old group tables [A]. Only the owner can say; Thermocouple_Reader's conversion at step 6 depends on it.
+
+Recommendation: put findings 1 to 4 into the step 5 `AIUPR - REQUEST SCRIPTS:` as acceptance tests on `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`, and ask the owner about D-015 before step 6. Confidence: High on 1, 2 and 5 (seen in the files); Medium on 3 and 4. Best case against: the owner fills in every row on the form anyway, so a wrong draft is caught there. What would change it: a reader design that already skips subparts and asks about every label.
+
 ## Next step
 
 Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `hardware_add.py` (with its `.fzz` reader, the form exchange and rule 4l) and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables.
@@ -247,3 +263,4 @@ Make the step 5 script request from this topic: `AIUPR - REQUEST SCRIPTS:` for `
 - 2026-12-09 21:05 by Perplexity: Reviewed by Perplexity (not independent); the .fzz reference was not checked.
 - 2026-12-09 21:21 by ChatGPT (GPT-6): Reviewed by ChatGPT (GPT-6) (not independent); references checked by Git blob SHA.
 - 2026-12-09 21:24 by Grok: Reviewed by Grok.
+- 2026-12-09 21:35 by Claude (Opus 5.5): Reviewed by Claude (Opus 5.5)
