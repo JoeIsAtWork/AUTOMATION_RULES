@@ -10,9 +10,9 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-10 07:53 |
+| Last saved | 2026-12-10 11:54 |
 | Rules at last save | AIUPR-1.69, SHA-256 41f63cf3ee4e3225272eb2b63264d1b831e7241b78d7f3d207d2c324a83cafae |
-| Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rule 24), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
+| Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rules 12 and 24; the command table), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
 | Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55) |
 
 ## Idea
@@ -90,6 +90,7 @@ Expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` [V] the file's inst
 - MH1 to MH4: skipped.
 
 Adding a part that is not on a board (from a shop link or the owner's text; the owner, 2026-12-10):
+- Command `AIUPR - ADD HARDWARE: <anything>`: the text after the colon can be a link only, a title and description with no link, or a title only (the owner, 2026-12-10 11:47). Standing approval, an exception to section 2 rule 12, for this one product only: the AI reads the owner's link without asking; when there is no link, or the page can't be read, it may use up to 3 other sources (search or page read), the maker's own site first. Read only, no downloads; facts are used only on an exact match, otherwise the owner's words stand; every source used is named in Notes; when nothing matches exactly, the editable form is filled from the owner's text. Any source beyond those 3 still needs a Yes first.
 - The AI reads the shop page and fills in the row. The form then asks only what is missing: Status always; for a board component bought ahead of its board, "Which Fritzing part?" (choices from the lookup table, and `none`), which gives its Fritzing ID and Part Type so it links when it later shows up on a board.
 - When the shop page can't be read, the script fills in what it can from the owner's text and the link, and shows an editable form with every field filled in before anything is written; Notes then says `From the owner's form, <date>; shop page not readable`.
 - The maker's own site is used only when it matches the product exactly. With any guess or question (for example a size the maker doesn't sell), only the shop link is used, and the maker columns stay as the owner's text gives them, or `none`.
@@ -173,7 +174,7 @@ Order of work:
 | 6 | No | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
 | 7 | No | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
 | 8 | Yes | The Overrides file, kept by the lookup-table run (Page Creator v3.17.0, DATA commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230`) | MediaWiki_Hardware_Page_Creator |
-| 9 | No | Rules change for the answers of 2026-12-09 and 2026-12-10: the Fritzing ID column, Part URL, Part Type from the Overrides file and case, linking, PCB tab only and what is skipped, Refs `none` for hand-wired parts, deleting unused items and BI- rows (Record format rules 4g, 4h, 4j and 4l; section 2 rule 24 names the Overrides file); before step 5 | AIUPR_Rules |
+| 9 | No | Rules change for the answers of 2026-12-09 and 2026-12-10: the Fritzing ID column, Part URL, Part Type from the Overrides file and case, linking, PCB tab only and what is skipped, Refs `none` for hand-wired parts, deleting unused items and BI- rows (Record format rules 4g, 4h, 4j and 4l; section 2 rule 24 names the Overrides file); the `AIUPR - ADD HARDWARE:` command and its standing approval (an exception to section 2 rule 12); before step 5 | AIUPR_Rules |
 
 Switching a record:
 - A record switches only when it is converted, in one save, with `hardware_add.py`. Records not yet converted keep working as today.
@@ -299,7 +300,7 @@ Every review finding is answered (the owner, 2026-12-09 21:43 to 2026-12-10 01:0
 Request text for step 9, to send as it is:
 
 ```
-AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Order of work step 9): Fritzing ID column, Part URL full path, Part Type from the Overrides file and case, linking order, PCB tab only and what is skipped, Refs none for hand-wired parts, deleting unused items and BI- rows; see BRAINSTORM/Hardware_Tables Decided
+AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Order of work step 9): Fritzing ID column, Part URL full path, Part Type from the Overrides file and case, linking order, PCB tab only and what is skipped, Refs none for hand-wired parts, deleting unused items and BI- rows; AIUPR - ADD HARDWARE: command, with standing approval to read the owner's link and up to 3 other sources; see BRAINSTORM/Hardware_Tables Decided
 ```
 
 ## References
@@ -332,3 +333,4 @@ AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Ord
 - 2026-12-10 01:04 by Claude (Opus 5.5): The owner's answers to the four reviews (2026-12-09 21:43 to 2026-12-10 01:00) written into Decided: D-015 does not apply; one Status per item; new Fritzing ID column; Part URL holds the full `.fzz` path and file name; linking order (Overrides Item, maker number, then Fritzing ID, values and label; case and spaces ignored; pin spacing, alternative values and `voltageHigh` left out); PCB tab only, with jumpers, silkscreen and mounting holes skipped; hand-wired parts with Refs `none`; the JSON form exchange; updating a board (unused items deleted); converting a record; the Overrides file (tested at DATA `52e03fb`). Table names now Hardware items and PCB board parts; Order of work steps 8 (Done) and 9 added and step 5 widened; Next step updated; two replies added under Claude's review. Reference files: none added, replaced or removed.
 - 2026-12-10 01:08 by Claude (Opus 5.5): Next step now holds the exact request text for step 9, so it isn't lost (the owner, 2026-12-10). Reference files: none added, replaced or removed.
 - 2026-12-10 07:53 by Claude (Opus 5.5): The owner's answers from four add-hardware simulations (2026-12-10 07:29 to 07:52) written into Decided: Part Type `none` for parts on no board, and a `none` button; Part Description as entered or sourced; shape codes in Part Title, not Part MFR Number; maker versus shop columns; shortened vendor URLs with the shop's item number; no prices or stock; linking by shop and item number (2a) and a one-time "Same as HI-0xx?" for values that can't be compared; a new part "Adding a part that is not on a board", with the editable form when a shop page can't be read and the maker's site only on an exact match; four worked examples (HI-016 to HI-019). Reference files: none added, replaced or removed.
+- 2026-12-10 11:54 by Claude (Opus 5.5): Added the `AIUPR - ADD HARDWARE: <anything>` command with standing approval for the owner's link and up to 3 other sources (the owner, 2026-12-10 11:40 to 11:49) to Decided, Order of work step 9, the step 9 request text and Affects. Mistake logged: in the four simulations of 2026-12-10 07:29 to 07:48, Claude (Opus 5.5) fetched the owner's links and searched other sites without asking first, against section 2 rule 12. Reference files: none added, replaced or removed.
