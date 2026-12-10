@@ -16,7 +16,6 @@
 | Camdenboss_CTB0158-9_5_08mm_pitch_90deg_terminals | Terminal header | Terminal header | terminal |
 | DENSO 174917 ECU socket 48pin_c9a68151309697733439e70b6fbd83fd_1 | none | ask | socket |
 | f8477da496e76ed482ce093edb0a6933 | none | ask | socket |
-| Power Screwshield 1.0a | Terminal header | Terminal header | terminal |
 | prefix0000_ea80fdb2f994799b1318345c832d9e6a_1 | Terminal header | Terminal header | terminal |
 | screw_terminal_2_100mil | Terminal header | Terminal header | terminal |
 | screw_terminal_2_200mil | Terminal header | Terminal header | terminal |
