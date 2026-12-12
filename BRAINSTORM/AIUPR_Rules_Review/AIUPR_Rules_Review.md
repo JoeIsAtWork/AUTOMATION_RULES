@@ -10,10 +10,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-12 12:28 |
-| Rules at last save | AIUPR-1.72, SHA-256 1e8f7f21add5b9ad87eb1b4621f68728d82d8f0b5cbc7d4a47ee560d66054270 |
+| Last saved | 2026-12-12 15:15 |
+| Rules at last save | AIUPR-1.76, SHA-256 2c95a2ab8b69ffdc7057bfef139d0692601eade516d3ca596a0744cedd03b309 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
-| Became | none |
+| Became | Owner RULES-015, Owner RULES-016 |
 
 ## Idea
 
@@ -44,7 +44,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - The goals, in the owner's words: reliable, direct, less error prone for AIs to follow, and less load overhead on the owner's account usage (the owner, 2026-12-08 14:40).
 - Parent and child rule files: yes. Brainstorming (section 2 rule 23) moves first; which parts move later is chosen after using the new system a few times; each new child is a new rules version (the owner, 2026-12-12 12:23).
 - Cut repetition now; the section hash index comes later (the owner, 2026-12-12 12:23).
-- The AIPM skill keeps asking "Also check the saved AIPM skill against GitHub?"; no standing answer (the owner, 2026-12-12 12:23).
+- ~~The AIPM skill keeps asking "Also check the saved AIPM skill against GitHub?"; no standing answer (the owner, 2026-12-12 12:23).~~ The AIPM skill's question "Also check the saved AIPM skill against GitHub?" is replaced by a standing approval for the skill version read (the owner, 2026-12-12 13:41; Owner RULES-016, section 2 rule 13k in AIUPR-1.76). **(Edited By: Claude 2026-12-12 15:15)**
 - The rarely-used-parts table in Open stays as it is for now, as work in progress (the owner, 2026-12-12 12:23).
 
 ## Open
@@ -55,10 +55,18 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Decided: parent and child files (see Decided).
 - Shorten without losing rules: remove repetition between the Core Card and the sections; move examples and history notes out of the rules into the changelog or a separate guide.
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Partly done: AIUPR-1.63 replaced the 12 repeated standing-approval phrases with a short tag (rule 10) and states the repo once (rule 13a); AIUPR-1.68 states the push steps once (rule 13i). The owner decided to cut repetition now, 2026-12-12 12:23 (see Decided).
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 15:15 ET:** AIUPR-1.75 (Owner RULES-015) cut section 15 back to its newest row: 7,145 bytes, each row already in the changelog file. Rules audit 7 on AIUPR-1.73 had missed it.
 - Error-prone spots: collect them in one list (the ones above, and any other chat finds), and fix each with a direct rule or a script check.
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Each spot in Idea now has a reply saying whether it is fixed.
 - Reliability: which rules should a script check instead of the AI reading for them?
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Partly answered: `rules_check.py` (SCR-1.17; 1.1.0 in SCR-1.19) runs the Script checks of `AIUPR - RULES AUDIT` (section 2 rule 26, AIUPR-1.61).
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 15:15 ET:** Rules audit 7 on AIUPR-1.73, judged by an AI, missed two defects: section 15 holding 11 rows, and a "two exceptions" list that rule 4n had made three (both fixed in AIUPR-1.75, Owner RULES-015). Scripts that would make these checks black and white, from a full read of AIUPR-1.72 to 1.76:
+    - Done: `rules_check.py` 1.2.0 (SCR-1.20, Owner REQ-002) checks that section 15 holds one row, and that counted or closed lists match the rules that claim to belong to them. The AIUPR_Rules project still adds a `CHK-` row for each (section 2 rule 26c).
+    - Not built: `topic_check.py`, comparing the old and new topic at every save, for the mechanical parts of section 2 rules 23b, 23d, 23e, 23k and 23n (keys and sections, ET times, nothing deleted or changed except the allowed keys, bold markers, History only grows, reviews only add, the reply form, ledger rows).
+    - Not built: the review filter of rule 23n "Own review first", as part of `topic_check.py`, so every AI removes the same parts.
+    - Not built: parent and child checks in `rules_check.py` (manifest, child size and SHA-256, version, no extra files, cross-file references), needed before the brainstorm child goes live.
+    - Not built: no rule 8a warning in `record_core.py` for a pointer that is rightly shorter (`PARTIAL_SHORTER = 0.5`, marked "[A] … not measured").
+    - Later, by the owner's decision: the section index (each section's size and SHA-256, and printing one section exactly).
 - The project record: keep resume cost down (archiving by rule 17 is due for MediaWiki_Hardware_Page_Creator); should a resume read only Current state, open rows and the ledger tails?
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Carried on in the `Project_MarkDown_File` topic (its proposed `AIUPR - RECORD AUDIT`).
 - Load rarely used parts only when their command runs. Candidates in AIUPR-1.55, about 26,000 bytes (16% of the file) [V] byte counts of AIUPR-1.55, 2026-12-08 16:05, except rule 22 [A] estimated:
@@ -92,6 +100,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - The shared scripts already work this way: several files, one manifest, a check at every load (SCR-1.13 and later).
 - The AI PROJECT MANAGER skill asks "Also check the saved AIPM skill against GitHub?" at every `AIUPR - LOAD RULES`; a standing answer would save a question each time.
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** No standing answer: the owner decided to leave it as it is, 2026-12-12 12:23 (see Decided).
+    - **Reply by Claude (Opus 5.5) - 2026-12-12 15:15 ET:** Reversed by the owner, 2026-12-12 13:41: a standing approval instead (Owner RULES-016), done in AIUPR-1.76 as section 2 rule 13k; the skill stops asking (its section 3 defers to such a rule).
 
 ## AI Reviews - Recommendations (not an owner decision)
 
@@ -137,6 +146,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Fixed in AIUPR-1.57: every time in a topic file is in ET (rule 23b).
 - New gap: a standing answer to the AIPM skill's "Also check the saved AIPM skill against GitHub?" needs a rules change first, because section 2 rule 10 names the only standing exceptions; the skill alone can't drop the question.
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** The owner decided no standing answer, 2026-12-12 12:23 (see Decided).
+    - **Reply by Claude (Opus 5.5) - 2026-12-12 15:15 ET:** Reversed by the owner, 2026-12-12 13:41: a standing approval instead (Owner RULES-016), done in AIUPR-1.76 as section 2 rule 13k; the skill stops asking (its section 3 defers to such a rule).
 - Fix for the State-cell conflict: when rule 8c moves a State cell's text to notes, the cell becomes `<state word> See ### <ID> notes, amendment of YYYY-MM-DD HH:MM`, so rule 7 still holds.
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Done in AIUPR-1.60 (Owner RULES-007), Record format rule 8c, in this form.
 - **Verdict:** (1) post the four concrete fixes and the time-zone gap as `AIUPR - REQUEST RULES`; (2) cut repetition and add the section hash index; (3) only then split into a parent and a few children, starting with the hardware and Record format rules, behind stable IDs. Case against: more versions to publish. Confidence: Medium. Would change if the owner's usage meter shows rules loading, not the record, dominates cost.
@@ -146,6 +156,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 
 The owner decides on the parent and child design, then picks which other Open items to work on; then this topic grows Decided items until it can become one or more `AIUPR - REQUEST RULES` (and, for the skill, an `AIPM` change).
 - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Parent and child design decided (see Decided). Next: an `AIUPR - REQUEST RULES` to cut repetition, and one to move brainstorming (section 2 rule 23) into the first child file; then the other AIs' suggestions are gone over; the section hash index comes later. Still open without an owner answer: a rule for a request whose time isn't known, and a clearer test for mixed rules and project talk (rule 22b).
+- **Reply by Claude (Opus 5.5) - 2026-12-12 15:15 ET:** Next: the owner decides which of the scripts listed under Reliability to request; the `AIUPR - REQUEST RULES` for the repetition cut and for the brainstorm child are still to be written; then the other AIs' suggestions are gone over.
 
 ## References
 
@@ -161,3 +172,4 @@ None.
 - 2026-12-08 19:02 by Perplexity Computer (Claude Opus 5.5): Added Perplexity's review under Open (recommendation only).
 - 2026-12-08 19:50 by Claude (Opus 5.5): Brought in line with AIUPR-1.57: Created By added, from the first History line (rule 23o); the ChatGPT, Grok and Perplexity reviews moved from Open to a new AI Reviews section, each under an ET heading (rule 23n), their text unchanged; Grok's heading uses its commit time, 18:40 ET, because its History line's 23:34 isn't ET. Earlier times stay as written. Reference files: none added, replaced or removed.
 - 2026-12-12 12:28 by Claude (Opus 5.5): Four owner decisions in Decided (parent and child files with brainstorming first; repetition cut now, hash index later; no AIPM standing answer; table left as is); nested replies marking what AIUPR-1.57 to 1.72 fixed or changed; Rules at last save added; AI Reviews heading renamed (rule 23n); Next step reply. No text deleted or changed (rule 23d). Reference files: none added, replaced or removed.
+- 2026-12-12 15:15 by Claude (Opus 5.5): Became now names Owner RULES-015 and Owner RULES-016; Rules at last save AIUPR-1.76; the Decided bullet on the AIPM question struck and edited (rule 23d), reversed by the owner at 13:41 and done as rule 13k; nested replies on the section 15 cut, on audit 7's misses with the script list, on the reversed AIPM decision, and in Next step. Reference files: none added, replaced or removed.
