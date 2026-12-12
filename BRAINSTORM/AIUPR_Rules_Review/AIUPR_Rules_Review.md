@@ -10,7 +10,8 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-08 19:50 |
+| Last saved | 2026-12-12 12:28 |
+| Rules at last save | AIUPR-1.72, SHA-256 1e8f7f21add5b9ad87eb1b4621f68728d82d8f0b5cbc7d4a47ee560d66054270 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
 | Became | none |
 
@@ -20,29 +21,46 @@ Review the rules so they are more reliable, more direct and less error prone for
 
 Why:
 - The rules file is 160,795 bytes and is read in full at the start of every chat, after every `AIUPR - RESUME` and at every `AIUPR - LOAD RULES` [V] AIUPR-1.55 section 0 rule 2 and section 2 rule 13b. On 2026-12-08 one chat loaded it four times.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** In AIUPR-1.72: 186,117 bytes; section 2 is 62,702 bytes and section 5 43,468 [V] byte counts of AIUPR-1.72, 2026-12-12.
 - Two sections are 55% of the file: section 2 (Authority and security) 45,887 bytes and section 5 (Project start and the project record) 43,300 bytes. The Core Card is 7,517 bytes [V] byte counts of AIUPR-1.55, 2026-12-08 14:40.
 - A resume also reads the whole project record (169,220 bytes for MediaWiki_Hardware_Page_Creator at save 16) [V] that record.
 
 Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Page_Creator chat of 2026-12-07 and 2026-12-08 [V] that chat:
 - A State cell whose amendment makes it over 500 characters: rule 8c says the cell holds only a pointer to a notes block, but rule 7 says a State cell starts with a state word, so the checker reports a bad state word. The AI had to shorten the amendment instead.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Fixed in AIUPR-1.60 (Owner RULES-007): the pointer starts with the state word. For State cells only.
 - Two commands in one message (`AIUPR - LOAD RULES` and `AIUPR - BRAINSTORM LIST`), and a plain request standing for two commands ("save to both"): the rules don't say how either is handled.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Fixed in AIUPR-1.63: section 4 rule 16 (several commands run in order, top first). A plain request standing for two commands is not named there.
 - A request's time when the owner's message time isn't known: the AI used the save time and said so in the row.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** No rule for this in AIUPR-1.72; still open.
 - `record_check.py` warns under rule 8a when an amendment is shorter than the value it replaces, also for line-number pointers (U-034, U-035), where shorter is correct.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Not checked against `record_check.py` 1.4.0 (SCR-1.19).
 - A rules request from a chat with no project (the BRAINSTORMING project): the From field has no project to name; it became `Owner RULES-001`.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Fixed: rule 22d `Owner` form for rules requests; rule 21 `Owner` form for scripts requests since AIUPR-1.65 (Owner RULES-010).
 - Rule 22b keeps rules talk out of a project record, but deciding which parts of a mixed talk are rules talk is left to the AI each time.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** No change in AIUPR-1.72; still open.
 
 ## Decided
 
 - The goals, in the owner's words: reliable, direct, less error prone for AIs to follow, and less load overhead on the owner's account usage (the owner, 2026-12-08 14:40).
+- Parent and child rule files: yes. Brainstorming (section 2 rule 23) moves first; which parts move later is chosen after using the new system a few times; each new child is a new rules version (the owner, 2026-12-12 12:23).
+- Cut repetition now; the section hash index comes later (the owner, 2026-12-12 12:23).
+- The AIPM skill keeps asking "Also check the saved AIPM skill against GitHub?"; no standing answer (the owner, 2026-12-12 12:23).
+- The rarely-used-parts table in Open stays as it is for now, as work in progress (the owner, 2026-12-12 12:23).
 
 ## Open
 
 - Load less at start: read only the Core Card and an index at the start of a chat, then the sections a command uses, checked by SHA-256 per section? Or keep reading in full, but make the file smaller?
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Decided: parent and child files first; the section hash index later (see Decided).
 - Split the file into one core file and section files, loaded on demand? What does that do to the "one rules file" authority (section 2) and to AIs that can only take one upload?
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Decided: parent and child files (see Decided).
 - Shorten without losing rules: remove repetition between the Core Card and the sections; move examples and history notes out of the rules into the changelog or a separate guide.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Partly done: AIUPR-1.63 replaced the 12 repeated standing-approval phrases with a short tag (rule 10) and states the repo once (rule 13a); AIUPR-1.68 states the push steps once (rule 13i). The owner decided to cut repetition now, 2026-12-12 12:23 (see Decided).
 - Error-prone spots: collect them in one list (the ones above, and any other chat finds), and fix each with a direct rule or a script check.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Each spot in Idea now has a reply saying whether it is fixed.
 - Reliability: which rules should a script check instead of the AI reading for them?
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Partly answered: `rules_check.py` (SCR-1.17; 1.1.0 in SCR-1.19) runs the Script checks of `AIUPR - RULES AUDIT` (section 2 rule 26, AIUPR-1.61).
 - The project record: keep resume cost down (archiving by rule 17 is due for MediaWiki_Hardware_Page_Creator); should a resume read only Current state, open rows and the ledger tails?
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Carried on in the `Project_MarkDown_File` topic (its proposed `AIUPR - RECORD AUDIT`).
 - Load rarely used parts only when their command runs. Candidates in AIUPR-1.55, about 26,000 bytes (16% of the file) [V] byte counts of AIUPR-1.55, 2026-12-08 16:05, except rule 22 [A] estimated:
 
   | Part | Bytes | Used only by |
@@ -57,8 +75,11 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   | Most of section 2 rule 22, Rules work | about 4,000 [A] | `REQUEST RULES`, `CHECK REQUESTS` in AIUPR_Rules; rule 22b stays in the core, because it applies in every chat |
 
   The owner types these commands rarely; none is run in the background by another command (the owner, 2026-12-08 16:05). `STATUS`, `UNDO`, `FREEZE` / `UNFREEZE`, `CHECK SECURITY` and `PACKAGE RELEASE` are described mostly in the command table, so moving them saves little.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Work in progress; the owner chose to leave this table as it is and update it later, 2026-12-12 12:23. In AIUPR-1.72 rule 23 is 14,254 bytes, not 5,689 [V] byte count of AIUPR-1.72.
 - Read a section once and reuse it only while it is provably still there. An AI can be sure a command ran (it is in the chat) and that the rules are unchanged (SHA-256), but not that text read earlier is still in front of it: long chats shorten or clear older content (seen in the MediaWiki_Hardware_Page_Creator chat of 2026-12-07 and 2026-12-08: cleared tool results after pauses, and an early part replaced by a summary). Suggested: an index at the top of the rules with each section's SHA-256 and size; a short note when a section is loaded ("Loaded section 8, 4,007 bytes, SHA-256 …"); reuse while that note and the text are still in the chat and the section hash is unchanged; otherwise re-read that section only. This keeps section 0 rule 2's test ("can quote the rule word for word") and makes a re-read cost a few KB, not the whole file.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** The owner decided the section hash index comes later, after the repetition cut, 2026-12-12 12:23. `RULES_AUDIT.md` keeps each section's size since AIUPR-1.65, not its hash.
 - Proposed design: parent and child rule files (the owner, 2026-12-08 16:19 to 16:22; not yet decided).
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Decided by the owner, 2026-12-12 12:23: yes; brainstorming moves first; later children are chosen after using the new system (see Decided). `rules_check.py` exists since SCR-1.17 and checks cross-references (CHK-001).
   - The parent (`UNIVERSAL_AI_PROJECT_RULES_UAPR.md`) keeps everything every chat needs; a rarely used part becomes a child file, read only when one of its commands runs. First child: brainstorming (today's section 2 rule 23, 5,689 bytes); the parent keeps a short stub: the five commands, one line each (so `AIUPR - SHOW CMDS` still lists them), the child's name, and rule 23j (no topic in project files), which applies in every chat.
   - The parent always wins; a child only adds detail for its own commands and can't change anything in the parent.
   - One version for the whole set (for example AIUPR-1.56); each child's header names it; any changed file means the next set version. One changelog, in the parent.
@@ -70,8 +91,9 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - An AI that can't reach GitHub needs every file it uses uploaded, from the same version; the parent stub says so.
   - The shared scripts already work this way: several files, one manifest, a check at every load (SCR-1.13 and later).
 - The AI PROJECT MANAGER skill asks "Also check the saved AIPM skill against GitHub?" at every `AIUPR - LOAD RULES`; a standing answer would save a question each time.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** No standing answer: the owner decided to leave it as it is, 2026-12-12 12:23 (see Decided).
 
-## AI Reviews
+## AI Reviews - Recommendations (not an owner decision)
 
 ### ChatGPT (GPT-6) - 2026-12-08 18:24 ET
 
@@ -84,6 +106,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - Reuse a loaded section only while both its verified hash and its actual text remain available to the AI.
 - Keep project-record resume optimization separate from rules modularization. Investigate loading current state, open items and relevant ledger tails, retrieving archived material when needed.
 - Prioritize fixing the State-cell conflict and ambiguous multiple-command handling. Also make the checker distinguish valid shorter pointer replacements from suspicious amendments, and establish consistent handling for unknown timestamps, requests without a project and mixed rules/project discussions.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** State-cell fixed in AIUPR-1.60 (Owner RULES-007); multiple commands fixed in AIUPR-1.63 (section 4 rule 16); requests without a project: rule 22d, and rule 21's `Owner` form since AIUPR-1.65.
 - Make the AIPM skill's GitHub comparison preference a standing preference to avoid repeatedly asking the same question.
 - **Verdict:** Adopt the parent-and-child architecture as the leading design. Settle the architecture and loading procedure before creating formal rule requests. Measure success by reduced loading cost and maintained or improved compliance and reliability.
 - This is ChatGPT's recommendation only; the owner has not adopted these proposals as decisions.
@@ -96,6 +119,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - Required before any formal request: (1) explicit cross-reference rules so every "section X rule Y" pointer stays valid or is rewritten to stable IDs, enforced by the check script; (2) parent must state in the Core Card that children never override it; (3) parent stub must be self-sufficient for AIs that accept only one upload, naming exactly which children to attach; (4) keep project-record selective loading as a separate parallel track (rules split helps, but long records still dominate resume cost).
 - Standing preference for AIPM skill comparison: low-cost, do it.
 - Explicit multi-command and plain-request handling, plus State-cell/amendment and shorter-pointer checker exceptions: high priority pure fixes; turn into Decided items early.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Multi-command fixed in AIUPR-1.63 (section 4 rule 16); State-cell fixed in AIUPR-1.60 (Owner RULES-007).
 - "Core Card + index only" is weaker than parent/child because the AI would trust an index without the text; prefer manifest + on-demand children.
 - **Verdict:** Adopt the parent-and-child architecture as the primary design. Fix the four concrete failure modes in parallel. Keep the topic Open until the owner chooses exact child boundaries and the cross-reference / offline rules. Do not rush formal AIUPR - REQUEST RULES until those points are settled; the current Next step is correct.
 - This is Grok's recommendation only; the owner has not adopted these proposals as decisions.
@@ -110,14 +134,18 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - Section hash index first: the cost driver is the re-read rule (section 0 rule 2). An index of each section's SHA-256 lets a later re-read load a few KB, with or without a split.
 - Stable rule IDs before any split: the file has 183 "section X rule Y" references [V] same count; give each rule a stable ID and let the check script catch broken links.
 - New gap: brainstorm topic times have no time zone. Grok's Last saved and History time 23:34 is later than the owner's clock at the time of this review (18:58 America/New_York), so it looks like UTC [A]. Rule 23b has no Time zone key; add one, or require the owner's time zone.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Fixed in AIUPR-1.57: every time in a topic file is in ET (rule 23b).
 - New gap: a standing answer to the AIPM skill's "Also check the saved AIPM skill against GitHub?" needs a rules change first, because section 2 rule 10 names the only standing exceptions; the skill alone can't drop the question.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** The owner decided no standing answer, 2026-12-12 12:23 (see Decided).
 - Fix for the State-cell conflict: when rule 8c moves a State cell's text to notes, the cell becomes `<state word> See ### <ID> notes, amendment of YYYY-MM-DD HH:MM`, so rule 7 still holds.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Done in AIUPR-1.60 (Owner RULES-007), Record format rule 8c, in this form.
 - **Verdict:** (1) post the four concrete fixes and the time-zone gap as `AIUPR - REQUEST RULES`; (2) cut repetition and add the section hash index; (3) only then split into a parent and a few children, starting with the hardware and Record format rules, behind stable IDs. Case against: more versions to publish. Confidence: Medium. Would change if the owner's usage meter shows rules loading, not the record, dominates cost.
 - This is Perplexity's recommendation only; the owner has not adopted these proposals as decisions.
 
 ## Next step
 
 The owner decides on the parent and child design, then picks which other Open items to work on; then this topic grows Decided items until it can become one or more `AIUPR - REQUEST RULES` (and, for the skill, an `AIPM` change).
+- **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Parent and child design decided (see Decided). Next: an `AIUPR - REQUEST RULES` to cut repetition, and one to move brainstorming (section 2 rule 23) into the first child file; then the other AIs' suggestions are gone over; the section hash index comes later. Still open without an owner answer: a rule for a request whose time isn't known, and a clearer test for mixed rules and project talk (rule 22b).
 
 ## References
 
@@ -132,3 +160,4 @@ None.
 - 2026-12-08 23:34 by Grok (Grok 4.5): Added Grok's review and verdict under Open (recommendation only).
 - 2026-12-08 19:02 by Perplexity Computer (Claude Opus 5.5): Added Perplexity's review under Open (recommendation only).
 - 2026-12-08 19:50 by Claude (Opus 5.5): Brought in line with AIUPR-1.57: Created By added, from the first History line (rule 23o); the ChatGPT, Grok and Perplexity reviews moved from Open to a new AI Reviews section, each under an ET heading (rule 23n), their text unchanged; Grok's heading uses its commit time, 18:40 ET, because its History line's 23:34 isn't ET. Earlier times stay as written. Reference files: none added, replaced or removed.
+- 2026-12-12 12:28 by Claude (Opus 5.5): Four owner decisions in Decided (parent and child files with brainstorming first; repetition cut now, hash index later; no AIPM standing answer; table left as is); nested replies marking what AIUPR-1.57 to 1.72 fixed or changed; Rules at last save added; AI Reviews heading renamed (rule 23n); Next step reply. No text deleted or changed (rule 23d). Reference files: none added, replaced or removed.
