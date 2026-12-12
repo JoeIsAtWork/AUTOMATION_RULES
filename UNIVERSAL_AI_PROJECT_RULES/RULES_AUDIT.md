@@ -7,25 +7,25 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 
 | Key | Value |
 |---|---|
-| Last rules audit | AIUPR-1.68, 2026-12-09 16:18, 177334 bytes |
-| Rules SHA-256 | 4ef666acc9a3460d0685400034589a222f31c8d3bdf7747fc7f581e29f70182f |
+| Last rules audit | AIUPR-1.73, 2026-12-12 13:03, 195149 bytes |
+| Rules SHA-256 | ee0fd9160096a7eeb246c2d4fbaadfb98e88bfb35df5da81a17f7fc3c50fd010 |
 
 | Section | Bytes |
 |---|---|
-| top | 478 |
+| top | 479 |
 | 0. How to use this file | 3608 |
-| 1. Core Card (the short version) | 7873 |
-| 2. Authority and security | 57440 |
+| 1. Core Card (the short version) | 7930 |
+| 2. Authority and security | 63131 |
 | 3. Budget mode | 4569 |
-| 4. Commands | 15051 |
-| 5. Project start and the project record | 43468 |
+| 4. Commands | 15440 |
+| 5. Project start and the project record | 50641 |
 | 6. The change cycle | 5655 |
 | 7. Code standards, building and testing | 11265 |
 | 8. Reviews and work between AIs | 4007 |
-| 9. Communication, files, mockups and demos | 10298 |
+| 9. Communication, files, mockups and demos | 10413 |
 | 10. Checkpoint, handoff and resume | 6339 |
 | 11. Definition of done | 758 |
 | 12. Platform adapter (how each AI does the same step) | 2433 |
 | 13. Project addendum | 537 |
 | 14. Ideas the owner declined (don't suggest again unless asked) | 265 |
-| 15. Rules changelog | 3290 |
+| 15. Rules changelog | 7679 |
