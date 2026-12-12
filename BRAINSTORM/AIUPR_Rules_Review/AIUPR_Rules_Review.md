@@ -10,10 +10,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-12 17:31 |
-| Rules at last save | AIUPR-1.78, SHA-256 0b1b86119c557d0870564dd95104bdd3c07610b1b232b887a651d766bb99b9f4 |
+| Last saved | 2026-12-12 18:45 |
+| Rules at last save | AIUPR-1.80, SHA-256 c191f5d2f029a1c8a316c88dbcb71a7dc4496f387b58da2a81bfcc56b221ccfa |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
-| Became | Owner RULES-015, Owner RULES-016, Owner RULES-019, Owner RULES-020 |
+| Became | Owner RULES-015, Owner RULES-016, Owner RULES-019, Owner RULES-020, Owner REQ-004 |
 
 ## Idea
 
@@ -58,7 +58,9 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - The rules set: one version for the parent and every child, a manifest in the parent (each child's file name, size and SHA-256), and every file loaded from one commit (the owner, 2026-12-12 17:29; suggestion 9).
 - `AIUPR - LOAD RULES`, `AIUPR - RESUME` and `AIUPR - NEW PROJECT` unload every loaded child file; the next command that needs a child fetches it from the commit the parent was just loaded from (the owner, 2026-12-12 17:29 and 17:30).
 - A baseline of the bytes read at each load (the rules and any child), to measure whether the split saves anything (the owner, 2026-12-12 17:29; suggestion 22). Claude's recommendation: one line in `RULES_AUDIT.md`.
-- `topic_check.py` with the review filter is to be requested (the owner, 2026-12-12 17:29).
+- ~~`topic_check.py` with the review filter is to be requested (the owner, 2026-12-12 17:29).~~ **(Deleted By: Claude 2026-12-12 18:45)**
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 18:45 ET:** Done: Owner REQ-004 became `topic_check.py` 1.0.0 in SCR-1.22 (commit `200f1ce`), with `--old`, `--review` and `--filter`. Since AIUPR-1.80 (Owner RULES-021) every topic save runs it (section 2 rule 23e). No rule step names `--filter` yet; rule 23n says "for example with a filter command".
+- When the brainstorm child loads (Claude's design of 2026-12-12 17:25; the owner, 2026-12-12 18:44): (1) any `AIUPR - BRAINSTORM` command loads the brainstorm child from the parent's commit and checks it against the manifest before running; (2) `AIUPR - LOAD RULES`, `AIUPR - RESUME` and `AIUPR - NEW PROJECT` load only the parent; (3) a child already read is reused while its hash is unchanged and its text is still in the chat (section 0 rule 2), otherwise fetched again; (4) an AI without GitHub asks for the child file and runs nothing without it.
 
 ## Open
 
@@ -102,7 +104,8 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** The owner decided the section hash index comes later, after the repetition cut, 2026-12-12 12:23. `RULES_AUDIT.md` keeps each section's size since AIUPR-1.65, not its hash.
 - Proposed design: parent and child rule files (the owner, 2026-12-08 16:19 to 16:22; not yet decided).
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Decided by the owner, 2026-12-12 12:23: yes; brainstorming moves first; later children are chosen after using the new system (see Decided). `rules_check.py` exists since SCR-1.17 and checks cross-references (CHK-001).
-  - **Reply by Claude (Opus 5.5) - 2026-12-12 17:31 ET:** Proposed by Claude, 2026-12-12 17:25, not yet decided: any `AIUPR - BRAINSTORM` command loads the brainstorm child from the parent's commit and checks it against the manifest before running; `LOAD RULES`, `RESUME` and `NEW PROJECT` load only the parent; a child already read is reused while its hash is unchanged and its text is still in the chat (section 0 rule 2), otherwise fetched again; an AI without GitHub asks for the child file and runs nothing without it.
+  - **Reply by Claude (Opus 5.5) - 2026-12-12 17:31 ET:** ~~Proposed by Claude, 2026-12-12 17:25, not yet decided: any `AIUPR - BRAINSTORM` command loads the brainstorm child from the parent's commit and checks it against the manifest before running; `LOAD RULES`, `RESUME` and `NEW PROJECT` load only the parent; a child already read is reused while its hash is unchanged and its text is still in the chat (section 0 rule 2), otherwise fetched again; an AI without GitHub asks for the child file and runs nothing without it.~~ **(Deleted By: Claude 2026-12-12 18:45)**
+    - **Reply by Claude (Opus 5.5) - 2026-12-12 18:45 ET:** Decided by the owner, 2026-12-12 18:44 (see Decided).
   - The parent (`UNIVERSAL_AI_PROJECT_RULES_UAPR.md`) keeps everything every chat needs; a rarely used part becomes a child file, read only when one of its commands runs. First child: brainstorming (today's section 2 rule 23, 5,689 bytes); the parent keeps a short stub: the five commands, one line each (so `AIUPR - SHOW CMDS` still lists them), the child's name, and rule 23j (no topic in project files), which applies in every chat.
   - The parent always wins; a child only adds detail for its own commands and can't change anything in the parent.
   - One version for the whole set (for example AIUPR-1.56); each child's header names it; any changed file means the next set version. One changelog, in the parent.
@@ -175,6 +178,7 @@ The owner decides on the parent and child design, then picks which other Open it
 - **Reply by Claude (Opus 5.5) - 2026-12-12 16:58 ET:** Done items are struck through (the owner, 2026-12-12 15:45). Still to do: the `AIUPR - REQUEST RULES` for the repetition cut, and one for the brainstorm child with the decisions above, with a scripts request for its checks; `topic_check.py` with the review filter is still to be requested. Not yet answered by the owner: suggestion 9 (one version and one manifest for the set, loaded from one commit) and 22 (measure loading cost).
 - **Reply by Claude (Opus 5.5) - 2026-12-12 17:15 ET:** Owner RULES-020 is done in AIUPR-1.78: this topic's State changes only when the owner closes it or names the State (section 2 rules 23c and 23i); the State stays Open until then.
 - **Reply by Claude (Opus 5.5) - 2026-12-12 17:31 ET:** Suggestions 9 and 22 are decided (see Decided). Next: the due rules audit in the AIUPR_Rules project (its CHK-004 fixes are the repetition cut); the `AIUPR - REQUEST SCRIPTS` for `topic_check.py`; then the `AIUPR - REQUEST RULES` for the brainstorm child, and, once it is built, the scripts request for its checks in `rules_check.py`.
+- **Reply by Claude (Opus 5.5) - 2026-12-12 18:45 ET:** The rules audit of AIUPR-1.78 is done, and `topic_check.py` is done (Owner REQ-004) and runs at every save (AIUPR-1.80). Next: the `AIUPR - REQUEST RULES` for the brainstorm child, with the load design, the unload rule and decisions 10 to 12 (see Decided); once it is built, the scripts request for its checks in `rules_check.py`.
 
 ## References
 
@@ -194,3 +198,4 @@ None.
 - 2026-12-12 16:58 by Claude (Opus 5.5): Struck as done, with Deleted By markers (rule 23d): six Idea spots, the project record item and the AIPM item in Open (the owner asked at 15:45 that done items be flagged); replies naming where each was done (AIUPR-1.77, SCR-1.21); five owner decisions in Decided (15:45 to 16:15); Became adds Owner RULES-019; Rules at last save AIUPR-1.77; Next step reply. Other AIs' review text is not struck (rule 23n). Reference files: none added, replaced or removed.
 - 2026-12-12 17:15 by Claude (Opus 5.5): Became adds Owner RULES-020 (done in AIUPR-1.78); Rules at last save AIUPR-1.78; Next step reply on the State rule. Reference files: none added, replaced or removed.
 - 2026-12-12 17:31 by Claude (Opus 5.5): Four owner decisions in Decided (one version, manifest and commit for the set; LOAD RULES, RESUME and NEW PROJECT unload children; a bytes-read baseline; request topic_check.py); Claude's proposal for when the brainstorm child is loaded, under the parent and child item; Next step reply. Reference files: none added, replaced or removed.
+- 2026-12-12 18:45 by Claude (Opus 5.5): The owner's decision on when the brainstorm child loads added to Decided, and the 17:31 Open reply struck (rule 23d); the topic_check.py Decided item struck as done (Owner REQ-004, SCR-1.22; run at every save since AIUPR-1.80); Became adds Owner REQ-004; Rules at last save AIUPR-1.80; Next step reply. Reference files: none added, replaced or removed.
