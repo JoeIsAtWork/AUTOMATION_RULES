@@ -2,8 +2,8 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    rules_check.py
-# Version: 1.1.0
-# Date:    2026-12-09
+# Version: 1.2.0
+# Date:    2026-12-12
 # Usage:   python3 -I rules_check.py [--json] [--changelog "<changelog file>"]
 #                  [--audit "<RULES_AUDIT.md>"]
 #                  [--template "<AIUPR_PROJECT_TEMPLATE.md>"] "<rules file>"
@@ -25,7 +25,8 @@
 #          (AIUPR_Rules REQ-003): CHK-001 rule references, CHK-002 commands,
 #          CHK-003 section sizes, CHK-004 repeated passages, CHK-005
 #          versions, CHK-010 standing approval list, CHK-011 record
-#          template, CHK-014 header Date;
+#          template, CHK-014 header Date, CHK-015 one section 15 row,
+#          CHK-016 counted lists;
 #          then whether an audit is due (rule 26f). Reads every file as
 #          bytes; never writes, renames or deletes a file. Standard library
 #          only.
@@ -38,6 +39,11 @@
 #                             against section 5 (--template). AIUPR-1.65 rules
 #                             26d and 26e (AIUPR_Scripts UPD-078, Owner
 #                             REQ-001). Claude (Opus 5.5)
+#          1.2.0  2026-12-12  CHK-015: section 15 holds exactly one version
+#                             row; CHK-016: counted exception lists, their
+#                             citations and back-links (grammar in --help)
+#                             (AIUPR_Scripts UPD-079, Owner REQ-002).
+#                             Claude (Opus 5.5)
 """Script checks of the AIUPR rules audit (section 2 rule 26)."""
 
 import datetime
@@ -47,7 +53,7 @@ import re
 import sys
 from collections import defaultdict
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 GRAMMAR = """Reference grammar (CHK-001)
 
@@ -73,7 +79,23 @@ R is a number with an optional sub-rule letter (13, 13a): the number must
 be a numbered rule ("13. "), the letter one of its lettered sub-rules
 ("    a. "). "R to S" checks both ends. "Rules" counts as "rules".
 A reference right after a version (AIUPR-1.48 section 10, UAPR-1.20 rule 5)
-points into older rules and is not checked."""
+points into older rules and is not checked.
+
+Counted lists (CHK-016)
+
+Read outside code spans, fenced code blocks and section 15:
+
+  (a) "<two to ten> exceptions ...:"  the rest of the sentence (to ". ")
+      lists the items: each rule reference (rule 8e, rules 4l and 4n)
+      and each "(b below)" letter is one item; their number must equal
+      the count.
+  (b) "the <two to ten> exceptions of [<list>] rule X"  rule X's own
+      text must hold an (a) count, and the same number.
+  (c) "an exception to [section N] [<list>] rule Y", written in rule X:
+      when an (a) list's line cites rule Y before its count, rule X
+      must be one of that list's items; otherwise rule Y's own text
+      must name rule X.
+  Section 2 rule 10's "only standing exceptions" list is CHK-010's."""
 
 USAGE = ("usage: rules_check.py [--json] [--changelog FILE] [--audit RULES_AUDIT.md] [--template TEMPLATE]"
          " RULES_FILE\n"
@@ -554,6 +576,141 @@ def check_standing(rules):
 
 
 # --------------------------------------------------------------------------
+# CHK-015 one section 15 row, CHK-016 counted lists
+# --------------------------------------------------------------------------
+
+def check_section15_rows(rules):
+    if "15" not in rules.sections:
+        return [Finding(0, "CHK-015", "there is no section 15")]
+    first, last = rules.sections["15"]
+    rows = [(number, _ROW_VERSION.match(rules.lines[number - 1]).group(1)) for number in range(first, last + 1)
+            if _ROW_VERSION.match(rules.lines[number - 1])]
+    if not rows:
+        return [Finding(first, "CHK-015", "section 15 has no version row")]
+    newest = max(rows, key=lambda row: _version_key(row[1]))
+    return [Finding(number, "CHK-015", "section 15 holds a row for %s; it holds only the newest row (%s)"
+                    % (version, newest[1])) for number, version in rows if (number, version) != newest]
+
+
+_NUMBER_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+_COUNT = re.compile(r"\b(two|three|four|five|six|seven|eight|nine|ten) exceptions\b[^.:;]{0,40}?:", re.I)
+_CITED_COUNT = re.compile(r"\bthe (two|three|four|five|six|seven|eight|nine|ten) exceptions of (?:(%s) )?rule ([0-9]+)([a-z]?)\b",
+                          re.I)
+_BACK_LINK = re.compile(r"\ban exception to (?:section ([0-9]+),? )?(?:(%s) )?rule ([0-9]+)([a-z]?)\b")
+
+
+def _list_at(rules, number):
+    """The list (as in rules.lists) whose lines hold line number, or None."""
+    for item in rules.lists:
+        if item[3] <= number <= item[4] and item[0] == rules.section_of.get(number):
+            return item
+    return None
+
+
+def _target_list(rules, number, section, name):
+    """The list a reference written on line number points into."""
+    here = rules.section_of.get(number)
+    if name == "Core Card":
+        found = rules.lists_of("1")
+    elif name:
+        found = rules.lists_of(section or here, name) or (rules.lists_of(None, name) if not section else [])
+    elif section:
+        found = rules.lists_of(section)
+    else:
+        own = _list_at(rules, number)
+        found = [own] if own is not None and own[1] else rules.lists_of(here)
+    return found[0] if found else None
+
+
+def _rule_lines(rules, target, rule, letter):
+    """Line numbers of rule (and letter) within one list."""
+    section, _name, _rules, first, last = target
+    return [number for number in range(first, last + 1)
+            if rules.rule_at.get(number, (None, None, None))[0] == section
+            and rules.rule_at[number][1] == rule and (not letter or rules.rule_at[number][2] == letter)]
+
+
+def _names_rule(text, rule_name):
+    return re.search(r"\brules? (?:[0-9]+[a-z]?(?:, | and | or | to ))*%s\b" % re.escape(rule_name), text) is not None
+
+
+def check_counted_lists(rules):
+    findings = []
+    names = "|".join(re.escape(name) for name in
+                     sorted(set(item[1] for item in rules.lists if item[1]), key=len, reverse=True) + ["Core Card"])
+    cited = re.compile(_CITED_COUNT.pattern % names, re.I)
+    back = re.compile(_BACK_LINK.pattern % names)
+    counts = []     # (line, count, items, text before the count)
+    for number, line in enumerate(rules.lines, 1):
+        if number in rules.in_code or rules.section_of.get(number, "top") in ("15", "top"):
+            continue
+        text = _blank_code(line)
+        for found in _COUNT.finditer(text):
+            rest = text[found.end():]
+            end = re.search(r"\.( |$)", rest)
+            segment = rest[:end.start()] if end else rest
+            items = []
+            for ref in re.finditer(r"\brules? ((?:[0-9]+[a-z]?)(?:(?:, | and | or | to )[0-9]+[a-z]?)*)|\(([a-z]) below\)",
+                                   segment):
+                for item in (re.findall(r"[0-9]+[a-z]?", ref.group(1)) if ref.group(1) else [ref.group(2)]):
+                    if item not in items:
+                        items.append(item)
+            count = _NUMBER_WORDS[found.group(1).casefold()]
+            counts.append((number, count, items, text[:found.start()]))
+            if len(items) != count:
+                findings.append(Finding(number, "CHK-016", '"%s" lists %d item%s (%s)' % (
+                    found.group(0).rstrip(":").strip(), len(items), "" if len(items) == 1 else "s",
+                    ", ".join(items) or "none")))
+    for number, line in enumerate(rules.lines, 1):
+        if number in rules.in_code or rules.section_of.get(number, "top") in ("15", "top"):
+            continue
+        text = _blank_code(line)
+        for found in cited.finditer(text):
+            target = _target_list(rules, number, None, found.group(2))
+            lines = set(_rule_lines(rules, target, int(found.group(3)), found.group(4))) if target else set()
+            own = [count for count in counts if count[0] in lines]
+            claimed = _NUMBER_WORDS[found.group(1).casefold()]
+            rule_name = found.group(3) + found.group(4)
+            if not own:
+                findings.append(Finding(number, "CHK-016", '"%s": rule %s gives no count of its exceptions'
+                                        % (found.group(0), rule_name)))
+            elif all(count[1] != claimed for count in own):
+                findings.append(Finding(number, "CHK-016", '"%s": rule %s counts %s' % (
+                    found.group(0), rule_name, " and ".join(str(count[1]) for count in own))))
+        for found in back.finditer(text):
+            where = rules.rule_at.get(number)
+            if where is None:
+                continue
+            self_name = "%d%s" % (where[1], where[2])
+            target = _target_list(rules, number, found.group(1), found.group(2))
+            rule, letter = int(found.group(3)), found.group(4)
+            target_name = "%d%s" % (rule, letter)
+            if target is None:
+                continue        # CHK-001 reports a reference that doesn't resolve
+            related = []
+            for count in counts:
+                for ref in re.finditer(r"(?:(%s) )?\brules? ((?:[0-9]+[a-z]?)(?:(?:, | and | or | to )[0-9]+[a-z]?)*)"
+                                       % names, count[3]):
+                    if (_target_list(rules, count[0], None, ref.group(1)) is target
+                            and target_name in re.findall(r"[0-9]+[a-z]?", ref.group(2))):
+                        related.append(count)
+                        break
+            if related:
+                for count in related:
+                    if self_name not in count[2]:
+                        findings.append(Finding(count[0], "CHK-016", 'rule %s (line %d) is "an exception to rule %s", '
+                                                "but this list of exceptions doesn't name it" % (self_name, number,
+                                                                                                 target_name)))
+            else:
+                body = " ".join(_blank_code(rules.lines[line_number - 1])
+                                for line_number in _rule_lines(rules, target, rule, letter))
+                if not _names_rule(body, self_name):
+                    findings.append(Finding(number, "CHK-016", 'rule %s is "an exception to rule %s", but rule %s '
+                                            "doesn't name rule %s" % (self_name, target_name, target_name, self_name)))
+    return findings
+
+
+# --------------------------------------------------------------------------
 # CHK-011 record template
 # --------------------------------------------------------------------------
 
@@ -814,6 +971,10 @@ def run(path, changelog_path, audit_path, template_path=None):
     checks.append(("CHK-011", "record template", findings, note))
     findings = check_date(rules)
     checks.append(("CHK-014", "header Date", findings, ""))
+    findings = check_section15_rows(rules)
+    checks.append(("CHK-015", "one section 15 row", findings, ""))
+    findings = check_counted_lists(rules)
+    checks.append(("CHK-016", "counted lists", findings, ""))
     due = due_check(len(data), changelog, audit)
     result["rules_version"] = version
     result["checks"] = [{"id": check, "name": name, "findings": [finding.as_json() for finding in found],
