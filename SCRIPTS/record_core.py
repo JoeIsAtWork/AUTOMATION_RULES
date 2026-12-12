@@ -2,8 +2,8 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.4.0
-# Date:    2026-12-05
+# Version: 2.5.0
+# Date:    2026-12-12
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
 #          Not run on its own (2.0.0 has no command line).
@@ -226,6 +226,14 @@
 #                             AIUPR-1.60 on (amendment_rules_from with since).
 #                             hardware_cell_value follows the State form.
 #                             Claude (Opus 5.5)
+#          2.5.0  2026-12-12  Owner REQ-003 (AIUPR_Scripts UPD-080): an
+#                             amendment whose whole text is a line pointer
+#                             ("See line 120", "See lines 120-125", "See
+#                             line 120 of PROJECT_X.md") gets its own rule 8a
+#                             warning, that it is a pointer and not the
+#                             complete value, in place of the shorter or
+#                             words-kept warning (_LINE_POINTER). "See ###"
+#                             amendments stay skipped. Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -246,7 +254,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.4.0"
+__version__ = "2.5.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -1600,6 +1608,10 @@ PARTIAL_KEPT = 0.5
 PARTIAL_SKIP_COLUMNS = ("state", "status", "result")
 _WORD = re.compile(r"[0-9a-z]+(?:[._'-][0-9a-z]+)*")
 _SEE_NOTES = re.compile(r"See ###")
+# Owner REQ-003: an amendment that is only a pointer to a line, which is not
+# the pointer form of rule 8c, gets its own warning.
+_LINE_POINTER = re.compile(r"(?i)see (?:also )?lines? [0-9]+(?:\s*(?:-|to|and|,)\s*[0-9]+)*"
+                           r"(?: (?:of|in) [^\s.;,]+(?:\.[a-z0-9]+)?)?\.?")
 _SEE_NOTES_FORM = re.compile(r"See ### (%s) notes, amendment of ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2})"
                              % ID_PATTERN)
 # AIUPR-1.60 rule 8c: in a State cell the pointer starts with the new state
@@ -1755,6 +1767,12 @@ def partial_amendments(record):
     for line, column, amendment, old in _cell_amendments(record):
         new = amendment.text.strip()
         if column.casefold() in PARTIAL_SKIP_COLUMNS or _SEE_NOTES.match(new):
+            continue
+        if _LINE_POINTER.fullmatch(visible_text(new).strip()):
+            warnings.append((line, "the amendment of %s in the %s cell is only a pointer to a line (\"%s\"), not the "
+                                   "complete value (Record format rule 8a); the one pointer form is rule 8c's "
+                                   "\"See ### <ID> notes, amendment of YYYY-MM-DD HH:MM\"; check it"
+                             % (amendment.when, column or "unnamed", visible_text(new).strip())))
             continue
         reason = _partial_reason(old, new)
         if reason:
