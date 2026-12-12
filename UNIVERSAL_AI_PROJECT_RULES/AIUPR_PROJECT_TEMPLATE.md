@@ -9,7 +9,7 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Key | Value |
 |---|---|
 | Project | <Project> |
-| Template | TPL-1.3 |
+| Template | TPL-1.4 |
 | Rules version | AIUPR-<x.yy> |
 | Rules source | GitHub `<last-change commit>`, SHA-256 `<hash>` |
 | Scripts | GitHub `<commit>`, SCR-<version>, <n> of <m> match |
@@ -108,8 +108,8 @@ Standing preferences:
 ## Hardware items
 <!-- optional; rows written only by hardware_add.py (Record format rule 4i) -->
 
-| ID | Date | Part Title | Part Type | Part MFR Number | Part Description | Part Brand Name | Part URL | Part Vendor Name | Part Vendor Number | Part Vendor URL | Status | Notes | By |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ID | Date | Part Title | Part Type | Part MFR Number | Part Description | Part Brand Name | Part URL | Part Vendor Name | Part Vendor Number | Part Vendor URL | Status | Fritzing ID | Notes | By |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 ## PCB board parts
 <!-- optional; rows written only by hardware_add.py (Record format rule 4i) -->
