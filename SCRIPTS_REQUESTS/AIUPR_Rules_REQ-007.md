@@ -14,5 +14,5 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Request | In SCRIPTS/MANIFEST.md, change the Runs at cell of topic_check.py so it also names the first reading of AIUPR - BRAINSTORM REVIEW: "with --filter --out, the first reading for section 2 rule 23n Own review first (AIUPR-1.82 child AIUPR_CHILD_BRAINSTORM.md), the output in a new, empty working folder". The rest of the row stays as it is. |
 | Reason | AIUPR-1.82 (Owner RULES-023, commit `f988defb5a96c352031d2227b672d4de5bc12c19`) makes the rule 23n Own review first reading with `topic_check.py --filter --out <file>`, the file in a new, empty working folder [V] that commit, `AIUPR_CHILD_BRAINSTORM.md` section 2 rule 23n. The manifest row's Runs at cell names only brainstorm saves [V] `SCRIPTS/MANIFEST.md` at SCR-1.24, `main` commit `210a8fa4aed09379be202704769c5d951e74c149`. |
 | Project ref | UPD-067 |
-| State | Open |
+| State | Open **Amended 2026-12-13 11:29** by Claude (Opus 5.5): Accepted: AIUPR_Scripts UPD-084 |
 | Answer | none |
