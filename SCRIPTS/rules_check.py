@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    rules_check.py
-# Version: 1.3.0
+# Version: 1.4.0
 # Date:    2026-12-13
 # Usage:   python3 -I rules_check.py [--json] [--changelog "<changelog file>"]
 #                  [--audit "<RULES_AUDIT.md>"]
@@ -14,8 +14,9 @@
 #                        (UNIVERSAL_AI_PROJECT_RULES_UAPR_CHANGELOG.md), for
 #                        CHK-005 and the due check
 #            --audit     RULES_AUDIT.md, for CHK-003's growth (per section
-#                        when it holds the | Section | Bytes | table) and
-#                        the due check
+#                        and per child file when it holds the | Section |
+#                        Bytes | table) and the due check (the rules set
+#                        too, when it holds "Rules set bytes")
 #            --template  the record template, for CHK-011; without it
 #                        CHK-011 is not run
 #            --child     a child file of the rules set (section 0 "Rules
@@ -58,6 +59,15 @@
 #                             child's bytes and SHA-256. AIUPR-1.81 section 0
 #                             and section 2 rule 26d (AIUPR_Scripts UPD-083,
 #                             AIUPR_Rules REQ-006). Claude (Opus 5.5)
+#          1.4.0  2026-12-13  The due check also counts the rules set (the
+#                             parent's size plus every Size in its Rules set
+#                             table) against "Rules set bytes" in
+#                             RULES_AUDIT.md; CHK-003 prints the Rules set
+#                             bytes row and one section row per child file,
+#                             and each child's growth since the audit.
+#                             AIUPR-1.84 section 2 rules 26e and 26f
+#                             (AIUPR_Scripts UPD-085, AIUPR_Rules REQ-008).
+#                             Claude (Opus 5.5)
 """Script checks of the AIUPR rules audit (section 2 rule 26)."""
 
 import datetime
@@ -68,7 +78,7 @@ import re
 import sys
 from collections import defaultdict
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 GRAMMAR = """Reference grammar (CHK-001)
 
@@ -972,8 +982,9 @@ def audit_sections(audit_text):
     return rows, sha
 
 
-def section_growth(sizes, audit_text):
-    """Lines for CHK-003's growth per section since the audit."""
+def section_growth(sizes, audit_text, child_sizes=()):
+    """Lines for CHK-003's growth per section, and per child file
+    (child_sizes: [(file name, bytes)]), since the audit."""
     if audit_text is None:
         return []
     rows, sha = audit_sections(audit_text)
@@ -984,16 +995,17 @@ def section_growth(sizes, audit_text):
         lines.append("per-section growth not available (no section sizes in RULES_AUDIT.md)")
         return lines
     old = dict(rows)
-    now = dict((size["section"], size["bytes"]) for size in sizes)
-    for size in sizes:
-        name = size["section"]
+    parts = [(size["section"], size["bytes"], "section") for size in sizes]
+    parts += [(name, size, "child file") for name, size in child_sizes]
+    now = dict((name, size) for name, size, _kind in parts)
+    for name, size, kind in parts:
         if name not in old:
-            lines.append("%s: new section, %d bytes" % (name, size["bytes"]))
+            lines.append("%s: new %s, %d bytes" % (name, kind, size))
         else:
             before = old[name]
-            change = size["bytes"] - before
+            change = size - before
             percent = change * 100.0 / before if before else 0.0
-            lines.append("%s: %d -> %d bytes, %+d (%+.1f%%)" % (name, before, size["bytes"], change, percent))
+            lines.append("%s: %d -> %d bytes, %+d (%+.1f%%)" % (name, before, size, change, percent))
     for name, before in rows:
         if name not in now:
             lines.append("%s: gone (was %d bytes)" % (name, before))
@@ -1020,7 +1032,26 @@ def audit_state(audit_text):
     return "unreadable", None, None
 
 
-def due_check(data_size, changelog, audit_text):
+def set_total(rules, data_size):
+    """Rule 26e: the parent's size plus every Size in its Rules set table,
+    or None when the rules have no Rules set table."""
+    table = rules_set_table(rules)
+    if table is None:
+        return None
+    return data_size + sum(row[2] for row in table)
+
+
+def audit_set_bytes(audit_text):
+    """The "Rules set bytes" value of RULES_AUDIT.md, or None."""
+    for line in audit_text.split("\n"):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if len(cells) == 2 and cells[0] == "Rules set bytes":
+            found = re.fullmatch(r"([0-9][0-9,]*)( bytes)?", cells[1])
+            return int(found.group(1).replace(",", "")) if found else None
+    return None
+
+
+def due_check(data_size, changelog, audit_text, set_bytes=None):
     if audit_text is None:
         return {"due": None, "text": "audit due: not checked (no --audit)"}
     state, version, size = audit_state(audit_text)
@@ -1039,6 +1070,10 @@ def due_check(data_size, changelog, audit_text):
     growth = (data_size - size) * 100.0 / size if size else None
     if growth is not None and growth >= AUDIT_GROWTH_DUE:
         reasons.append("%.1f%% larger than at %s" % (growth, version))
+    audited_set = audit_set_bytes(audit_text) if set_bytes is not None else None
+    set_growth = (set_bytes - audited_set) * 100.0 / audited_set if audited_set else None
+    if set_growth is not None and set_growth >= AUDIT_GROWTH_DUE:
+        reasons.append("rules set %.1f%% larger than at %s" % (set_growth, version))
     text = "audit due: %s" % ("; ".join(reasons) if reasons else "no")
     detail = []
     if rows_after is not None:
@@ -1049,9 +1084,15 @@ def due_check(data_size, changelog, audit_text):
         detail.append("%s is not in the changelog" % version)
     if growth is not None:
         detail.append("%+.1f%% size since %s (%d bytes)" % (growth, version, size))
+    if set_growth is not None:
+        detail.append("%+.1f%% rules set since %s (%d bytes, now %d)" % (set_growth, version, audited_set, set_bytes))
+    elif set_bytes is not None:
+        detail.append('rules set not compared (no "Rules set bytes" in RULES_AUDIT.md)')
     return {"due": bool(reasons), "text": text + " (" + ", ".join(detail) + ")", "audited": version,
             "audited_bytes": size, "rows_after": rows_after,
-            "growth_percent": round(growth, 1) if growth is not None else None}
+            "growth_percent": round(growth, 1) if growth is not None else None,
+            "set_bytes": set_bytes, "audited_set_bytes": audited_set,
+            "set_growth_percent": round(set_growth, 1) if set_growth is not None else None}
 
 
 # --------------------------------------------------------------------------
@@ -1088,7 +1129,8 @@ def run(path, changelog_path, audit_path, template_path=None, child_paths=()):
     sizes = section_sizes(rules, data.replace(b"\r\n", b"\n"))
     if sizes:
         sizes[0]["file_sha256"] = hashlib.sha256(data).hexdigest()
-    growth = section_growth(sizes, audit)
+    child_sizes = [(os.path.basename(child_path), len(child_data)) for child_path, child_data, _t in children]
+    growth = section_growth(sizes, audit, child_sizes)
     if sizes:
         del sizes[0]["file_sha256"]
     checks.append(("CHK-003", "section sizes", [], ""))
@@ -1108,11 +1150,13 @@ def run(path, changelog_path, audit_path, template_path=None, child_paths=()):
     checks.append(("CHK-016", "counted lists", findings, ""))
     findings, note = check_rules_set(rules, children, version)
     checks.append(("CHK-017", "rules set", findings, note))
-    due = due_check(len(data), changelog, audit)
+    set_bytes = set_total(rules, len(data))
+    due = due_check(len(data), changelog, audit, set_bytes)
     result["rules_version"] = version
     result["checks"] = [{"id": check, "name": name, "findings": [finding.as_json() for finding in found],
                          "note": note} for check, name, found, note in checks]
     result["sections"] = sizes
+    result["rules_set_bytes"] = set_bytes
     result["children"] = [{"path": child_path, "bytes": len(child_data),
                            "sha256": hashlib.sha256(child_data).hexdigest()}
                           for child_path, child_data, _child_text in children]
@@ -1140,11 +1184,15 @@ def run(path, changelog_path, audit_path, template_path=None, child_paths=()):
                 lines.append("  " + line)
             lines.append("  RULES_AUDIT.md rows (copy word for word):")
             lines.append("| Rules SHA-256 | %s |" % result["sha256"])
+            if set_bytes is not None:
+                lines.append("| Rules set bytes | %d |" % set_bytes)
             lines.append("")
             lines.append("| Section | Bytes |")
             lines.append("|---|---|")
             for size in sizes:
                 lines.append("| %s | %d |" % (size["section"].replace("|", "\\|"), size["bytes"]))
+            for name, size in child_sizes:
+                lines.append("| %s | %d |" % (name.replace("|", "\\|"), size))
         for finding in found:
             lines.append("  %sline %d: %s" % (finding.file + " " if finding.file else "", finding.line, finding.text))
         lines.append("")
