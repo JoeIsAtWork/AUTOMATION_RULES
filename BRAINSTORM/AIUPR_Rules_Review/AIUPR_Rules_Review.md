@@ -10,10 +10,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-13 12:40 |
-| Rules at last save | AIUPR-1.85, SHA-256 cf94ff3555da7fee4a752a4cef6d85c57519f9983785140d78087b5a920a29fd |
+| Last saved | 2026-12-13 13:23 |
+| Rules at last save | AIUPR-1.86, SHA-256 641891aedd14eb0933c08c67d6a3a2ed5b8a4fc804a4e7614c21434b8f8b835e |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
-| Became | Owner RULES-015, Owner RULES-016, Owner RULES-019, Owner RULES-020, Owner REQ-004, Owner RULES-022, Owner RULES-023, Owner RULES-024, Owner RULES-025 |
+| Became | Owner RULES-015, Owner RULES-016, Owner RULES-019, Owner RULES-020, Owner REQ-004, Owner RULES-022, Owner RULES-023, Owner RULES-024, Owner RULES-025, Owner RULES-026 |
 
 ## Idea
 
@@ -56,6 +56,8 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - For the brainstorm child: an automatic check at publish and at load that uses none of the new set when anything fails (`rules_check.py`); the Core Card says children never override the parent; the parent's brainstorm stub tells an AI that takes only uploads which child file to attach (the owner, 2026-12-12 15:45 to 15:53; suggestions 10 to 12 of ChatGPT, Grok and Perplexity).
 - Stable rule IDs are held off; `rules_check.py` CHK-001 reports references to rules that don't exist (the owner, 2026-12-12 16:15).
 - The hardware rules and Record format are a later child, chosen after using the brainstorm child (the owner, 2026-12-12 15:45).
+- The maintenance rules are the next child: section 2 rules 14 (publishing), 16 (skill push), 25 (`AIUPR - CLEAN REPO`) and 26 (rules audit) and section 7 "Shared scripts", used almost only by the AIUPR_Rules and AIUPR_Scripts chats (the owner, 2026-12-13 12:48; Claude's suggestion).
+  - **Reply by Claude (Opus 5.5) - 2026-12-13 13:23 ET:** Done in AIUPR-1.86 (Owner RULES-026): the child `AIUPR_CHILD_MAINTENANCE.md` (12,284 bytes) holds section 2 rules 14a to 14g, 16, 25b to 25f, 26b to 26e and 26h; the parent is 169,996 bytes, down from 179,062 in AIUPR-1.85 [V] byte counts. The Rules set table has a Read by column, and section 2 rule 13l loads whichever child that column names for a command. Stayed in the parent: the openings of rules 14, 25 and 26, rules 14h (upload check), 25a, 26a, 26f (due check) and 26g, every section 4 command row, and section 7 "Shared scripts"; the changelog row lists Shared scripts as staying but gives no reason. AIPM skill v29 reads each child its Read by column names (AIUPR_Rules RULES-004).
 - What is left of the shared GitHub folder pattern (rules 19 to 25) is left to the rules audit (the owner, 2026-12-12 15:53).
 - The section index comes later; a section read earlier is reused only while its hash and its text are still in the chat (the owner, 2026-12-12 15:45).
 - The rules set: one version for the parent and every child, a manifest in the parent (each child's file name, size and SHA-256), and every file loaded from one commit (the owner, 2026-12-12 17:29; suggestion 9).
@@ -92,6 +94,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Carried on in the `Project_MarkDown_File` topic (its proposed `AIUPR - RECORD AUDIT`).
 - Load rarely used parts only when their command runs. Candidates in AIUPR-1.55, about 26,000 bytes (16% of the file) [V] byte counts of AIUPR-1.55, 2026-12-08 16:05, except rule 22 [A] estimated:
   - **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** The first of these, section 2 rule 23, is the brainstorm child since AIUPR-1.81. The table stays work in progress (see Decided).
+  - **Reply by Claude (Opus 5.5) - 2026-12-13 13:23 ET:** Section 2 rules 14, 16, 25 and 26 are the maintenance child since AIUPR-1.86 (see Decided). Still in the parent from this table: section 8 Reviews, section 9 Mockups and demos, section 7 Shared scripts, and section 2 rules 21 and 22.
 
   | Part | Bytes | Used only by |
   |---|---|---|
@@ -191,6 +194,7 @@ The owner decides on the parent and child design, then picks which other Open it
 - **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** Owner RULES-022 is done (AIUPR-1.81), with its scripts request (AIUPR_Rules REQ-006, SCR-1.24) and the AIPM skill update (v28). Next: (1) the owner decides on naming `--filter` in rule 23n (Open), a small `AIUPR - REQUEST RULES`; (2) an `AIUPR - REQUEST RULES` for the repetition cut (Decided); (3) the owner picks the next child and when; (4) later, the section hash index; stable IDs stay held off.
 - **Reply by Claude (Opus 5.5) - 2026-12-13 11:37 ET:** Owner RULES-023 is done (AIUPR-1.82). Next: (1) an `AIUPR - REQUEST RULES` for the repetition cut, the last decided item without a request; (2) the owner picks the next child and when; (3) later, the section hash index; stable IDs stay held off. The bytes-read baseline is written at the next rules audit.
 - **Reply by Claude (Opus 5.5) - 2026-12-13 12:40 ET:** Owner RULES-024 (AIUPR-1.83) and Owner RULES-025 (AIUPR-1.84) are done, and rules audit 9 wrote the first bytes baseline. Every decided item is now done. Left, by the owner's choice: (1) the next child and when, after using the brainstorm child for a while; (2) later, the section hash index; stable IDs stay held off.
+- **Reply by Claude (Opus 5.5) - 2026-12-13 13:23 ET:** Owner RULES-026 is done (AIUPR-1.86, AIPM skill v29). Every decided item is done. Left, by the owner's choice: (1) a requests child (section 2 rules 21 and 22 apart from 22b, about 9 KB); (2) whether section 7 "Shared scripts" moves to the maintenance child after all; (3) reviews or Record format as later children; (4) later, the section hash index; stable IDs stay held off.
 
 ## References
 
@@ -214,3 +218,4 @@ None.
 - 2026-12-13 10:36 by Claude (Opus 5.5): Owner RULES-022 done in AIUPR-1.81: Became adds it; replies under Decided (parent and child files; repetition cut not done yet) and Open (rarely used parts); the split item and the proposed design struck as done (rule d); new Open item to name `--filter` in rule 23n; Rules at last save AIUPR-1.81; Next step reply. Reference files: none added, replaced or removed.
 - 2026-12-13 11:37 by Claude (Opus 5.5): Owner RULES-023 done in AIUPR-1.82: Became adds it; the `--filter` Open item struck as done (rule d) with a reply; Rules at last save AIUPR-1.82; Next step reply. Reference files: none added, replaced or removed.
 - 2026-12-13 12:40 by Claude (Opus 5.5): Owner RULES-024 and Owner RULES-025 done (AIUPR-1.83, AIUPR-1.84): Became adds both; replies under Decided (repetition cut done; bytes baseline written by rules audit 9); Rules at last save AIUPR-1.85; Next step reply. Reference files: none added, replaced or removed.
+- 2026-12-13 13:23 by Claude (Opus 5.5): The owner's decision on the maintenance child added to Decided with a reply (done in AIUPR-1.86, Owner RULES-026); Became adds Owner RULES-026; reply under Open (rarely used parts); Rules at last save AIUPR-1.86; Next step reply. Reference files: none added, replaced or removed.
