@@ -2,11 +2,12 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    rules_check.py
-# Version: 1.2.0
-# Date:    2026-12-12
+# Version: 1.3.0
+# Date:    2026-12-13
 # Usage:   python3 -I rules_check.py [--json] [--changelog "<changelog file>"]
 #                  [--audit "<RULES_AUDIT.md>"]
-#                  [--template "<AIUPR_PROJECT_TEMPLATE.md>"] "<rules file>"
+#                  [--template "<AIUPR_PROJECT_TEMPLATE.md>"]
+#                  [--child "<child file>"]... "<rules file>"
 #            --json      line 1 is one JSON object with every result, then
 #                        the plain text; without it, only the plain text
 #            --changelog the changelog file beside the rules
@@ -17,6 +18,10 @@
 #                        the due check
 #            --template  the record template, for CHK-011; without it
 #                        CHK-011 is not run
+#            --child     a child file of the rules set (section 0 "Rules
+#                        set"), once per child; CHK-017 checks it against
+#                        the Rules set table, and CHK-001, CHK-002 and
+#                        CHK-010 read its rules with the parent's
 #            --help      this text and the reference grammar of CHK-001
 # Exit:    0 no findings, 1 findings, 2 could not run (a file can't be read,
 #          isn't UTF-8, or the rules file has no "Rules version:" line).
@@ -26,7 +31,7 @@
 #          CHK-003 section sizes, CHK-004 repeated passages, CHK-005
 #          versions, CHK-010 standing approval list, CHK-011 record
 #          template, CHK-014 header Date, CHK-015 one section 15 row,
-#          CHK-016 counted lists;
+#          CHK-016 counted lists, CHK-017 rules set;
 #          then whether an audit is due (rule 26f). Reads every file as
 #          bytes; never writes, renames or deletes a file. Standard library
 #          only.
@@ -44,16 +49,26 @@
 #                             citations and back-links (grammar in --help)
 #                             (AIUPR_Scripts UPD-079, Owner REQ-002).
 #                             Claude (Opus 5.5)
+#          1.3.0  2026-12-13  --child: CHK-017 checks each child file's
+#                             version line, size and SHA-256 against the
+#                             parent's Rules set table, and every listed child
+#                             is given; CHK-001, CHK-002 and CHK-010 read the
+#                             children's rules as part of the parent section
+#                             their ## heading names; CHK-003 gives each
+#                             child's bytes and SHA-256. AIUPR-1.81 section 0
+#                             and section 2 rule 26d (AIUPR_Scripts UPD-083,
+#                             AIUPR_Rules REQ-006). Claude (Opus 5.5)
 """Script checks of the AIUPR rules audit (section 2 rule 26)."""
 
 import datetime
 import hashlib
 import json
+import os
 import re
 import sys
 from collections import defaultdict
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 GRAMMAR = """Reference grammar (CHK-001)
 
@@ -95,10 +110,22 @@ Read outside code spans, fenced code blocks and section 15:
       when an (a) list's line cites rule Y before its count, rule X
       must be one of that list's items; otherwise rule Y's own text
       must name rule X.
-  Section 2 rule 10's "only standing exceptions" list is CHK-010's."""
+  Section 2 rule 10's "only standing exceptions" list is CHK-010's.
+
+Rules set (CHK-017, --child)
+
+  The parent's section 0 "### Rules set" table lists each child file:
+  | File | Holds | Size | SHA-256 |. Each --child must be in the table
+  (by file name), carry the parent's "**Rules version:**" line, and have
+  the table's size and SHA-256; each child the table lists must be given.
+  A child's rules count as part of the parent section its "## N." heading
+  names (CHK-001, CHK-002, CHK-010). References in a child are checked
+  too; a bare "rule N" there means the parent's section 2 rule N (the
+  child's "How to read this file" rule 3). A finding in a child names the
+  child file and its line."""
 
 USAGE = ("usage: rules_check.py [--json] [--changelog FILE] [--audit RULES_AUDIT.md] [--template TEMPLATE]"
-         " RULES_FILE\n"
+         " [--child FILE]... RULES_FILE\n"
          "       rules_check.py --help")
 
 AUDIT_ROWS_DUE = 5
@@ -124,11 +151,14 @@ _WORD = re.compile(r"[0-9A-Za-z]+(?:['._-][0-9A-Za-z]+)*")
 class Finding:
     """One finding: line (1-based, 0 for the whole file), check ID, text."""
 
-    def __init__(self, line, check, text):
-        self.line, self.check, self.text = line, check, text
+    def __init__(self, line, check, text, file=None):
+        self.line, self.check, self.text, self.file = line, check, text, file
 
     def as_json(self):
-        return {"line": self.line, "kind": self.check, "text": self.text}
+        found = {"line": self.line, "kind": self.check, "text": self.text}
+        if self.file:
+            found["file"] = self.file
+        return found
 
 
 class Rules:
@@ -149,6 +179,7 @@ class Rules:
         self.lists = []
         self.rule_at = {}
         self.in_code = set()
+        self.children = []          # (file name, Rules) of each --child
         self._parse()
 
     def _parse(self):
@@ -212,6 +243,14 @@ class Rules:
                 if (section is None or item[0] == section)
                 and (name is None or item[1].casefold() == name.casefold())]
 
+    def set_lists(self, section=None, name=None):
+        """lists_of, with the children's lists of the same section added
+        (their line numbers are the child's own)."""
+        found = self.lists_of(section, name)
+        for _file, child in self.children:
+            found += [item for item in child.lists_of(section, name) if item[0].isdigit()]
+        return found
+
 
 def _list_name(heading):
     """A ### heading's list name: its text before any "(" or code span."""
@@ -239,8 +278,11 @@ def _has(lists, number, letter):
 # CHK-001 references
 # --------------------------------------------------------------------------
 
-def check_references(rules):
+def check_references(rules, scan=None, file=None):
+    """CHK-001 on the parent's lines, or on a child's (scan, file): a
+    child's bare reference means the parent's section 2 rule."""
     findings = []
+    scan = scan or rules
     list_names = sorted(set(name for _s, name, _r, _f, _l in rules.lists if name), key=len, reverse=True)
     names = "|".join(re.escape(name) for name in list_names + ["Core Card"])
     pattern = re.compile(
@@ -249,10 +291,12 @@ def check_references(rules):
         r"(?:(?P<list>%s) )?"
         r"(?P<word>\b[Rr]ules?) (?P<refs>%s)\b" % (names, _REF_LIST))
     section_only = re.compile(r"(?P<version>(?:AIUPR|UAPR)-[0-9]+\.[0-9]+[,:]? )?\b[Ss]ections? (?P<refs>[0-9]+(?:(?:, | and | or | to )[0-9]+)*)\b(?![.][0-9])")
-    for number, line in enumerate(rules.lines, 1):
-        section = rules.section_of.get(number, "top")
-        if number in rules.in_code or section in ("15", "top") or line.startswith("|") and section == "15":
+    for number, line in enumerate(scan.lines, 1):
+        section = scan.section_of.get(number, "top")
+        if number in scan.in_code or section in ("15", "top") or line.startswith("|") and section == "15":
             continue
+        if file:
+            section = "2"
         text = _blank_code(line)
         taken = []
         for found in pattern.finditer(text):
@@ -262,30 +306,30 @@ def check_references(rules):
             sec = found.group("secno")
             name = found.group("list")
             if name == "Core Card":
-                lists = rules.lists_of("1")
+                lists = rules.set_lists("1")
                 where = "Core Card"
             elif name:
-                lists = rules.lists_of(sec, name) if sec else rules.lists_of(None, name)
+                lists = rules.set_lists(sec, name) if sec else rules.set_lists(None, name)
                 where = ("section %s, " % sec if sec else "") + name
             elif sec:
                 if sec not in rules.sections:
                     findings.append(Finding(number, "CHK-001", '"%s" names section %s, which doesn\'t exist'
-                                            % (found.group(0).strip(), sec)))
+                                            % (found.group(0).strip(), sec), file))
                     taken.append(found.span())
                     continue
-                lists = rules.lists_of(sec)
+                lists = rules.set_lists(sec)
                 where = "section %s" % sec
             else:
-                lists = rules.lists_of(section)
+                lists = rules.set_lists(section)
                 where = "section %s" % section if section.isdigit() else section
             if (name or sec) and not lists:
                 findings.append(Finding(number, "CHK-001", '"%s": %s has no numbered rules'
-                                        % (found.group(0).strip(), where)))
+                                        % (found.group(0).strip(), where), file))
             else:
                 for rule, letter in _items(found.group("refs")):
                     if not _has(lists, rule, letter):
                         findings.append(Finding(number, "CHK-001", '"%s": %s has no rule %s%s'
-                                                % (found.group(0).strip(), where, rule, letter)))
+                                                % (found.group(0).strip(), where, rule, letter), file))
             taken.append(found.span())
         for found in section_only.finditer(text):
             if any(start <= found.start() < end for start, end in taken) or found.group("version"):
@@ -293,7 +337,10 @@ def check_references(rules):
             for sec, _letter in _items(found.group("refs")):
                 if str(sec) not in rules.sections:
                     findings.append(Finding(number, "CHK-001", '"%s" names section %s, which doesn\'t exist'
-                                            % (found.group(0).strip(), sec)))
+                                            % (found.group(0).strip(), sec), file))
+    if file is None:
+        for name, child in rules.children:
+            findings += check_references(rules, child, name)
     return findings
 
 
@@ -335,39 +382,47 @@ def check_commands(rules):
         return [Finding(first, "CHK-002", "section 4 has no command table")]
     named = defaultdict(list)
     unknown = []
-    for number, line in enumerate(rules.lines, 1):
-        section = rules.section_of.get(number, "top")
-        if number in table_lines or number in rules.in_code or section == "15":
-            continue
-        for found in _COMMAND.finditer(line):
-            mention = found.group(1).strip()
-            bare = _command_name(mention)[len("AIUPR - "):]
-            if bare != bare.upper():
-                continue    # a near-miss example in small letters, not a command
-            match = None
-            for command, (_line, takes_args) in table.items():
-                if mention == command or (takes_args and (mention.startswith(command + " ")
-                                                         or (command.endswith(":") and mention.startswith(command)))):
-                    if match is None or len(command) > len(match):
-                        match = command
-            if match is None and _command_name(mention) in table:
-                match = _command_name(mention)
-            if match is None and _command_name(mention) + ":" in table:
-                match = _command_name(mention) + ":"   # named without its colon
-            if match is None:
-                unknown.append((number, mention))
-            else:
-                named[match].append(number)
+    scans = [(None, rules, table_lines)] + [(name, child, set()) for name, child in rules.children]
+    for file, scan, skip in scans:
+        for number, line in enumerate(scan.lines, 1):
+            section = scan.section_of.get(number, "top")
+            if number in skip or number in scan.in_code or section == "15":
+                continue
+            _command_mentions(table, line, number, file, named, unknown)
     for command, (line, _args) in table.items():
         if not named.get(command):
             findings.append(Finding(line, "CHK-002", "`%s` is in the command table but no rule names it" % command))
     seen = set()
-    for number, mention in unknown:
+    for number, mention, file in unknown:
         if mention not in seen:
             seen.add(mention)
             findings.append(Finding(number, "CHK-002", "`%s` is named here but is not in the section 4 command table"
-                                    % mention))
+                                    % mention, file))
     return findings
+
+
+def _command_mentions(table, line, number, file, named, unknown):
+    """Sort each `AIUPR - ...` command named on one line: into named (a
+    table command) or unknown."""
+    for found in _COMMAND.finditer(line):
+        mention = found.group(1).strip()
+        bare = _command_name(mention)[len("AIUPR - "):]
+        if bare != bare.upper():
+            continue    # a near-miss example in small letters, not a command
+        match = None
+        for command, (_line, takes_args) in table.items():
+            if mention == command or (takes_args and (mention.startswith(command + " ")
+                                                     or (command.endswith(":") and mention.startswith(command)))):
+                if match is None or len(command) > len(match):
+                    match = command
+        if match is None and _command_name(mention) in table:
+            match = _command_name(mention)
+        if match is None and _command_name(mention) + ":" in table:
+            match = _command_name(mention) + ":"   # named without its colon
+        if match is None:
+            unknown.append((number, mention, file))
+        else:
+            named[match].append(number)
 
 
 # --------------------------------------------------------------------------
@@ -549,30 +604,100 @@ def check_standing(rules):
                         'section 2 rule 10 has no list "Rules ... are the only standing exceptions"')]
     entries = [(int(found.group(1)), found.group(2)) for found in re.finditer(r"([0-9]+)([a-z]?)", listed)]
     saying = {}
-    for number, line in enumerate(rules.lines, 1):
-        if "standing approval" not in _blank_code(line).casefold():
-            continue
-        where = rules.rule_at.get(number)
-        if where is None:
-            findings.append(Finding(number, "CHK-010", 'says "standing approval" outside any numbered rule'))
-            continue
-        section, rule, letter = where
-        if (section, rule) == ("2", 10):
-            continue
-        saying.setdefault((section, rule, letter), number)
-    for (section, rule, letter), number in sorted(saying.items(), key=lambda item: item[1]):
+    for file, scan in [(None, rules)] + list(rules.children):
+        for number, line in enumerate(scan.lines, 1):
+            if number in scan.in_code or "standing approval" not in _blank_code(line).casefold():
+                continue
+            where = scan.rule_at.get(number)
+            if where is None:
+                findings.append(Finding(number, "CHK-010", 'says "standing approval" outside any numbered rule', file))
+                continue
+            section, rule, letter = where
+            if (section, rule) == ("2", 10) and file is None:
+                continue
+            saying.setdefault((section, rule, letter), (number, file))
+    for (section, rule, letter), (number, file) in sorted(saying.items(), key=lambda item: (item[1][1] or "",
+                                                                                            item[1][0])):
         name = "%s%s" % (rule, letter)
         covered = section == "2" and any(entry == (rule, "") or entry == (rule, letter) for entry in entries)
         if not covered:
             place = "rule %s" % name if section == "2" else "section %s rule %s" % (section, name)
             findings.append(Finding(number, "CHK-010", '%s says "standing approval" but is not in section 2 rule 10\'s '
-                                    "list" % place))
+                                    "list" % place, file))
     for rule, letter in entries:
         if not any(section == "2" and found_rule == rule and (not letter or found_letter == letter)
                    for section, found_rule, found_letter in saying):
             findings.append(Finding(list_line, "CHK-010", 'section 2 rule 10 lists rule %s%s, which doesn\'t say '
                                     '"standing approval"' % (rule, letter)))
     return findings
+
+
+# --------------------------------------------------------------------------
+# CHK-017 rules set
+# --------------------------------------------------------------------------
+
+_SET_ROW = re.compile(r"^\| *`?([^|`]+?)`? *\| *[^|]*\| *([0-9]+) *\| *`?([0-9a-f]{64})`? *\|")
+
+
+def rules_set_table(rules):
+    """The parent's section 0 "### Rules set" table: [(file name, path,
+    size, sha256, line)], or None when there is no such table."""
+    if "0" not in rules.sections:
+        return None
+    first, last = rules.sections["0"]
+    rows, in_set, in_table = [], False, False
+    for number in range(first, last + 1):
+        line = rules.lines[number - 1]
+        if line.startswith("### "):
+            in_set = line[4:].strip() == "Rules set"
+            continue
+        if not in_set:
+            continue
+        if line.startswith("| File |"):
+            in_table = True
+            continue
+        if in_table and line.startswith("|"):
+            found = _SET_ROW.match(line)
+            if found:
+                path = found.group(1).strip()
+                rows.append((path.rsplit("/", 1)[-1], path, int(found.group(2)), found.group(3), number))
+        elif in_table:
+            break
+    return rows if in_set or rows else None
+
+
+def check_rules_set(rules, children, version):
+    """CHK-017: each --child against the parent's Rules set table, and each
+    listed child given. children: [(path, bytes, text)]."""
+    findings = []
+    table = rules_set_table(rules)
+    if table is None:
+        for path, _data, _text in children:
+            findings.append(Finding(0, "CHK-017", "%s is given with --child, but the rules have no Rules set table"
+                                    % os.path.basename(path)))
+        return findings, "no Rules set table (section 0)" if not children else ""
+    given = {}
+    for path, data, text in children:
+        name = os.path.basename(path)
+        given[name] = path
+        rows = [row for row in table if row[0] == name]
+        if not rows:
+            findings.append(Finding(0, "CHK-017", "%s is not in the Rules set table" % name, name))
+            continue
+        _name, _path, size, sha, line = rows[0]
+        found = _VERSION_LINE.search(text)
+        if not found or found.group(1) != version:
+            findings.append(Finding(line, "CHK-017", "%s carries %s, the parent %s" % (
+                name, found.group(1) if found else "no Rules version line", version)))
+        if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
+            findings.append(Finding(line, "CHK-017", "%s is %d bytes, SHA-256 %s; the table says %d bytes, SHA-256 %s"
+                                    % (name, len(data), hashlib.sha256(data).hexdigest(), size, sha)))
+    for name, _path, _size, _sha, line in table:
+        if name not in given:
+            findings.append(Finding(line, "CHK-017", "%s is in the Rules set table but not given (--child); its rules "
+                                    "are not read" % name))
+    return findings, "%d child file%s in the table, %d given" % (len(table), "" if len(table) == 1 else "s",
+                                                                 len(children))
 
 
 # --------------------------------------------------------------------------
@@ -939,14 +1064,20 @@ def read_text(path):
     return data, data.decode("utf-8")
 
 
-def run(path, changelog_path, audit_path, template_path=None):
+def run(path, changelog_path, audit_path, template_path=None, child_paths=()):
     data, text = read_text(path)
+    children = []
+    for child_path in child_paths:
+        child_data, child_text = read_text(child_path)
+        children.append((child_path, child_data, child_text))
     changelog = read_text(changelog_path)[1] if changelog_path else None
     audit = read_text(audit_path)[1] if audit_path else None
     template = read_text(template_path)[1] if template_path else None
     if not _VERSION_LINE.search(text):
         raise ValueError('%s has no "**Rules version:** AIUPR-x.y" line' % path)
     rules = Rules(text.replace("\r\n", "\n"))
+    rules.children = [(os.path.basename(child_path), Rules(child_text.replace("\r\n", "\n")))
+                      for child_path, _child_data, child_text in children]
     result = {"script": "rules_check.py", "version": __version__, "path": path, "bytes": len(data),
               "sha256": hashlib.sha256(data).hexdigest()}
     checks = []
@@ -975,11 +1106,16 @@ def run(path, changelog_path, audit_path, template_path=None):
     checks.append(("CHK-015", "one section 15 row", findings, ""))
     findings = check_counted_lists(rules)
     checks.append(("CHK-016", "counted lists", findings, ""))
+    findings, note = check_rules_set(rules, children, version)
+    checks.append(("CHK-017", "rules set", findings, note))
     due = due_check(len(data), changelog, audit)
     result["rules_version"] = version
     result["checks"] = [{"id": check, "name": name, "findings": [finding.as_json() for finding in found],
                          "note": note} for check, name, found, note in checks]
     result["sections"] = sizes
+    result["children"] = [{"path": child_path, "bytes": len(child_data),
+                           "sha256": hashlib.sha256(child_data).hexdigest()}
+                          for child_path, child_data, _child_text in children]
     result["section_growth"] = growth
     result["audit_due"] = due
     result["findings"] = [finding.as_json() for _c, _n, found, _note in checks for finding in found]
@@ -995,6 +1131,8 @@ def run(path, changelog_path, audit_path, template_path=None):
             for size in sizes:
                 lines.append("  line %d %s: %d bytes, SHA-256 %s" % (size["line"], size["section"], size["bytes"],
                                                                     size["sha256"]))
+            for child in result["children"]:
+                lines.append("  child %s: %d bytes, SHA-256 %s" % (child["path"], child["bytes"], child["sha256"]))
             if due.get("growth_percent") is not None:
                 lines.append("  whole file: %+.1f%% since %s (%d bytes)" % (due["growth_percent"], due["audited"],
                                                                            due["audited_bytes"]))
@@ -1008,7 +1146,7 @@ def run(path, changelog_path, audit_path, template_path=None):
             for size in sizes:
                 lines.append("| %s | %d |" % (size["section"].replace("|", "\\|"), size["bytes"]))
         for finding in found:
-            lines.append("  line %d: %s" % (finding.line, finding.text))
+            lines.append("  %sline %d: %s" % (finding.file + " " if finding.file else "", finding.line, finding.text))
         lines.append("")
     lines.append(due["text"])
     lines.append("%s: %s" % (path, "%d findings" % len(result["findings"]) if result["findings"] else "no findings"))
@@ -1022,6 +1160,7 @@ def main(argv):
         return 0
     as_json = False
     changelog = audit = template = None
+    children = []
     paths = []
     index = 0
     try:
@@ -1029,6 +1168,11 @@ def main(argv):
             arg = args[index]
             if arg == "--json":
                 as_json = True
+            elif arg == "--child":
+                index += 1
+                if index >= len(args):
+                    raise ValueError("--child needs a file")
+                children.append(args[index])
             elif arg in ("--changelog", "--audit", "--template"):
                 index += 1
                 if index >= len(args):
@@ -1046,7 +1190,7 @@ def main(argv):
             index += 1
         if len(paths) != 1:
             raise ValueError("give exactly one rules file")
-        result, text = run(paths[0], changelog, audit, template)
+        result, text = run(paths[0], changelog, audit, template, children)
     except (OSError, ValueError, UnicodeDecodeError) as error:
         message = str(error)
         if as_json:
