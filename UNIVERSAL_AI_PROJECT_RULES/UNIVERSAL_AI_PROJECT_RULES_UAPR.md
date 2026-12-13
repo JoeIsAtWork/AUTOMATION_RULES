@@ -1,7 +1,7 @@
 # AI UNIVERSAL PROJECT RULES
 
-**Rules version:** AIUPR-1.81
-**Date:** December 12, 2026
+**Rules version:** AIUPR-1.82
+**Date:** December 13, 2026
 **Prepared by:** Perplexity Computer, for the owner
 **Built from:** four combined proposals: `AIs-general-project-rules-Grok.md`, `AIs-general-project-rules-ChatGpt.md` (GPR-0.2), `AIs-general-project-rules-Claude.md` (GPR-0.2) and `AIs-General-Project-Rules-Perplexity-Computer.md` (GPR-C-0.1)
 **Works with:** any AI (Claude, ChatGPT, Grok, Perplexity, Gemini, Copilot, local models)
@@ -33,7 +33,7 @@
 
 | File | Holds | Size | SHA-256 |
 |---|---|---|---|
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_BRAINSTORM.md` | Section 2 rule 23 (brainstorm topics), apart from section 2 rule 23j | 16189 | `9dfbda1c1c604d91b5c93cdec1225de4716acd1436a4d689536005d895389510` |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_BRAINSTORM.md` | Section 2 rule 23 (brainstorm topics), apart from section 2 rule 23j | 16818 | `db4a99836767b94e59120835c11e7a6823d7b9300d302ddb1c033d6f55321e8c` |
 
 ---
 
@@ -993,4 +993,4 @@ The full changelog, one row per version, oldest first, is in the repo next to th
 
 | Version | Date | Change |
 |---|---|---|
-| AIUPR-1.81 | 2026-12-12 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project, from Owner RULES-022 (UPD-065). Rules set: section 2 rule 23 (brainstorm topics), apart from rule 23j, moves into the first child file `AIUPR_CHILD_BRAINSTORM.md`, which carries the same version; the parent keeps a stub and 23j. Section 0: new Rules set table (each child's file name, size and SHA-256) and when a child is read. Core Card rule 17 and section 2 rule 2: a child only adds rules, the parent always wins, and a child is never a copy of the rules. Section 2 rule 13l: LOAD RULES, NEW PROJECT and RESUME read only the parent and unload every child; any BRAINSTORM command loads the child and checks it against the table, failing closed; reuse only while hash and text are in the chat; no GitHub means attach. Rules 13f and 13g unload children; rule 14 publishes the parent and every child in one commit, checks and reads back each, and the upload check covers a child; rules 10, 25b and 26d/26e name the child; `RULES_AUDIT.md` gets `Bytes read at load`. Section 9 rule 13: links to a child file. Kick-off message: an upload-only AI attaches the child. Sections changed: top, sections 0, 1, 2, 9, 10, 15; new child file. |
+| AIUPR-1.82 | 2026-12-13 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project, from Owner RULES-023 (UPD-067). Child `AIUPR_CHILD_BRAINSTORM.md`, section 2 rule 23n Own review first: an AI that can run scripts makes the first reading with `topic_check.py --filter --out <file>` (section 2 rule 20), the output in a new, empty working folder, and copies the script's filter line word for word into the review reply (counts only); an AI that can't run scripts, or whose filter can't run, removes the same parts by hand and says so, and why, in one line; the filter's output is never saved, pushed or listed in References. Section 0 Rules set row: the child's new size and SHA-256. |
