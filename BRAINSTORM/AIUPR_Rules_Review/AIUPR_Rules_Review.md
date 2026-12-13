@@ -10,10 +10,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-12 18:45 |
-| Rules at last save | AIUPR-1.80, SHA-256 c191f5d2f029a1c8a316c88dbcb71a7dc4496f387b58da2a81bfcc56b221ccfa |
+| Last saved | 2026-12-13 10:36 |
+| Rules at last save | AIUPR-1.81, SHA-256 80548cf5c0b54e6eb0a7b0ec2e63580f409f01e68896e65c3e255918ce503347 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
-| Became | Owner RULES-015, Owner RULES-016, Owner RULES-019, Owner RULES-020, Owner REQ-004 |
+| Became | Owner RULES-015, Owner RULES-016, Owner RULES-019, Owner RULES-020, Owner REQ-004, Owner RULES-022 |
 
 ## Idea
 
@@ -47,7 +47,9 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 
 - The goals, in the owner's words: reliable, direct, less error prone for AIs to follow, and less load overhead on the owner's account usage (the owner, 2026-12-08 14:40).
 - Parent and child rule files: yes. Brainstorming (section 2 rule 23) moves first; which parts move later is chosen after using the new system a few times; each new child is a new rules version (the owner, 2026-12-12 12:23).
+  - **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** Done in AIUPR-1.81 (Owner RULES-022): brainstorming (rules 23a to 23o apart from 23j) is the child file `AIUPR_CHILD_BRAINSTORM.md` (16,189 bytes); the parent is 183,189 bytes, down from 193,087 in AIUPR-1.80 [V] byte counts. The rules set, the manifest (section 0 "Rules set"), the unloading, the loading design and the fail-closed check decided below are all in it (section 2 rules 13l and 14); `rules_check.py` 1.3.0 checks the set with `--child` (SCR-1.24, AIUPR_Rules REQ-006); AIPM skill v28 handles child files (AIUPR_Rules RULES-003). The bytes baseline is written at each rules audit (section 2 rule 26e), first at the next one.
 - Cut repetition now; the section hash index comes later (the owner, 2026-12-12 12:23).
+  - **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** Not done yet: the audit of AIUPR-1.78 and AIUPR-1.79 to AIUPR-1.81 cut no repetition between the Core Card and the sections. It needs its own `AIUPR - REQUEST RULES`, or the next audit's CHK-004 findings.
 - ~~The AIPM skill keeps asking "Also check the saved AIPM skill against GitHub?"; no standing answer (the owner, 2026-12-12 12:23).~~ The AIPM skill's question "Also check the saved AIPM skill against GitHub?" is replaced by a standing approval for the skill version read (the owner, 2026-12-12 13:41; Owner RULES-016, section 2 rule 13k in AIUPR-1.76). **(Edited By: Claude 2026-12-12 15:15)**
 - The rarely-used-parts table in Open stays as it is for now, as work in progress (the owner, 2026-12-12 12:23).
 - For the brainstorm child: an automatic check at publish and at load that uses none of the new set when anything fails (`rules_check.py`); the Core Card says children never override the parent; the parent's brainstorm stub tells an AI that takes only uploads which child file to attach (the owner, 2026-12-12 15:45 to 15:53; suggestions 10 to 12 of ChatGPT, Grok and Perplexity).
@@ -66,8 +68,9 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 
 - Load less at start: read only the Core Card and an index at the start of a chat, then the sections a command uses, checked by SHA-256 per section? Or keep reading in full, but make the file smaller?
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Decided: parent and child files first; the section hash index later (see Decided).
-- Split the file into one core file and section files, loaded on demand? What does that do to the "one rules file" authority (section 2) and to AIs that can only take one upload?
+- ~~Split the file into one core file and section files, loaded on demand? What does that do to the "one rules file" authority (section 2) and to AIs that can only take one upload?~~ **(Deleted By: Claude 2026-12-13 10:36)**
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Decided: parent and child files (see Decided).
+  - **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** Done in AIUPR-1.81 (Owner RULES-022). The "one rules file" authority: a child is never a copy of the rules and counts only when it matches the parent's Rules set table (section 2 rules 2 and 13l); an AI that takes only uploads attaches the child for any `AIUPR - BRAINSTORM` command.
 - Shorten without losing rules: remove repetition between the Core Card and the sections; move examples and history notes out of the rules into the changelog or a separate guide.
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Partly done: AIUPR-1.63 replaced the 12 repeated standing-approval phrases with a short tag (rule 10) and states the repo once (rule 13a); AIUPR-1.68 states the push steps once (rule 13i). The owner decided to cut repetition now, 2026-12-12 12:23 (see Decided).
   - **Reply by Claude (Opus 5.5) - 2026-12-12 15:15 ET:** AIUPR-1.75 (Owner RULES-015) cut section 15 back to its newest row: 7,145 bytes, each row already in the changelog file. Rules audit 7 on AIUPR-1.73 had missed it.
@@ -86,6 +89,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - ~~The project record: keep resume cost down (archiving by rule 17 is due for MediaWiki_Hardware_Page_Creator); should a resume read only Current state, open rows and the ledger tails?~~ **(Deleted By: Claude 2026-12-12 16:58)**
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Carried on in the `Project_MarkDown_File` topic (its proposed `AIUPR - RECORD AUDIT`).
 - Load rarely used parts only when their command runs. Candidates in AIUPR-1.55, about 26,000 bytes (16% of the file) [V] byte counts of AIUPR-1.55, 2026-12-08 16:05, except rule 22 [A] estimated:
+  - **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** The first of these, section 2 rule 23, is the brainstorm child since AIUPR-1.81. The table stays work in progress (see Decided).
 
   | Part | Bytes | Used only by |
   |---|---|---|
@@ -102,10 +106,11 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Work in progress; the owner chose to leave this table as it is and update it later, 2026-12-12 12:23. In AIUPR-1.72 rule 23 is 14,254 bytes, not 5,689 [V] byte count of AIUPR-1.72.
 - Read a section once and reuse it only while it is provably still there. An AI can be sure a command ran (it is in the chat) and that the rules are unchanged (SHA-256), but not that text read earlier is still in front of it: long chats shorten or clear older content (seen in the MediaWiki_Hardware_Page_Creator chat of 2026-12-07 and 2026-12-08: cleared tool results after pauses, and an early part replaced by a summary). Suggested: an index at the top of the rules with each section's SHA-256 and size; a short note when a section is loaded ("Loaded section 8, 4,007 bytes, SHA-256 …"); reuse while that note and the text are still in the chat and the section hash is unchanged; otherwise re-read that section only. This keeps section 0 rule 2's test ("can quote the rule word for word") and makes a re-read cost a few KB, not the whole file.
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** The owner decided the section hash index comes later, after the repetition cut, 2026-12-12 12:23. `RULES_AUDIT.md` keeps each section's size since AIUPR-1.65, not its hash.
-- Proposed design: parent and child rule files (the owner, 2026-12-08 16:19 to 16:22; not yet decided).
+- ~~Proposed design: parent and child rule files (the owner, 2026-12-08 16:19 to 16:22; not yet decided).~~ **(Deleted By: Claude 2026-12-13 10:36)**
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** Decided by the owner, 2026-12-12 12:23: yes; brainstorming moves first; later children are chosen after using the new system (see Decided). `rules_check.py` exists since SCR-1.17 and checks cross-references (CHK-001).
   - **Reply by Claude (Opus 5.5) - 2026-12-12 17:31 ET:** ~~Proposed by Claude, 2026-12-12 17:25, not yet decided: any `AIUPR - BRAINSTORM` command loads the brainstorm child from the parent's commit and checks it against the manifest before running; `LOAD RULES`, `RESUME` and `NEW PROJECT` load only the parent; a child already read is reused while its hash is unchanged and its text is still in the chat (section 0 rule 2), otherwise fetched again; an AI without GitHub asks for the child file and runs nothing without it.~~ **(Deleted By: Claude 2026-12-12 18:45)**
     - **Reply by Claude (Opus 5.5) - 2026-12-12 18:45 ET:** Decided by the owner, 2026-12-12 18:44 (see Decided).
+  - **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** Done in AIUPR-1.81 (Owner RULES-022); see Decided. Differences from this design: the manifest is in section 0, not at the end; the check line names no child; the bytes baseline is written at each audit.
   - The parent (`UNIVERSAL_AI_PROJECT_RULES_UAPR.md`) keeps everything every chat needs; a rarely used part becomes a child file, read only when one of its commands runs. First child: brainstorming (today's section 2 rule 23, 5,689 bytes); the parent keeps a short stub: the five commands, one line each (so `AIUPR - SHOW CMDS` still lists them), the child's name, and rule 23j (no topic in project files), which applies in every chat.
   - The parent always wins; a child only adds detail for its own commands and can't change anything in the parent.
   - One version for the whole set (for example AIUPR-1.56); each child's header names it; any changed file means the next set version. One changelog, in the parent.
@@ -119,6 +124,7 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - ~~The AI PROJECT MANAGER skill asks "Also check the saved AIPM skill against GitHub?" at every `AIUPR - LOAD RULES`; a standing answer would save a question each time.~~ **(Deleted By: Claude 2026-12-12 16:58)**
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** No standing answer: the owner decided to leave it as it is, 2026-12-12 12:23 (see Decided).
     - **Reply by Claude (Opus 5.5) - 2026-12-12 15:15 ET:** Reversed by the owner, 2026-12-12 13:41: a standing approval instead (Owner RULES-016), done in AIUPR-1.76 as section 2 rule 13k; the skill stops asking (its section 3 defers to such a rule).
+- Name `topic_check.py --filter` in section 2 rule 23n "Own review first" (Claude, 2026-12-13 10:36; not decided): the rule says only "for example with a filter command", so each AI may still filter differently, though `topic_check.py` 1.0.0 has `--filter` (SCR-1.22, Owner REQ-004).
 
 ## AI Reviews - Recommendations (not an owner decision)
 
@@ -179,6 +185,7 @@ The owner decides on the parent and child design, then picks which other Open it
 - **Reply by Claude (Opus 5.5) - 2026-12-12 17:15 ET:** Owner RULES-020 is done in AIUPR-1.78: this topic's State changes only when the owner closes it or names the State (section 2 rules 23c and 23i); the State stays Open until then.
 - **Reply by Claude (Opus 5.5) - 2026-12-12 17:31 ET:** Suggestions 9 and 22 are decided (see Decided). Next: the due rules audit in the AIUPR_Rules project (its CHK-004 fixes are the repetition cut); the `AIUPR - REQUEST SCRIPTS` for `topic_check.py`; then the `AIUPR - REQUEST RULES` for the brainstorm child, and, once it is built, the scripts request for its checks in `rules_check.py`.
 - **Reply by Claude (Opus 5.5) - 2026-12-12 18:45 ET:** The rules audit of AIUPR-1.78 is done, and `topic_check.py` is done (Owner REQ-004) and runs at every save (AIUPR-1.80). Next: the `AIUPR - REQUEST RULES` for the brainstorm child, with the load design, the unload rule and decisions 10 to 12 (see Decided); once it is built, the scripts request for its checks in `rules_check.py`.
+- **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** Owner RULES-022 is done (AIUPR-1.81), with its scripts request (AIUPR_Rules REQ-006, SCR-1.24) and the AIPM skill update (v28). Next: (1) the owner decides on naming `--filter` in rule 23n (Open), a small `AIUPR - REQUEST RULES`; (2) an `AIUPR - REQUEST RULES` for the repetition cut (Decided); (3) the owner picks the next child and when; (4) later, the section hash index; stable IDs stay held off.
 
 ## References
 
@@ -199,3 +206,4 @@ None.
 - 2026-12-12 17:15 by Claude (Opus 5.5): Became adds Owner RULES-020 (done in AIUPR-1.78); Rules at last save AIUPR-1.78; Next step reply on the State rule. Reference files: none added, replaced or removed.
 - 2026-12-12 17:31 by Claude (Opus 5.5): Four owner decisions in Decided (one version, manifest and commit for the set; LOAD RULES, RESUME and NEW PROJECT unload children; a bytes-read baseline; request topic_check.py); Claude's proposal for when the brainstorm child is loaded, under the parent and child item; Next step reply. Reference files: none added, replaced or removed.
 - 2026-12-12 18:45 by Claude (Opus 5.5): The owner's decision on when the brainstorm child loads added to Decided, and the 17:31 Open reply struck (rule 23d); the topic_check.py Decided item struck as done (Owner REQ-004, SCR-1.22; run at every save since AIUPR-1.80); Became adds Owner REQ-004; Rules at last save AIUPR-1.80; Next step reply. Reference files: none added, replaced or removed.
+- 2026-12-13 10:36 by Claude (Opus 5.5): Owner RULES-022 done in AIUPR-1.81: Became adds it; replies under Decided (parent and child files; repetition cut not done yet) and Open (rarely used parts); the split item and the proposed design struck as done (rule d); new Open item to name `--filter` in rule 23n; Rules at last save AIUPR-1.81; Next step reply. Reference files: none added, replaced or removed.
