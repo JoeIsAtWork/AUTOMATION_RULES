@@ -1,0 +1,10 @@
+# AIPM Changes v29
+Origin: Claude, skill v29, 2026-12-13
+Parent: 7ae7aeeb6eb70c86169f8000c6c6e9eeae4ac5f7
+
+Change 1: Every child the Read by column names (AIUPR-1.86 section 0 "Rules set", section 2 rule 13l) — from AIUPR-1.86 the rules set has two children (AIUPR_CHILD_BRAINSTORM.md and AIUPR_CHILD_MAINTENANCE.md), and the parent's Rules set table has a last column, Read by, naming the commands and work that read each child. The skill now reads and checks each child before every command or work its Read by column names (for example any AIUPR - BRAINSTORM command, or AIUPR - SAVE AIUPR), not only the brainstorm child before AIUPR - BRAINSTORM commands; the check (version line, size and SHA-256 against that child's Rules set row) and the stop on a mismatch are unchanged. Rules with no Read by column (AIUPR-1.81 to 1.85) still load only the brainstorm child before AIUPR - BRAINSTORM commands. The help page tells an upload-only AI to attach each child for the commands its Read by column names.
+          Applies to: all AIs
+          IDs: Claude UPD-074
+          Commands: AIUPR - BRAINSTORM (all forms), AIUPR - SAVE AIUPR, AIUPR - PUBLISH RULES, AIUPR - RULES AUDIT, AIUPR - CLEAN REPO, AIUPR - BUILD (when it changes an AIPM skill)
+          New text (section 2 step 9): "9. **Child files** (AIUPR-1.86 section 2 rule 13l wins). Before each command or work that the Read by column of the parent's Rules set table names for a child (for example any `AIUPR - BRAINSTORM` command, or `AIUPR - SAVE AIUPR`), read that child at the parent's commit (`main` if the parent was attached) or use an attached one; check version line, size and `sha256sum` against its Rules set row. Mismatch: run nothing, say why, ask for the file. Rules with no Read by column (AIUPR-1.81 to 1.85): the brainstorm child before any `AIUPR - BRAINSTORM` command." Also: the help page "Moving to a new chat" changes "(and the child file, for BRAINSTORM commands)" to "(and each child file, for the commands its Read by column names)".
+          Platform parts: how the child is read from GitHub (on Claude, git show at the commit).
