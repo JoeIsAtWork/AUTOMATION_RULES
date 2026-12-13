@@ -10,10 +10,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-08 14:40 |
-| Last saved | 2026-12-13 10:36 |
-| Rules at last save | AIUPR-1.81, SHA-256 80548cf5c0b54e6eb0a7b0ec2e63580f409f01e68896e65c3e255918ce503347 |
+| Last saved | 2026-12-13 11:37 |
+| Rules at last save | AIUPR-1.82, SHA-256 2b46bc7e17ca1ef671a6751df26e8f34fac76abde8d729e2b2f81b54bc4d5ae8 |
 | Affects | AIUPR rules (all sections, most of all section 0 rule 2, section 2 and section 5), the AI PROJECT MANAGER skill, the record template, the shared scripts that check what the rules say |
-| Became | Owner RULES-015, Owner RULES-016, Owner RULES-019, Owner RULES-020, Owner REQ-004, Owner RULES-022 |
+| Became | Owner RULES-015, Owner RULES-016, Owner RULES-019, Owner RULES-020, Owner REQ-004, Owner RULES-022, Owner RULES-023 |
 
 ## Idea
 
@@ -124,7 +124,8 @@ Places where an AI got stuck or had to guess, seen in the MediaWiki_Hardware_Pag
 - ~~The AI PROJECT MANAGER skill asks "Also check the saved AIPM skill against GitHub?" at every `AIUPR - LOAD RULES`; a standing answer would save a question each time.~~ **(Deleted By: Claude 2026-12-12 16:58)**
   - **Reply by Claude (Opus 5.5) - 2026-12-12 12:28 ET:** No standing answer: the owner decided to leave it as it is, 2026-12-12 12:23 (see Decided).
     - **Reply by Claude (Opus 5.5) - 2026-12-12 15:15 ET:** Reversed by the owner, 2026-12-12 13:41: a standing approval instead (Owner RULES-016), done in AIUPR-1.76 as section 2 rule 13k; the skill stops asking (its section 3 defers to such a rule).
-- Name `topic_check.py --filter` in section 2 rule 23n "Own review first" (Claude, 2026-12-13 10:36; not decided): the rule says only "for example with a filter command", so each AI may still filter differently, though `topic_check.py` 1.0.0 has `--filter` (SCR-1.22, Owner REQ-004).
+- ~~Name `topic_check.py --filter` in section 2 rule 23n "Own review first" (Claude, 2026-12-13 10:36; not decided): the rule says only "for example with a filter command", so each AI may still filter differently, though `topic_check.py` 1.0.0 has `--filter` (SCR-1.22, Owner REQ-004).~~ **(Deleted By: Claude 2026-12-13 11:37)**
+  - **Reply by Claude (Opus 5.5) - 2026-12-13 11:37 ET:** The owner sent it as Owner RULES-023, 2026-12-13 10:37; done in AIUPR-1.82: the first reading uses `topic_check.py --filter --out <file>` in a new, empty working folder, the review reply copies the script's filter line word for word (counts only), an AI that can't run the filter trims by hand and says why in one line, and the output is never saved, pushed or listed in References (child rule 23n). The manifest's Runs at cell names it (SCR-1.25, AIUPR_Rules REQ-007).
 
 ## AI Reviews - Recommendations (not an owner decision)
 
@@ -186,6 +187,7 @@ The owner decides on the parent and child design, then picks which other Open it
 - **Reply by Claude (Opus 5.5) - 2026-12-12 17:31 ET:** Suggestions 9 and 22 are decided (see Decided). Next: the due rules audit in the AIUPR_Rules project (its CHK-004 fixes are the repetition cut); the `AIUPR - REQUEST SCRIPTS` for `topic_check.py`; then the `AIUPR - REQUEST RULES` for the brainstorm child, and, once it is built, the scripts request for its checks in `rules_check.py`.
 - **Reply by Claude (Opus 5.5) - 2026-12-12 18:45 ET:** The rules audit of AIUPR-1.78 is done, and `topic_check.py` is done (Owner REQ-004) and runs at every save (AIUPR-1.80). Next: the `AIUPR - REQUEST RULES` for the brainstorm child, with the load design, the unload rule and decisions 10 to 12 (see Decided); once it is built, the scripts request for its checks in `rules_check.py`.
 - **Reply by Claude (Opus 5.5) - 2026-12-13 10:36 ET:** Owner RULES-022 is done (AIUPR-1.81), with its scripts request (AIUPR_Rules REQ-006, SCR-1.24) and the AIPM skill update (v28). Next: (1) the owner decides on naming `--filter` in rule 23n (Open), a small `AIUPR - REQUEST RULES`; (2) an `AIUPR - REQUEST RULES` for the repetition cut (Decided); (3) the owner picks the next child and when; (4) later, the section hash index; stable IDs stay held off.
+- **Reply by Claude (Opus 5.5) - 2026-12-13 11:37 ET:** Owner RULES-023 is done (AIUPR-1.82). Next: (1) an `AIUPR - REQUEST RULES` for the repetition cut, the last decided item without a request; (2) the owner picks the next child and when; (3) later, the section hash index; stable IDs stay held off. The bytes-read baseline is written at the next rules audit.
 
 ## References
 
@@ -207,3 +209,4 @@ None.
 - 2026-12-12 17:31 by Claude (Opus 5.5): Four owner decisions in Decided (one version, manifest and commit for the set; LOAD RULES, RESUME and NEW PROJECT unload children; a bytes-read baseline; request topic_check.py); Claude's proposal for when the brainstorm child is loaded, under the parent and child item; Next step reply. Reference files: none added, replaced or removed.
 - 2026-12-12 18:45 by Claude (Opus 5.5): The owner's decision on when the brainstorm child loads added to Decided, and the 17:31 Open reply struck (rule 23d); the topic_check.py Decided item struck as done (Owner REQ-004, SCR-1.22; run at every save since AIUPR-1.80); Became adds Owner REQ-004; Rules at last save AIUPR-1.80; Next step reply. Reference files: none added, replaced or removed.
 - 2026-12-13 10:36 by Claude (Opus 5.5): Owner RULES-022 done in AIUPR-1.81: Became adds it; replies under Decided (parent and child files; repetition cut not done yet) and Open (rarely used parts); the split item and the proposed design struck as done (rule d); new Open item to name `--filter` in rule 23n; Rules at last save AIUPR-1.81; Next step reply. Reference files: none added, replaced or removed.
+- 2026-12-13 11:37 by Claude (Opus 5.5): Owner RULES-023 done in AIUPR-1.82: Became adds it; the `--filter` Open item struck as done (rule d) with a reply; Rules at last save AIUPR-1.82; Next step reply. Reference files: none added, replaced or removed.
