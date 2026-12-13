@@ -1,6 +1,6 @@
 # AI UNIVERSAL PROJECT RULES
 
-**Rules version:** AIUPR-1.84
+**Rules version:** AIUPR-1.85
 **Date:** December 13, 2026
 **Prepared by:** Perplexity Computer, for the owner
 **Built from:** four combined proposals: `AIs-general-project-rules-Grok.md`, `AIs-general-project-rules-ChatGpt.md` (GPR-0.2), `AIs-general-project-rules-Claude.md` (GPR-0.2) and `AIs-General-Project-Rules-Perplexity-Computer.md` (GPR-C-0.1)
@@ -33,7 +33,7 @@
 
 | File | Holds | Size | SHA-256 |
 |---|---|---|---|
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_BRAINSTORM.md` | Section 2 rule 23 (brainstorm topics), apart from section 2 rule 23j | 16818 | `7264c140bde2f312f58a0ce76f2d34372163e2ec1559715306028cf376b5ccd4` |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_BRAINSTORM.md` | Section 2 rule 23 (brainstorm topics), apart from section 2 rule 23j | 16818 | `4a6117a54d00700902f97687cc59d93d845b1eef441c0fd91b938f33227f8b81` |
 
 ---
 
@@ -787,7 +787,7 @@ The command being run sets the role. One AI may hold several roles, one at a tim
 
 1. Results first. No recap, no repeated text, no re-sending what the owner already has.
 2. Every reply to a command starts with a check line: `Rules: <version> | Mode: <budget|full>`.
-3. Replies to `AIUPR - REVIEW CODE`, `AIUPR - DEEP REVIEW`, `AIUPR - CHECK REVIEWS`, `AIUPR - UPDATE FROM REVIEWS`, `AIUPR - VERIFY FIXES`, `AIUPR - BUILD`, `AIUPR - EDITS:` (when it applies changes), a section 4 rule 9 request (when it applies changes), `AIUPR - CHECK UPDATED CODE`, `AIUPR - TEST`, `AIUPR - PACKAGE RELEASE`, `AIUPR - CHECKPOINT`, `AIUPR - ANYTHING MISSED`, `AIUPR - SAVE AIUPR`, `AIUPR - PUBLISH RULES` and `AIUPR - LOAD RULES` use the full check line: `Rules: <version>, read from <file name>, SHA-256 <hash> | Scripts: <SCR-version>, GitHub <commit> | Mode: <budget|full>`, or `Scripts: none loaded` (section 2 rule 20f). `AIUPR - LOAD SCRIPTS`, `AIUPR - REQUEST SCRIPTS`, `AIUPR - REQUEST RULES` and `AIUPR - CHECK REQUESTS` use it too. Rules loaded from the rules link show `read from GitHub <commit ID or "main">` in place of the file name, and rules read by the blob check show `Git blob <sha>, read as text` in place of the SHA-256 (section 2 rule 13j). The hash comes from a command; without a tool, write "Not computed (no tool available)".
+3. Replies to `AIUPR - REVIEW CODE`, `AIUPR - DEEP REVIEW`, `AIUPR - CHECK REVIEWS`, `AIUPR - UPDATE FROM REVIEWS`, `AIUPR - VERIFY FIXES`, `AIUPR - BUILD`, `AIUPR - EDITS:` (when it applies changes), a section 4 rule 9 request (when it applies changes), `AIUPR - CHECK UPDATED CODE`, `AIUPR - TEST`, `AIUPR - PACKAGE RELEASE`, `AIUPR - CHECKPOINT`, `AIUPR - ANYTHING MISSED`, `AIUPR - SAVE AIUPR`, `AIUPR - PUBLISH RULES`, `AIUPR - RULES AUDIT`, `AIUPR - CLEAN REPO` and `AIUPR - LOAD RULES` use the full check line: `Rules: <version>, read from <file name>, SHA-256 <hash> | Scripts: <SCR-version>, GitHub <commit> | Mode: <budget|full>`, or `Scripts: none loaded` (section 2 rule 20f). `AIUPR - LOAD SCRIPTS`, `AIUPR - REQUEST SCRIPTS`, `AIUPR - REQUEST RULES` and `AIUPR - CHECK REQUESTS` use it too. Rules loaded from the rules link show `read from GitHub <commit ID or "main">` in place of the file name, and rules read by the blob check show `Git blob <sha>, read as text` in place of the SHA-256 (section 2 rule 13j). The hash comes from a command; without a tool, write "Not computed (no tool available)".
 4. Separate what is known, assumed, proposed, changed, tested and still unknown. Label AI analysis as analysis.
 5. Recommend one approach instead of making the owner choose between equal options, with its case against ("Honesty" rule 3 below).
 6. Questions go at the very end of the reply (directly above the file group when the reply delivers files, Files rule 4), each in bold directly above its options, with one line saying what the answer changes. Several questions share one **Send answers** choice.
@@ -993,4 +993,4 @@ The full changelog, one row per version, oldest first, is in the repo next to th
 
 | Version | Date | Change |
 |---|---|---|
-| AIUPR-1.84 | 2026-12-13 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project, from Owner RULES-025 (UPD-070). Section 2 rule 26d: Script checks run `rules_check.py` with `--child` for every file in the Rules set table. Rule 26e: `RULES_AUDIT.md` gets the key `Rules set bytes` (the parent's size plus every child's Size from the Rules set table) after `Rules SHA-256`, and its section table one row per child file after the parent's sections. Rule 26f: an audit is also due when the rules set is 5% or more larger than `Rules set bytes`; an audit recorded without that key gets only the rules file test; where `rules_check.py`'s due line doesn't count the set, the AI's own set total decides and the AI says so when they differ. Child `AIUPR_CHILD_BRAINSTORM.md`: only its Rules version line; section 0 Rules set row: the child's new size and SHA-256. |
+| AIUPR-1.85 | 2026-12-13 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project, from rules audit 9 (CHK-008, UPD-071). Section 9 Replies rule 3: `AIUPR - RULES AUDIT` and `AIUPR - CLEAN REPO` also use the full check line, so their replies name the scripts version. From UPD-072: child `AIUPR_CHILD_BRAINSTORM.md`, only its Rules version line; section 0 Rules set row: the child's new size and SHA-256. |
