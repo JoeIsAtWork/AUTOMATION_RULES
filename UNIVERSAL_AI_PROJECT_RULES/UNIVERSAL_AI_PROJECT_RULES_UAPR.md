@@ -1,6 +1,6 @@
 # AI UNIVERSAL PROJECT RULES
 
-**Rules version:** AIUPR-1.87
+**Rules version:** AIUPR-1.88
 **Date:** December 13, 2026
 **Prepared by:** Perplexity Computer, for the owner
 **Built from:** four combined proposals: `AIs-general-project-rules-Grok.md`, `AIs-general-project-rules-ChatGpt.md` (GPR-0.2), `AIs-general-project-rules-Claude.md` (GPR-0.2) and `AIs-General-Project-Rules-Perplexity-Computer.md` (GPR-C-0.1)
@@ -33,10 +33,10 @@
 
 | File | Holds | Size | SHA-256 | Read by |
 |---|---|---|---|---|
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_BRAINSTORM.md` | Section 2 rule 23 (brainstorm topics), apart from section 2 rule 23j | 16818 | `8d38cfb1a5d3944bad57bb2f7bf888566c0ab2ed838043d1c06740bab8191fa7` | Any `AIUPR - BRAINSTORM` command |
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_MAINTENANCE.md` | Section 2 rules 14a to 14g (publishing), 16 (skill push), 25b to 25f (`AIUPR - CLEAN REPO`), and 26b to 26e and 26h (rules audit) | 12284 | `7d4fbbd70fd82595838c682997f28ffc19a38012d14c4d648b74f2e1bed559fe` | `AIUPR - SAVE AIUPR`, `AIUPR - PUBLISH RULES`, `AIUPR - RULES AUDIT`, `AIUPR - CLEAN REPO`, and an `AIUPR - BUILD` that changes an AI PROJECT MANAGER skill (section 2 rule 16) |
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_REQUESTS.md` | Section 2 rules 21a to 21e (script requests) and 22c to 22f (rules requests) | 6253 | `4ff7e53146820becaa25489674d65dcf635a2edf232569212d22416279a39e8c` | `AIUPR - REQUEST SCRIPTS`, `AIUPR - REQUEST RULES`, `AIUPR - CHECK REQUESTS`, and an `AIUPR - SAVE`, `AIUPR - CHECKPOINT`, `AIUPR - SAVE AIUPR` or release that pushes a request's State or Answer (section 2 rules 21d and 22f) |
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_REVIEWS.md` | Section 8 from Review rules on (review rules, findings, responses, review files) | 4246 | `bf1c46532b2d8f71fe7bfd229516623405ceebb6f8bae67d1210a00b2c7a5131` | `AIUPR - REVIEW CODE`, `AIUPR - DEEP REVIEW`, `AIUPR - CHECK REVIEWS`, `AIUPR - UPDATE FROM REVIEWS`, `AIUPR - VERIFY FIXES` |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_BRAINSTORM.md` | Section 2 rule 23 (brainstorm topics), apart from section 2 rule 23j | 16818 | `a53a8e41ab9272b3654148b0f84d2cd873d4deb4450a8816681a79c11a35aeaa` | Any `AIUPR - BRAINSTORM` command |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_MAINTENANCE.md` | Section 2 rules 14a to 14g (publishing), 16 (skill push), 25b to 25f (`AIUPR - CLEAN REPO`), and 26b to 26e and 26h (rules audit) | 12284 | `7229cadb5a40718350181139994691a7dfea2c904194c9bab3f94025abcbbc11` | `AIUPR - SAVE AIUPR`, `AIUPR - PUBLISH RULES`, `AIUPR - RULES AUDIT`, `AIUPR - CLEAN REPO`, and an `AIUPR - BUILD` that changes an AI PROJECT MANAGER skill (section 2 rule 16) |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_REQUESTS.md` | Section 2 rules 21a to 21e (script requests) and 22c to 22f (rules requests) | 6253 | `749efcd4af6e1f2d11915192033b9c7f99f8e1972bb8c6a1cf5ddbaef3da7cd9` | `AIUPR - REQUEST SCRIPTS`, `AIUPR - REQUEST RULES`, `AIUPR - CHECK REQUESTS`, and an `AIUPR - SAVE`, `AIUPR - CHECKPOINT`, `AIUPR - SAVE AIUPR` or release that pushes a request's State or Answer (section 2 rules 21d and 22f) |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_REVIEWS.md` | Section 8 from Review rules on (review rules, findings, responses, review files) | 4246 | `04ff03e54dfba2ff908fd646537469bf335880f101e3b63459554f7061c91bec` | `AIUPR - REVIEW CODE`, `AIUPR - DEEP REVIEW`, `AIUPR - CHECK REVIEWS`, `AIUPR - UPDATE FROM REVIEWS`, `AIUPR - VERIFY FIXES` |
 
 ---
 
@@ -843,7 +843,7 @@ These steps run in full mode for this one task (section 3). The rules check (sec
 
 ### Kick-off message (owner checklist for a new chat)
 
-Attach: (1) this rules file, and (2) the latest checkpoint .zip, or instead `PROJECT_<Project>.md` or the latest handoff, the current code files, and the latest review and any Disagree or Response files. A new chat can't see files from earlier chats. An AI that takes only uploads (no GitHub access) also needs the brainstorm child file `AIUPR_CHILD_BRAINSTORM.md` of the same version for any `AIUPR - BRAINSTORM` command (section 2 rule 13l).
+Attach: (1) this rules file, and (2) the latest checkpoint .zip, or instead `PROJECT_<Project>.md` or the latest handoff, the current code files, and the latest review and any Disagree or Response files. A new chat can't see files from earlier chats. An AI that takes only uploads (no GitHub access) also needs, of the same version, each child file that the section 0 Rules set table's Read by column names for the commands it will run (for example `AIUPR_CHILD_BRAINSTORM.md` for any `AIUPR - BRAINSTORM` command, or `AIUPR_CHILD_REVIEWS.md` for any review command) (section 2 rule 13l).
 
 ```text
 Project: <name>
@@ -926,4 +926,4 @@ The full changelog, one row per version, oldest first, is in the repo next to th
 
 | Version | Date | Change |
 |---|---|---|
-| AIUPR-1.87 | 2026-12-13 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project (UPD-075, Owner RULES-027). Two new child files, word for word under the same names, with a stub at each moved rule: `AIUPR_CHILD_REQUESTS.md` holds section 2 rules 21a to 21e and 22c to 22f (the openings of rules 21 and 22 and rules 21f, 21g, 22a, 22b, 22g, 22h and 22i stay in the parent); `AIUPR_CHILD_REVIEWS.md` holds section 8 from Review rules on (section 8's opening and its Roles table stay in the parent). Section 0 Rules set table: their rows with Read by, the requests child also read by a save that pushes a request's State or Answer. Section 2 rule 13l: a rule in one child that names a rule in another child adds the first child's commands to the second child's Read by. Section 2 rule 10: rules 21d and 22e are in the requests child. Children `AIUPR_CHILD_BRAINSTORM.md` and `AIUPR_CHILD_MAINTENANCE.md`: only their Rules version lines and the Size and SHA-256 in their rows. |
+| AIUPR-1.88 | 2026-12-13 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project (UPD-076, rules audit 10, CHK-006). Section 10 Kick-off message: an AI that takes only uploads needs, of the same version, each child file the section 0 Rules set table's Read by column names for the commands it will run, not only the brainstorm child; section 2 rule 13l still says when a child is read. Children `AIUPR_CHILD_BRAINSTORM.md`, `AIUPR_CHILD_MAINTENANCE.md`, `AIUPR_CHILD_REQUESTS.md` and `AIUPR_CHILD_REVIEWS.md`: only their Rules version lines and the Size and SHA-256 in their rows. |

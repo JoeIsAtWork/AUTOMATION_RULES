@@ -1,6 +1,6 @@
 # AIUPR CHILD: MAINTENANCE
 
-**Rules version:** AIUPR-1.87
+**Rules version:** AIUPR-1.88
 **Date:** December 13, 2026
 **Parent:** `UNIVERSAL_AI_PROJECT_RULES/UNIVERSAL_AI_PROJECT_RULES_UAPR.md` (AI UNIVERSAL PROJECT RULES), the same version
 
