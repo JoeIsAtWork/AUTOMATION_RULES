@@ -1,6 +1,6 @@
 # AIUPR CHILD: BRAINSTORM
 
-**Rules version:** AIUPR-1.86
+**Rules version:** AIUPR-1.87
 **Date:** December 13, 2026
 **Parent:** `UNIVERSAL_AI_PROJECT_RULES/UNIVERSAL_AI_PROJECT_RULES_UAPR.md` (AI UNIVERSAL PROJECT RULES), the same version
 
