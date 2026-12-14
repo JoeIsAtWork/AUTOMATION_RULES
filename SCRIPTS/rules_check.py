@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    rules_check.py
-# Version: 1.4.0
+# Version: 1.5.0
 # Date:    2026-12-13
 # Usage:   python3 -I rules_check.py [--json] [--changelog "<changelog file>"]
 #                  [--audit "<RULES_AUDIT.md>"]
@@ -68,6 +68,12 @@
 #                             AIUPR-1.84 section 2 rules 26e and 26f
 #                             (AIUPR_Scripts UPD-085, AIUPR_Rules REQ-008).
 #                             Claude (Opus 5.5)
+#          1.5.0  2026-12-13  CHK-017 also checks the Read by column: when a
+#                             rule in one child names a rule another child
+#                             holds, every command in the first child's Read
+#                             by cell is in the second's. AIUPR-1.87 section 2
+#                             rule 13l (AIUPR_Scripts UPD-086, AIUPR_Rules
+#                             REQ-009). Claude (Opus 5.5)
 """Script checks of the AIUPR rules audit (section 2 rule 26)."""
 
 import datetime
@@ -78,7 +84,7 @@ import re
 import sys
 from collections import defaultdict
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 
 GRAMMAR = """Reference grammar (CHK-001)
 
@@ -288,18 +294,23 @@ def _has(lists, number, letter):
 # CHK-001 references
 # --------------------------------------------------------------------------
 
+def _ref_pattern(rules):
+    """The CHK-001 reference pattern for these rules' list names."""
+    list_names = sorted(set(name for _s, name, _r, _f, _l in rules.lists if name), key=len, reverse=True)
+    names = "|".join(re.escape(name) for name in list_names + ["Core Card"])
+    return re.compile(
+        r"(?P<version>(?:AIUPR|UAPR)-[0-9]+\.[0-9]+[,:]? )?"
+        r"(?:(?P<sec>\b[Ss]ections? )(?P<secno>[0-9]+)(?![0-9.])(?P<sep>,? ))?"
+        r"(?:(?P<list>%s) )?"
+        r"(?P<word>\b[Rr]ules?) (?P<refs>%s)\b" % (names, _REF_LIST))
+
+
 def check_references(rules, scan=None, file=None):
     """CHK-001 on the parent's lines, or on a child's (scan, file): a
     child's bare reference means the parent's section 2 rule."""
     findings = []
     scan = scan or rules
-    list_names = sorted(set(name for _s, name, _r, _f, _l in rules.lists if name), key=len, reverse=True)
-    names = "|".join(re.escape(name) for name in list_names + ["Core Card"])
-    pattern = re.compile(
-        r"(?P<version>(?:AIUPR|UAPR)-[0-9]+\.[0-9]+[,:]? )?"
-        r"(?:(?P<sec>\b[Ss]ections? )(?P<secno>[0-9]+)(?![0-9.])(?P<sep>,? ))?"
-        r"(?:(?P<list>%s) )?"
-        r"(?P<word>\b[Rr]ules?) (?P<refs>%s)\b" % (names, _REF_LIST))
+    pattern = _ref_pattern(rules)
     section_only = re.compile(r"(?P<version>(?:AIUPR|UAPR)-[0-9]+\.[0-9]+[,:]? )?\b[Ss]ections? (?P<refs>[0-9]+(?:(?:, | and | or | to )[0-9]+)*)\b(?![.][0-9])")
     for number, line in enumerate(scan.lines, 1):
         section = scan.section_of.get(number, "top")
@@ -708,6 +719,99 @@ def check_rules_set(rules, children, version):
                                     "are not read" % name))
     return findings, "%d child file%s in the table, %d given" % (len(table), "" if len(table) == 1 else "s",
                                                                  len(children))
+
+
+def rules_set_read_by(rules):
+    """{child file name: Read by cell} from the Rules set table, or None
+    when the table has no Read by column."""
+    if "0" not in rules.sections:
+        return None
+    first, last = rules.sections["0"]
+    column, cells, in_set = None, {}, False
+    for number in range(first, last + 1):
+        line = rules.lines[number - 1]
+        if line.startswith("### "):
+            in_set = line[4:].strip() == "Rules set"
+            continue
+        if not in_set or not line.startswith("|"):
+            continue
+        parts = [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
+        if parts and parts[0] == "File":
+            column = parts.index("Read by") if "Read by" in parts else None
+            continue
+        if column is None or len(parts) <= column or set(parts[0]) <= set("-: "):
+            continue
+        name = parts[0].strip("`").rsplit("/", 1)[-1]
+        cells[name] = parts[column]
+    return cells if column is not None else None
+
+
+def _read_by_commands(cell):
+    """The `AIUPR - ` commands a Read by cell names, in order, once each."""
+    found = []
+    for span in _CODE_SPAN.findall(cell):
+        name = _command_name(span[1:-1])
+        if name.startswith("AIUPR - ") and name not in found:
+            found.append(name)
+    return found
+
+
+def _child_targets(rules, child):
+    """Each rule reference in a child: (line, text, section, list name,
+    rule, letter); a bare reference means the parent's section 2."""
+    pattern = _ref_pattern(rules)
+    for number, line in enumerate(child.lines, 1):
+        if number in child.in_code or child.section_of.get(number, "top") == "top":
+            continue
+        for found in pattern.finditer(_blank_code(line)):
+            if found.group("version"):
+                continue
+            sec, name = found.group("secno"), found.group("list")
+            if name == "Core Card":
+                sec, name = "1", None
+            elif not sec and not name:
+                sec = "2"
+            for rule, letter in _items(found.group("refs")):
+                yield number, found.group(0).strip(), sec, name, rule, letter
+
+
+def _holder(rules, sec, name, rule, letter):
+    """The child file that holds a rule, or None: with a letter, the child
+    whose own lists have it; without one, only when the parent has no rule
+    of that number (the parent keeps a moved rule's opening and stub)."""
+    for file, child in rules.children:
+        lists = [item for item in child.lists_of(sec, name) if item[0].isdigit()]
+        if not _has(lists, rule, letter):
+            continue
+        if letter or not _has(rules.lists_of(sec, name), rule, ""):
+            return file
+    return None
+
+
+def check_read_by(rules):
+    """CHK-017, Read by (section 2 rule 13l): when a rule in one child
+    names a rule another child holds, every command in the first child's
+    Read by cell is also in the second child's."""
+    cells = rules_set_read_by(rules)
+    if cells is None or len(rules.children) < 2:
+        return [], ""
+    first_ref = {}
+    for file, child in rules.children:
+        for number, text, sec, name, rule, letter in _child_targets(rules, child):
+            other = _holder(rules, sec, name, rule, letter)
+            if other and other != file and (file, other) not in first_ref:
+                first_ref[(file, other)] = (number, text)
+    findings = []
+    for (file, other), (number, text) in sorted(first_ref.items(), key=lambda item: (item[0][0], item[1][0])):
+        if file not in cells or other not in cells:
+            continue
+        theirs = _read_by_commands(cells[other])
+        for command in _read_by_commands(cells[file]):
+            if command not in theirs:
+                findings.append(Finding(number, "CHK-017", '"%s" names a rule %s holds; `%s` reads %s but is not in '
+                                        '%s\'s Read by' % (text, other, command, file, other), file))
+    return findings, "%d child-to-child reference%s checked against Read by" % (
+        len(first_ref), "" if len(first_ref) == 1 else "s")
 
 
 # --------------------------------------------------------------------------
@@ -1149,6 +1253,9 @@ def run(path, changelog_path, audit_path, template_path=None, child_paths=()):
     findings = check_counted_lists(rules)
     checks.append(("CHK-016", "counted lists", findings, ""))
     findings, note = check_rules_set(rules, children, version)
+    read_by, read_note = check_read_by(rules)
+    findings += read_by
+    note = "; ".join(part for part in (note, read_note) if part)
     checks.append(("CHK-017", "rules set", findings, note))
     set_bytes = set_total(rules, len(data))
     due = due_check(len(data), changelog, audit, set_bytes)
