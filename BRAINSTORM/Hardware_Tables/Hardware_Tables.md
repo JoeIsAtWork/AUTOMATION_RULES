@@ -10,10 +10,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-19 00:13 |
+| Last saved | 2026-12-19 01:35 |
 | Rules at last save | AIUPR-1.88, SHA-256 18e239f55ba688d59e8d4a4e112358095e806b263387fce7e7470d03e9b32c9b |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rules 12 and 24; the command table), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
-| Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55); Owner RULES-014 (Done, AIUPR-1.73); Owner REQ-005 (Open) |
+| Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55); Owner RULES-014 (Done, AIUPR-1.73); Owner REQ-005 (Done, SCR-1.30) |
 
 ## Idea
 
@@ -194,7 +194,7 @@ Order of work:
 | 2 | Yes | Rules change: the new tables, script-only writing, the record template, the lookup file in `DATA/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules |
 | 3 | Yes | The lookup-table scan script (built into the Page Creator, D-046) | MediaWiki_Hardware_Page_Creator |
 | 4 | Yes | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator |
-| 5 | No | `hardware_add.py` with its `.fzz` reader, the JSON form exchange, board updates and record conversion, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables; after step 9 | ~~AIUPR_Scripts~~ AIUPR_Scripts; requested as Owner REQ-005 (Open, 2026-12-19 00:09) **(Edited By: Claude 2026-12-19 00:13)** |
+| 5 | ~~No~~ Yes **(Edited By: Claude 2026-12-19 01:35)** | `hardware_add.py` with its `.fzz` reader, the JSON form exchange, board updates and record conversion, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables; after step 9 | ~~AIUPR_Scripts~~ AIUPR_Scripts; requested as Owner REQ-005 (Open, 2026-12-19 00:09) **(Edited By: Claude 2026-12-19 00:13)**; Done in SCR-1.30 (commit `22a1f3276b0faf328fa401e049a71b4b9af8dbb5`) **(Edited By: Claude 2026-12-19 01:35)** |
 | 6 | No | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
 | 7 | No | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
 | 8 | Yes | The Overrides file, kept by the lookup-table run (Page Creator v3.17.0, DATA commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230`) | MediaWiki_Hardware_Page_Creator |
@@ -345,6 +345,8 @@ AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Ord
 
 Step 5 requested as Owner REQ-005 (2026-12-19 00:09; `SCRIPTS_REQUESTS/Owner_REQ-005.md`, commit `71fa5f227c0601358ad0a95c1c7c2e2388e24d4f`), checked against AIUPR-1.88, with the full expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` and a test that the two old-format records give the same `record_check.py` and `hardware_build.py` output as on SCR-1.27. Next: AIUPR_Scripts takes up Owner REQ-005; then step 6 (convert each record, when the owner asks in its own project) and step 7 (the Page Creator import).
 
+Step 5 is done: Owner REQ-005 is Done in SCR-1.28 to SCR-1.30 (`record_core.py` 2.6.0, `record_check.py` 1.5.0, `hardware_build.py` 1.5.0, `hardware_add.py` 1.1.0; SCR-1.30 commit `22a1f3276b0faf328fa401e049a71b4b9af8dbb5`) [V] the request's State cell and `SCRIPTS/MANIFEST.md` at commit `d7690fdb9c848d341acb3953a98ca7f01062bc71`. Acceptance tests run by Claude (Opus 5.5) on SCR-1.30, 2026-12-19 01:34: (a) `hardware_add.py draft` on `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` with the record template and DATA at that commit gave 11 Hardware items rows and 13 PCB board parts rows as in Decided, U4 with Part MFR Number `MAX3490EPA` and Label `none`, and one card (U3, Part Type `ask`); L2, passed; only the `draft` step was run, not `form` or `write`. (b) `record_check.py` and `hardware_build.py` on `refs/PROJECT_Rotary_Table.md` and `refs/PROJECT_Thermocouple_Reader.md` gave the same output as on SCR-1.27 apart from the script version numbers, the hardware files the same apart from their Script line; L2, passed. Next: step 6, converting each record with `hardware_add.py convert`, in each project's own chat when the owner asks there; and step 7, the Page Creator import reading the new hardware file.
+
 ## References
 
 | File | Size | SHA-256 | Git SHA | Why |
@@ -385,3 +387,4 @@ Step 5 requested as Owner REQ-005 (2026-12-19 00:09; `SCRIPTS_REQUESTS/Owner_REQ
 - 2026-12-12 16:59 by Claude (Opus 5.5): No change to the design since the 15:16 save. Checked against AIUPR-1.77 and SCR-1.21 (2026-12-12 16:57): rules 4b, 4c, 14j and 15c are word for word as in AIUPR-1.72, and the only script change since SCR-1.19 besides `rules_check.py` is `record_core.py` 2.5.0 (no rule 8a warning for a pointer value, Owner REQ-003), so unconverted records work as before; Owner RULES-018 and RULES-019 don't touch these tables. Rules at last save set to AIUPR-1.77. Reference files: none added, replaced or removed.
 - 2026-12-12 17:15 by Claude (Opus 5.5): No change to the design. AIUPR-1.78 (Owner RULES-020: a topic's State changes only by BRAINSTORM CLOSE or when the owner names it) doesn't touch these tables; rules 4b, 4c, 14j and 15c are still word for word as in AIUPR-1.72. Rules at last save set to AIUPR-1.78. Reference files: none added, replaced or removed.
 - 2026-12-19 00:13 by Claude (Opus 5.5): Step 5 requested as Owner REQ-005 (commit `71fa5f2`); Became gets Owner REQ-005 (Open); Decided gets the owner's Label decision (2026-12-19 00:04: "part number" text used as the Part MFR Number gives Label `none`) and the full expected rows for the reference `.fzz` (U4, R8, totals); Order of work step 5 names the request; Next step names what follows. Rules at last save set to AIUPR-1.88. Reference files: none added, replaced or removed.
+- 2026-12-19 01:35 by Claude (Opus 5.5): Owner REQ-005 Done in SCR-1.30; Became updated; Order of work step 5 marked done; Next step gets the acceptance test results on SCR-1.30 (draft step and old-record outputs, both passed) and names steps 6 and 7. Reference files: none added, replaced or removed.
