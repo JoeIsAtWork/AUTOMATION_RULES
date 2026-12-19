@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    hardware_add.py
-# Version: 1.0.0
+# Version: 1.1.0
 # Date:    2026-12-19
 # Usage:   Step 1, draft a board from its .fzz:
 #            python3 -I hardware_add.py draft --fzz "<board.fzz>" [--name "<upload name>"]
@@ -13,6 +13,15 @@
 #          Step 3, write the rows, from the draft and the owner's answers:
 #            python3 -I hardware_add.py write --draft "<draft.json>" --answers "<answers.txt>"
 #                   --out "<new PROJECT_X.md>" "<PROJECT_X.md>"
+#          Step 1 for a part on no board (AIUPR - ADD HARDWARE):
+#            python3 -I hardware_add.py part --facts "<facts.json>" --data "<DATA folder>"
+#                   --by "<who>" --out "<draft.json>" "<PROJECT_X.md>"
+#          Step 1 to change one Hardware items row:
+#            python3 -I hardware_add.py change --id HI-0xx --by "<who>" --out "<draft.json>" "<PROJECT_X.md>"
+#          Step 1 to convert a record (rule 15c), every board .fzz given:
+#            python3 -I hardware_add.py convert --board "<board.fzz>"... --data "<DATA folder>"
+#                   --by "<who>" --out "<draft.json>" "<PROJECT_X.md>"
+#          Steps 2 and 3 are the same for every draft.
 #            --fzz     the board's .fzz as uploaded.
 #            --name    the upload's file name when the file on disk has
 #                      another name; default: the --fzz file's own name.
@@ -22,7 +31,15 @@
 #                      N:\_ELECTRONICS\PCB\<name without .fzz>\<name>.
 #            --board   the checkpoint copy of another board .fzz of the
 #                      record, once per file; asked for by name when a link
-#                      needs its values (rule 4j).
+#                      needs its values (rule 4j), and the board's own old
+#                      file for an update (rule 4n). For convert: every
+#                      board .fzz the PCB boards rows name.
+#            --facts   for part: JSON {"owner_text": text, "page_read":
+#                      true|false, "read": "YYYY-MM-DD HH:MM" (optional),
+#                      "facts": [{"column", "value", "source"}]}: the
+#                      owner's form text and each value read, with where it
+#                      was read (AIUPR section 2 rule 12a).
+#            --id      for change: the HI- row to change.
 #            --data    the folder holding Fritzing_Part_Overrides.md and
 #                      Fritzing_Part_ID_LookupTable.md (rules section 2
 #                      rule 24).
@@ -44,15 +61,19 @@
 # History: 1.0.0  2026-12-19  First version: adding a board from its .fzz
 #                             (Owner REQ-005 part 1, AIUPR_Scripts UPD-087,
 #                             SCR-1.29). Claude (Opus 5.5)
+#          1.1.0  2026-12-19  Parts on no board (part), changing a row
+#                             (change; Notes only added to, rule 4l), board
+#                             updates with a change list (rule 4n) and
+#                             record conversion with frozen sections (convert,
+#                             rule 15c) (Owner REQ-005 part 3, UPD-087,
+#                             SCR-1.30). Claude (Opus 5.5)
 """Write Hardware items (HI-) and PCB board parts (BI-) rows: adding a board.
 
 [V] AIUPR-1.88 section 5, Record format rules 4g to 4o, and the topic
 BRAINSTORM/Hardware_Tables, Decided (where the rules and the topic differ,
 the rules win). This version adds a new board from its .fzz. Parts not on a
-board (AIUPR - ADD HARDWARE), board updates and record conversion are not in
-1.0.0: a .fzz whose file name is already a PCB board row's Part MFR Number,
-and a record whose Hardware or PCB boards section is not frozen, are
-refused with exit 2.
+board (AIUPR - ADD HARDWARE), board updates and record conversion came in
+1.1.0 (see "1.1.0 steps" below).
 
 Reading the .fzz (rule 4m). The .fzz is a zip with one .fz (XML) file. Only
 instances whose pcbView layer is copper0 or copper1 are parts. Skipped, and
@@ -124,6 +145,30 @@ Answers: lines "<ID> <column> = <value>", "<ID> Same as HI-0xx = Yes|No" and
 lines starting with "#" and the "Changed: ..." line are skipped. A value
 "n/a" (or another word for not known) in Part Type is written none.
 
+1.1.0 steps:
+  - part: a part on no board, from the facts JSON. Unbranded and Does Not
+    Apply are written none. Same Part MFR Number (or, with no MFR number and
+    no Fritzing ID, the same vendor name and number) as an HI- row: the draft
+    is a card for that row instead of a new one. Notes names each source
+    "[V] <source>, read <time>"; a page that couldn't be read gives "From
+    the owner's form, <date>; shop page not readable".
+  - change: one HI- row on a card; ID, Date and By never change; Notes is
+    only added to (rule 4l); a Notes over 500 characters puts the added text
+    in "### HI-0xx notes" (rule 10).
+  - draft with a .fzz whose name is a board row's Part MFR Number: a board
+    update (rule 4n). Needs --board with that board's old file. The form
+    lists every row to be added, deleted or amended; BI- rows of parts gone
+    are deleted, BI- Qty and Refs changes are rule 8 amendments; an item no
+    board uses any more is deleted, or kept with Status Removed when an
+    Images and drawings row names it. "Remove HI-0xx" on the Hand-wired line
+    deletes that hand-wired row.
+  - convert: every PCB- row becomes a board row (Status from its State,
+    Notes "; was PCB-0xx"); each HW- row joins the board it is (its Part
+    starts with the PCB- ID), or a board part with the same maker number, or
+    becomes a new item with a card asking whether it is one of the board
+    parts. ## Hardware and ## PCB boards get the frozen line naming the
+    conversion's save (the next C- ID) and are never written again.
+
 "write" prints the text for the save's Changelog row: the IDs written.
 The record is never changed: each run writes one new file named by --out.
 No network; standard library only.
@@ -143,14 +188,19 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 NAME = "hardware_add.py"
 CORE_NEEDED = (2, 6)
 USAGE = ('usage: python3 -I hardware_add.py draft --fzz "<board.fzz>" [--name "<upload name>"] [--path "<path>"] '
          '[--board "<old.fzz>"]... --data "<DATA folder>" --by "<who>" --out "<draft.json>" "<PROJECT_X.md>"\n'
          '       python3 -I hardware_add.py form --draft "<draft.json>" [--text] --out "<form>"\n'
          '       python3 -I hardware_add.py write --draft "<draft.json>" --answers "<answers.txt>" '
-         '--out "<new PROJECT_X.md>" "<PROJECT_X.md>"')
+         '--out "<new PROJECT_X.md>" "<PROJECT_X.md>"\n'
+         '       python3 -I hardware_add.py part --facts "<facts.json>" --data "<DATA folder>" --by "<who>" '
+         '--out "<draft.json>" "<PROJECT_X.md>"\n'
+         '       python3 -I hardware_add.py change --id HI-0xx --by "<who>" --out "<draft.json>" "<PROJECT_X.md>"\n'
+         '       python3 -I hardware_add.py convert --board "<board.fzz>"... --data "<DATA folder>" --by "<who>" '
+         '--out "<draft.json>" "<PROJECT_X.md>"')
 DRAFT_KIND = "hardware_add board draft"
 ITEM_COLUMNS = next(l.columns for l in core.TEMPLATE_LEDGERS if l.section == core.ITEMS_LEDGER)
 PART_COLUMNS = next(l.columns for l in core.TEMPLATE_LEDGERS if l.section == core.BOARD_PARTS_LEDGER)
@@ -232,15 +282,19 @@ STEPS = {
     "draft": (("--fzz", "--name", "--path", "--data", "--by", "--out", "--now"), ("--board",), (), 1),
     "form": (("--draft", "--out"), (), ("--text",), 0),
     "write": (("--draft", "--answers", "--out", "--now"), (), (), 1),
+    "part": (("--facts", "--data", "--by", "--out", "--now"), (), (), 1),
+    "change": (("--id", "--by", "--out", "--now"), (), (), 1),
+    "convert": (("--data", "--by", "--out", "--now"), ("--board",), (), 1),
 }
 NEEDED = {"draft": ("--fzz", "--data", "--by", "--out"), "form": ("--draft", "--out"),
-          "write": ("--draft", "--answers", "--out")}
+          "write": ("--draft", "--answers", "--out"), "part": ("--facts", "--data", "--by", "--out"),
+          "change": ("--id", "--by", "--out"), "convert": ("--data", "--by", "--out")}
 
 
 def parse_args(args):
     """Return (step, options, paths, error)."""
     if not args or args[0] not in STEPS:
-        return None, {}, [], "name the step first: draft, form or write"
+        return None, {}, [], "name the step first: draft, part, change, convert, form or write"
     step = args[0]
     single, repeated, flags, record_count = STEPS[step]
     options = dict((name, None) for name in single)
@@ -276,6 +330,8 @@ def parse_args(args):
         return step, options, paths, ("name exactly one record" if record_count else "name no record")
     if options.get("--now") is not None and not _NOW.fullmatch(options["--now"]):
         return step, options, paths, '--now is not "YYYY-MM-DD HH:MM"'
+    if options.get("--id") is not None and not re.fullmatch(r"HI-[0-9]{3,}", options["--id"]):
+        return step, options, paths, '--id "%s" is not an HI- ID' % options["--id"]
     if options.get("--by") is not None and not _BY.fullmatch(options["--by"]):
         return step, options, paths, '--by "%s" is not Owner or <AI name> (<model>)' % options["--by"]
     return step, options, paths, ""
@@ -333,8 +389,9 @@ def record_header(record):
     return header
 
 
-def read_project(path):
-    """Read a record and check this version can work on it."""
+def read_project(path, convert=False):
+    """Read a record and check this version can work on it: a converted
+    record, or with convert, one still to convert."""
     try:
         record = core.read_record(path)
     except OSError as error:
@@ -346,9 +403,14 @@ def read_project(path):
         raise Stop(2, "the record has no Template key; Hardware items are in records built from the template")
     frozen = core.frozen_sections(record)
     old = [s.title for s in record.sections(level=2) if s.title in core.FROZEN_SECTIONS and s.title not in frozen]
+    if convert:
+        if not old or core.ledger_rows(record, core.ITEMS_LEDGER):
+            raise Stop(2, "nothing to convert: the record has no ## Hardware or ## PCB boards that is not frozen, "
+                       "or has Hardware items rows already (Record format rule 15c)")
+        return record
     if old:
-        raise Stop(2, "the record still has ## %s, not frozen: it is not converted; conversion is not in "
-                   "hardware_add.py %s (Record format rule 15c)" % (" and ## ".join(old), __version__))
+        raise Stop(2, "the record still has ## %s, not frozen: it is not converted; convert it first with "
+                   "hardware_add.py convert (Record format rule 15c)" % " and ## ".join(old))
     return record
 
 
@@ -562,15 +624,14 @@ def identity(facts):
 # Step 1: the draft
 # ---------------------------------------------------------------------------
 
-def old_board_parts(record, boards, needed_board, cache):
-    """{ref: facts} of a board of the record, from its --board file."""
+def old_board_parts(record, boards, needed_board, cache, why="a link needs its values (Record format rule 4j)"):
+    """({ref: instance}, fzp) of a board of the record, from its --board file."""
     if needed_board in cache:
         return cache[needed_board]
     wanted = squash(needed_board)
     path = next((given for given in boards if squash(upload_name(given)) == wanted), None)
     if path is None:
-        raise Stop(2, "give the checkpoint copy of %s with --board: a link needs its values (Record format rule 4j)"
-                   % needed_board)
+        raise Stop(2, "give the checkpoint copy of %s with --board: %s" % (needed_board, why))
     _outlines, instances, fzp = read_fzz(path)
     cache[needed_board] = dict((instance["ref"], instance) for instance in instances), fzp
     return cache[needed_board]
@@ -618,16 +679,161 @@ def blank_item(item_id, date, by):
     return dict((column, NONE) for column in ITEM_COLUMNS) | {"ID": item_id, "Date": date, "By": by}
 
 
+def cell_value(raw):
+    """A cell as written, as a value: "\\|" read as "|"."""
+    return raw.strip().replace("\\|", "|")
+
+
+def current_rows(record, title):
+    """{ID: {column: value as written}} of a ledger (Hardware items cells are
+    overwritten in place, rule 4l, so the text is the value)."""
+    return dict((row["id"], dict((name, cell_value(raw)) for name, raw in row["cells"].items()))
+                for row in core.ledger_rows(record, title))
+
+
+class Drafter:
+    """IDs, Part Types and items of one draft."""
+
+    def __init__(self, record, options, over, look, date, by):
+        self.record, self.options, self.over, self.look = record, options, over, look
+        self.date, self.by = date, by
+        self.types = record_part_types(record)
+        hi_numbers, bi_numbers = used_numbers(record, "HI-"), used_numbers(record, "BI-")
+        self.next = {"HI-": max(hi_numbers) + 1 if hi_numbers else 1, "BI-": max(bi_numbers) + 1 if bi_numbers else 1}
+        self.cache, self.known = {}, {}
+        self.items, self.cards, self.links = [], [], []
+
+    def new_id(self, prefix):
+        value = "%s%03d" % (prefix, self.next[prefix])
+        self.next[prefix] += 1
+        return value
+
+    def part_type(self, value):
+        """(Part Type in the record's spelling, or "ask"; True when asked)."""
+        if squash(value) in ("", "ask"):
+            return "ask", True
+        return self.types.setdefault(squash(value), value), False
+
+    def board_row(self, name, size, layers, path):
+        stem = name[:-4]
+        board = blank_item(self.new_id("HI-"), self.date, self.by)
+        board.update({"Part Title": stem.replace("_", " "), "Part Type": core.BOARD_PART_TYPE,
+                      "Part MFR Number": name,
+                      "Part Description": "%s, %s layers; checked: the parts on the copper layers, read by %s %s; "
+                                          "not checked: wiring and footprints" % (size, layers, NAME, __version__),
+                      "Part URL": path or DEFAULT_PATH % (stem, name),
+                      "Status": "", "Notes": "[V] %s, read %s" % (name, self.date)})
+        return board
+
+    def board_parts(self, instances, fzp, board_id, name):
+        """Draft the items of one board's parts; return its BI- rows, no IDs."""
+        groups, order = {}, []
+        for instance in instances:
+            facts = part_facts(instance, self.over, self.look, fzp)
+            if facts is None:
+                continue
+            key = identity(facts)
+            if key not in groups:
+                groups[key] = {"facts": facts, "refs": [], "labels": {}}
+                order.append(key)
+            group = groups[key]
+            group["refs"].append(facts["ref"])
+            group["labels"].setdefault(facts["label"] if facts["item"] else NONE if facts["mfr"] != NONE else
+                                       facts["label"], []).append(facts["ref"])
+        order.sort(key=lambda key: natural(sorted(groups[key]["refs"], key=natural)[0]))
+        parts = []
+        for key in order:
+            group = groups[key]
+            facts = group["facts"]
+            refs = sorted(group["refs"], key=natural)
+            if key in self.known:
+                linked, same_as = self.known[key], None
+            else:
+                linked, same_as = link_existing(self.record, facts, self.options["--board"], self.over, self.look,
+                                                self.cache)
+            if linked:
+                item_id = linked
+                self.links.append({"refs": refs, "item": linked})
+            else:
+                item_id = self.new_id("HI-")
+                part_type, asked = self.part_type(facts["part_type"])
+                reasons = []
+                if asked:
+                    reasons.append("Part Type is %s in the DATA files: pick one, or none"
+                                   % ("ask" if squash(facts["part_type"]) == "ask" else "missing"))
+                reasons += facts["value_problems"]
+                if same_as:
+                    reasons.append("Same as %s? It has the same Fritzing ID and is on no board, so its values can't "
+                                   "be compared" % same_as)
+                row = blank_item(item_id, self.date, self.by)
+                row.update({"Part Title": facts["title"], "Part Type": part_type, "Part MFR Number": facts["mfr"],
+                            "Part Description": ", ".join(value for _name, value in facts["values"]) or NONE,
+                            "Status": BOARD_STATUS, "Fritzing ID": NONE if facts["item"] else facts["fritzing_id"],
+                            "Notes": "[V] %s" % name})
+                self.items.append({"row": row, "refs": refs})
+                if reasons:
+                    self.cards.append({"id": item_id, "reasons": reasons, "same_as": same_as})
+                self.known[key] = item_id
+            for label in sorted(group["labels"], key=lambda label: natural(sorted(group["labels"][label],
+                                                                                    key=natural)[0])):
+                label_refs = sorted(group["labels"][label], key=natural)
+                parts.append({"ID": None, "Board ID": board_id, "Part ID": item_id, "Label": label,
+                              "Qty": str(len(label_refs)), "Refs": ", ".join(label_refs)})
+        parts.sort(key=lambda part: natural(part["Refs"].split(", ")[0]))
+        return parts
+
+    def number_parts(self, parts):
+        for part in parts:
+            part["ID"] = self.new_id("BI-")
+            part.update({"Date": self.date, "Notes": NONE, "By": self.by})
+        return parts
+
+
+def images_named(record):
+    """Every ID an Images and drawings row's For cell names (rule 4d)."""
+    named = set()
+    section = next((s for s in record.sections(level=2) if s.title == "Images and drawings"), None)
+    for table in (section.tables()[:1] if section is not None else []):
+        names = [core.visible_text(cell).strip() for cell in table.header]
+        if "For" in names:
+            for row in table.rows:
+                if names.index("For") < len(row.cells):
+                    named.update(match.group(0) for match in core._ID_TOKEN.finditer(row.cells[names.index("For")]))
+    return named
+
+
+def item_fate(record, deleted_parts, new_parts, kept_new_items=()):
+    """(HI- IDs to delete, HI- IDs kept with Status Removed) once the BI-
+    rows deleted_parts are gone and new_parts added (rule 4n)."""
+    parts = current_rows(record, core.BOARD_PARTS_LEDGER)
+    items = current_rows(record, core.ITEMS_LEDGER)
+    used = set(row.get("Part ID") for record_id, row in parts.items() if record_id not in deleted_parts)
+    used |= set(part["Part ID"] for part in new_parts) | set(kept_new_items)
+    named = images_named(record)
+    delete, removed = [], []
+    for record_id in deleted_parts:
+        part_id = parts.get(record_id, {}).get("Part ID")
+        if part_id is None or part_id in used or part_id in delete or part_id in removed or part_id not in items:
+            continue
+        if squash(items[part_id].get("Part Type")) == squash(core.BOARD_PART_TYPE):
+            continue
+        (removed if part_id in named else delete).append(part_id)
+    return sorted(delete), sorted(removed)
+
+
+def draft_head(record, path, date, by):
+    return {"kind": DRAFT_KIND, "script": NAME, "version": __version__,
+            "record": {"name": os.path.basename(path), "sha256": record.sha256}, "date": date, "by": by}
+
+
 def make_draft(path, options):
-    """Build the draft dict for a new board."""
+    """Build the draft dict for a board: a new one, or an update (rule 4n)."""
     record = read_project(path)
     name = upload_name(options["--name"] or options["--fzz"])
     if not name.lower().endswith(".fzz"):
         raise Stop(2, 'the board file name "%s" does not end in .fzz' % name)
-    for row in core.ledger_rows(record, core.ITEMS_LEDGER):
-        if squash(row["values"].get("Part MFR Number")) == squash(name):
-            raise Stop(2, "%s is already %s's Part MFR Number: this is a board update, which is not in "
-                       "hardware_add.py %s (Record format rule 4n)" % (name, row["id"], __version__))
+    existing = next((row for row in core.ledger_rows(record, core.ITEMS_LEDGER)
+                     if squash(row["values"].get("Part MFR Number")) == squash(name)), None)
     over, look = read_data(options["--data"])
     outlines, instances, fzp = read_fzz(options["--fzz"])
     problems = []
@@ -637,90 +843,298 @@ def make_draft(path, options):
                                     "(Record format rule 4m)" % len(outlines)})
         return record, None, problems
     date = clock(record, options["--now"])
-    by = options["--by"]
-    types = record_part_types(record)
-    hi_numbers, bi_numbers = used_numbers(record, "HI-"), used_numbers(record, "BI-")
-    next_hi = [max(hi_numbers) + 1 if hi_numbers else 1]
-    next_bi = [max(bi_numbers) + 1 if bi_numbers else 1]
-
-    def new_id(counter, prefix):
-        value = "%s%03d" % (prefix, counter[0])
-        counter[0] += 1
-        return value
-
+    drafter = Drafter(record, options, over, look, date, options["--by"])
     size, layers = board_size(outlines[0])
-    stem = name[:-4]
-    board = blank_item(new_id(next_hi, "HI-"), date, by)
-    board.update({"Part Title": stem.replace("_", " "), "Part Type": core.BOARD_PART_TYPE, "Part MFR Number": name,
-                  "Part Description": "%s, %s layers; checked: the parts on the copper layers, read by %s %s; "
-                                      "not checked: wiring and footprints" % (size, layers, NAME, __version__),
-                  "Part URL": options["--path"] or DEFAULT_PATH % (stem, name),
-                  "Status": "", "Notes": "[V] %s, read %s" % (name, date)})
-    groups = {}
-    order = []
-    cache = {}
-    for instance in instances:
-        facts = part_facts(instance, over, look, fzp)
-        if facts is None:
-            continue
-        key = identity(facts)
-        if key not in groups:
-            groups[key] = {"facts": facts, "refs": [], "labels": {}}
-            order.append(key)
-        group = groups[key]
-        group["refs"].append(facts["ref"])
-        group["labels"].setdefault(facts["label"] if facts["item"] else NONE if facts["mfr"] != NONE else
-                                   facts["label"], []).append(facts["ref"])
-    order.sort(key=lambda key: natural(sorted(groups[key]["refs"], key=natural)[0]))
-    items, cards, links, parts = [], [], [], []
-    for key in order:
-        group = groups[key]
-        facts = group["facts"]
-        linked, same_as = link_existing(record, facts, options["--board"], over, look, cache)
-        refs = sorted(group["refs"], key=natural)
-        if linked:
-            item_id = linked
-            links.append({"refs": refs, "item": linked})
-        else:
-            item_id = new_id(next_hi, "HI-")
-            part_type = facts["part_type"]
-            reasons = []
-            if squash(part_type) in ("", "ask"):
-                reasons.append("Part Type is %s in the DATA files: pick one, or none"
-                               % ("ask" if squash(part_type) == "ask" else "missing"))
-                part_type = "ask"
-            elif squash(part_type) in types:
-                part_type = types[squash(part_type)]
-            else:
-                types[squash(part_type)] = part_type
-            reasons += facts["value_problems"]
-            if same_as:
-                reasons.append("Same as %s? It has the same Fritzing ID and is on no board, so its values can't be "
-                               "compared" % same_as)
-            row = blank_item(item_id, date, by)
-            row.update({"Part Title": facts["title"], "Part Type": part_type, "Part MFR Number": facts["mfr"],
-                        "Part Description": ", ".join(value for _name, value in facts["values"]) or NONE,
-                        "Status": BOARD_STATUS, "Fritzing ID": NONE if facts["item"] else facts["fritzing_id"],
-                        "Notes": "[V] %s" % name})
-            items.append({"row": row, "refs": refs})
-            if reasons:
-                cards.append({"id": item_id, "reasons": reasons, "same_as": same_as})
-        for label in sorted(group["labels"], key=lambda label: natural(sorted(group["labels"][label], key=natural)[0])):
-            label_refs = sorted(group["labels"][label], key=natural)
-            parts.append({"ID": None, "Board ID": board["ID"], "Part ID": item_id, "Label": label,
-                          "Qty": str(len(label_refs)), "Refs": ", ".join(label_refs)})
-    parts.sort(key=lambda part: natural(part["Refs"].split(", ")[0]))
-    for part in parts:
-        part["ID"] = new_id(next_bi, "BI-")
-        part.update({"Date": date, "Notes": NONE, "By": by})
-    draft = {"kind": DRAFT_KIND, "script": NAME, "version": __version__,
-             "record": {"name": os.path.basename(path), "sha256": record.sha256},
-             "fzz": {"name": name, "sha256": file_sha256(options["--fzz"])},
-             "date": date, "by": by, "board": board, "items": items, "parts": parts, "cards": cards,
-             "links": links, "next": {"HI-": next_hi[0], "BI-": next_bi[0]},
-             "part_types": sorted(set(types.values()), key=str.casefold)}
+    if existing is not None:
+        return record, update_draft(record, path, options, drafter, existing, name, instances, fzp, size,
+                                    layers), problems
+    board = drafter.board_row(name, size, layers, options["--path"])
+    parts = drafter.number_parts(drafter.board_parts(instances, fzp, board["ID"], name))
+    items, cards, links = drafter.items, drafter.cards, drafter.links
+    draft = draft_head(record, path, date, options["--by"])
+    draft.update({"fzz": {"name": name, "sha256": file_sha256(options["--fzz"])},
+                  "board": board, "items": items, "parts": parts, "cards": cards,
+                  "links": links, "next": dict(drafter.next),
+                  "part_types": sorted(set(drafter.types.values()), key=str.casefold)})
     draft["drafted"] = [board["ID"]] + [item["row"]["ID"] for item in items] + [part["ID"] for part in parts]
     return record, draft, problems
+
+
+def update_draft(record, path, options, drafter, existing, name, instances, fzp, size, layers):
+    """The draft of a board update (rule 4n): the new parts against the BI-
+    rows of the board, with the old .fzz from the checkpoint for the values."""
+    board_id = existing["id"]
+    old_board_parts(record, options["--board"], name, drafter.cache,
+                    "this is an update of %s; nothing is written until the old file is here (Record format rule 4n)"
+                    % board_id)
+    board = current_rows(record, core.ITEMS_LEDGER)[board_id]
+    candidates = drafter.board_parts(instances, fzp, board_id, name)
+    rows = current_rows(record, core.BOARD_PARTS_LEDGER)
+    drawn = dict(((row["Part ID"], squash(row["Label"])), record_id) for record_id, row in rows.items()
+                 if row.get("Board ID") == board_id and squash(row.get("Refs")) != NONE)
+    start = core.amendment_rules_from(record)
+    raw = dict((row["id"], row["cells"]) for row in core.ledger_rows(record, core.BOARD_PARTS_LEDGER))
+    new_parts, amend, seen = [], [], set()
+    for part in candidates:
+        key = (part["Part ID"], squash(part["Label"]))
+        record_id = drawn.get(key)
+        if record_id is None:
+            new_parts.append(part)
+            continue
+        seen.add(record_id)
+        old_qty = core.visible_text(core.current_cell_value(raw[record_id]["Qty"], start)).strip()
+        old_refs = core.visible_text(core.current_cell_value(raw[record_id]["Refs"], start)).strip()
+        entry = dict((column, [old, part[column]]) for column, old in (("Qty", old_qty), ("Refs", old_refs))
+                     if old != part[column])
+        if entry:
+            amend.append(dict(entry, id=record_id))
+    delete = sorted(record_id for record_id in drawn.values() if record_id not in seen)
+    drafter.number_parts(new_parts)
+    delete_hi, removed = item_fate(record, delete, new_parts)
+    changes = ["the board outline in the new file: %s, %s layers" % (size, layers)]
+    changes += ["add %s: %s (%s)" % (item["row"]["ID"], item["row"]["Part Title"], ", ".join(item["refs"]))
+                for item in drafter.items]
+    changes += ["add %s: %s, Label %s, Qty %s, Refs %s" % (part["ID"], part["Part ID"], part["Label"], part["Qty"],
+                                                         part["Refs"]) for part in new_parts]
+    changes += ["delete %s: %s, Label %s, Refs %s" % (record_id, rows[record_id]["Part ID"], rows[record_id]["Label"],
+                                                      rows[record_id]["Refs"]) for record_id in delete]
+    changes += ["delete %s: %s, used by no board" % (record_id, current_rows(record, core.ITEMS_LEDGER)[record_id]
+                                                     ["Part Title"]) for record_id in delete_hi]
+    changes += ["keep %s with Status Removed: an Images and drawings row names it" % record_id for record_id in removed]
+    changes += ["change %s by amendment: %s" % (entry["id"], ", ".join("%s %s to %s" % (column, entry[column][0],
+                                                                                      entry[column][1])
+                                                                   for column in ("Qty", "Refs") if column in entry))
+                for entry in amend]
+    draft = draft_head(record, path, drafter.date, drafter.by)
+    draft.update({"step": "update", "title": "Board update %s" % name,
+                  "fzz": {"name": name, "sha256": file_sha256(options["--fzz"])},
+                  "board": board, "board_existing": True, "items": drafter.items, "parts": new_parts,
+                  "cards": drafter.cards, "links": drafter.links, "amend": amend, "delete": delete,
+                  "changes": changes, "next": dict(drafter.next),
+                  "part_types": sorted(set(drafter.types.values()), key=str.casefold)})
+    draft["drafted"] = [board_id] + [item["row"]["ID"] for item in drafter.items] + [p["ID"] for p in new_parts]
+    return draft
+
+
+PART_EDITABLE = CARD_EDITABLE + ("Status", "Fritzing ID")
+FACT_COLUMNS = ("Part Title", "Part Type", "Part MFR Number", "Part Description", "Part Brand Name", "Part URL",
+                "Part Vendor Name", "Part Vendor Number", "Part Vendor URL", "Fritzing ID")
+NOT_APPLY = ("unbranded", "doesnotapply")
+
+
+def read_facts(path):
+    """The facts JSON of AIUPR - ADD HARDWARE (section 2 rule 12a)."""
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            facts = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise Stop(2, "can't read the facts %s: %s" % (path, error))
+    if not isinstance(facts, dict) or not isinstance(facts.get("owner_text"), str) or \
+            not isinstance(facts.get("facts", []), list) or not isinstance(facts.get("page_read", False), bool):
+        raise Stop(2, 'the facts file needs "owner_text" (text), "page_read" (true or false) and "facts" (a list)')
+    for fact in facts.get("facts", []):
+        if not isinstance(fact, dict) or fact.get("column") not in FACT_COLUMNS or \
+                not isinstance(fact.get("value"), str) or not isinstance(fact.get("source"), str) or \
+                not fact["source"].strip():
+            raise Stop(2, 'each fact is {"column": one of %s, "value": text, "source": text}: %s'
+                       % (", ".join(FACT_COLUMNS), json.dumps(fact, ensure_ascii=False)[:120]))
+    return facts
+
+
+def make_part_draft(path, options):
+    """A part not on a board (AIUPR - ADD HARDWARE; rules 4g, 4j and 4o)."""
+    record = read_project(path)
+    facts = read_facts(options["--facts"])
+    over, look = read_data(options["--data"])
+    date = clock(record, options["--now"])
+    drafter = Drafter(record, options, over, look, date, options["--by"])
+    values = {}
+    for fact in facts.get("facts", []):
+        value = " ".join(fact["value"].split())
+        values[fact["column"]] = NONE if squash(value) in NOT_APPLY or not value else value
+    fid = values.get("Fritzing ID", NONE)
+    if "Part Type" not in values and fid != NONE:
+        overrides, looked = over.get(squash(fid), {}), look.get(squash(fid), {})
+        values["Part Type"] = (overrides.get("Part Type", "").strip() or looked.get("Part Type", "").strip()
+                               or "ask")
+    read = facts.get("read") if isinstance(facts.get("read"), str) and _NOW.fullmatch(facts.get("read", "")) else date
+    sources = list(dict.fromkeys(fact["source"].strip() for fact in facts.get("facts", [])))
+    notes = "; ".join("[V] %s, read %s" % (source, read) for source in sources)
+    if not facts.get("page_read", False):
+        notes = "From the owner's form, %s; shop page not readable%s" % (date[:10], "; " + notes if notes else "")
+    mfr, vendor = values.get("Part MFR Number", NONE), (values.get("Part Vendor Name", NONE),
+                                                        values.get("Part Vendor Number", NONE))
+    match = None
+    for record_id, row in current_rows(record, core.ITEMS_LEDGER).items():
+        if mfr != NONE and squash(row.get("Part MFR Number")) == squash(mfr):
+            match, how = (record_id, row), "the same Part MFR Number"
+            break
+        if mfr == NONE and fid == NONE and NONE not in vendor and \
+                (squash(row.get("Part Vendor Name")), squash(row.get("Part Vendor Number"))) == \
+                (squash(vendor[0]), squash(vendor[1])):
+            match, how = (record_id, row), "the same Part Vendor Name and Part Vendor Number"
+            break
+    draft = draft_head(record, path, date, options["--by"])
+    if match is not None:
+        record_id, row = match
+        row = dict(row)
+        for column, value in values.items():
+            if column == "Part Type" and squash(value) == "ask":
+                continue
+            row[column] = value
+        if notes:
+            row["Notes"] = notes if squash(row["Notes"]) == NONE else row["Notes"] + "; " + notes
+        card = {"id": record_id, "existing": True, "row": row, "editable": list(PART_EDITABLE), "status_pick": True,
+                "reasons": ["The same product as %s (%s): the values below overwrite it; Notes is only added to"
+                            % (record_id, how)]}
+        draft.update({"step": "part", "title": "Part: %s" % row["Part Title"], "items": [], "parts": [],
+                      "cards": [card], "links": [], "next": dict(drafter.next), "drafted": [record_id],
+                      "part_types": sorted(set(drafter.types.values()), key=str.casefold)})
+        return record, draft, []
+    row = blank_item(drafter.new_id("HI-"), date, options["--by"])
+    row.update(values)
+    if "Part Title" not in values:
+        lines = facts["owner_text"].strip().splitlines()
+        row["Part Title"] = " ".join(lines[0].split())[:200] if lines else NONE
+    part_type = row["Part Type"]
+    if squash(part_type) not in (NONE, "", "ask"):
+        row["Part Type"] = drafter.part_type(part_type)[0]
+    row.update({"Status": "", "Notes": notes or NONE})
+    reasons = ["A part on no board: check every value before it is written"]
+    if squash(row["Part Type"]) == "ask":
+        reasons.append("Part Type is ask in the DATA files: pick one, or none")
+    card = {"id": row["ID"], "editable": list(PART_EDITABLE), "status_pick": True, "reasons": reasons}
+    draft.update({"step": "part", "title": "Part: %s" % row["Part Title"], "items": [{"row": row, "refs": []}],
+                  "parts": [], "cards": [card], "links": [], "next": dict(drafter.next), "drafted": [row["ID"]],
+                  "part_types": sorted(set(drafter.types.values()), key=str.casefold)})
+    return record, draft, []
+
+
+def make_change_draft(path, options):
+    """Change a Hardware items row (rule 4l): the form of one row."""
+    record = read_project(path)
+    rows = current_rows(record, core.ITEMS_LEDGER)
+    record_id = options["--id"]
+    if record_id not in rows:
+        raise Stop(2, "%s is not a Hardware items row of this record" % record_id)
+    row = rows[record_id]
+    board = squash(row.get("Part Type")) == squash(core.BOARD_PART_TYPE)
+    editable = [column for column in PART_EDITABLE if not (board and column in ("Part Type", "Part MFR Number",
+                                                                                 "Fritzing ID"))]
+    card = {"id": record_id, "existing": True, "row": row, "editable": editable, "status_pick": True,
+            "reasons": ["Change any value; Notes is only added to (Record format rule 4l)"]}
+    date = clock(record, options["--now"])
+    draft = draft_head(record, path, date, options["--by"])
+    draft.update({"step": "change", "title": "Change %s" % record_id, "items": [], "parts": [], "cards": [card],
+                  "links": [], "drafted": [record_id], "next": {},
+                  "part_types": sorted(set(record_part_types(record).values()), key=str.casefold)})
+    return record, draft, []
+
+
+def make_convert_draft(path, options):
+    """Convert a record (rule 15c): every PCB- board from its .fzz, then the
+    HW- rows; the old sections frozen at the conversion's save."""
+    record = read_project(path, convert=True)
+    over, look = read_data(options["--data"])
+    pcb = []
+    section = next((s for s in record.sections(level=2) if s.title == "PCB boards"), None)
+    start = core.amendment_rules_from(record)
+    for table in (section.tables()[:1] if section is not None else []):
+        names = [core.visible_text(cell).strip() for cell in table.header]
+        for row in table.rows:
+            cells = dict((name, row.cells[index]) for index, name in enumerate(names) if index < len(row.cells))
+            pcb.append({"id": core.visible_text(row.cells[0]).strip(),
+                        "file": os.path.basename(core.visible_text(core.current_cell_value(cells.get("File", ""),
+                                                                                             start)).strip()),
+                        "state": core.current_cell_state(cells.get("State", ""))})
+    missing = [board["file"] for board in pcb
+               if not any(squash(upload_name(given)) == squash(board["file"]) for given in options["--board"])]
+    if missing:
+        raise Stop(2, "give every board .fzz of the record with --board; missing: %s (Record format rule 15c)"
+                   % ", ".join(missing))
+    date = clock(record, options["--now"])
+    drafter = Drafter(record, options, over, look, date, options["--by"])
+    problems, boards, parts, by_pcb = [], [], [], {}
+    for entry in pcb:
+        path_given = next(given for given in options["--board"] if squash(upload_name(given)) == squash(entry["file"]))
+        outlines, instances, fzp = read_fzz(path_given)
+        if len(outlines) != 1:
+            problems.append({"id": entry["id"], "column": "File", "problem": "%s has %d board outlines; one board per "
+                             ".fzz: which one is the board? (Record format rule 4m)" % (entry["file"], len(outlines))})
+            continue
+        size, layers = board_size(outlines[0])
+        name = upload_name(entry["file"])
+        board = drafter.board_row(name, size, layers, None)
+        word = core._state_word(entry["state"], [old for old, _new in core.BOARD_MATCH])
+        board["Status"] = dict(core.BOARD_MATCH).get(word, "")
+        board["Notes"] += "; was %s" % entry["id"]
+        boards.append(board)
+        by_pcb[entry["id"]] = board
+        parts.append(drafter.board_parts(instances, fzp, board["ID"], name))
+    if problems:
+        return record, None, problems
+    components = [item["row"] for item in drafter.items]
+    by_mfr = dict((squash(row["Part MFR Number"]), row) for row in components if row["Part MFR Number"] != NONE)
+    for info in core.hardware_row_infos(record):
+        values = dict((column, " ".join(core.visible_text(value).split())) for column, value in info["values"].items())
+        state = core._state_word(info["state"], core.HARDWARE_STATES_1_50)
+        own = re.match(r"(PCB-[0-9]{3,})(?![\w-])", values.get("Part", ""))
+        if own and own.group(1) in by_pcb:
+            by_pcb[own.group(1)]["Notes"] += "; was %s" % info["id"]
+            continue
+        cut = core.split_maker_part(info["values"].get("Maker / part number", ""))
+        maker, number = (" ".join(core.visible_text(cut[0]).split()), " ".join(core.visible_text(cut[1]).split())) \
+            if cut else (NONE, NONE)
+        if number != NONE and squash(number) in by_mfr:
+            by_mfr[squash(number)]["Notes"] += "; was %s" % info["id"]
+            continue
+        row = blank_item(drafter.new_id("HI-"), date, options["--by"])
+        shop = core.split_shop(info["values"].get("Source", ""))
+        vendor, source = ((NONE, NONE, NONE), values.get("Source", ""))
+        if shop is not None:
+            items_found, source = shop
+            if items_found:
+                vendor = tuple(core.visible_text(part).strip() or NONE for part in items_found[0])
+            source = " ".join(core.visible_text(source).split())
+        description = "%s; Where: %s; Power: %s" % (values.get("What it does", ""), values.get("Where", ""),
+                                                    values.get("Power", ""))
+        if len(description) > core.LONG_CELL_CHARS:
+            description = values.get("What it does", "") or NONE
+        notes = "was %s%s" % (info["id"], "; " + source if source and source != NONE else "")
+        if len(notes.replace("|", "\\|")) > core.LONG_CELL_CHARS:
+            notes = "was %s; its Source is in the frozen Hardware row" % info["id"]
+        row.update({"Part Title": values.get("Part", "") or NONE, "Part MFR Number": number or NONE,
+                    "Part Brand Name": maker or NONE, "Part Description": description or NONE,
+                    "Part Vendor Name": vendor[0], "Part Vendor Number": vendor[1], "Part Vendor URL": vendor[2],
+                    "Status": state, "Notes": notes})
+        drafter.items.append({"row": row, "refs": []})
+        reasons, card = [], {"id": row["ID"]}
+        if components:
+            reasons.append("%s matched no board part by maker number: is it one of them? Pick its HI- ID, or none to "
+                           "keep it as its own item" % info["id"])
+            card["choices"] = [NONE] + [component["ID"] for component in components]
+            card["was"] = info["id"]
+        if not state:
+            reasons.append("%s's State has no Status word: pick one" % info["id"])
+            card["status_pick"] = True
+        long_cells = [column for column in ITEM_COLUMNS if len(row[column].replace("|", "\\|")) > core.LONG_CELL_CHARS]
+        reasons += ["%s is over %d characters: shorten it" % (column, core.LONG_CELL_CHARS) for column in long_cells]
+        if reasons:
+            card["reasons"] = reasons
+            card["editable"] = list(PART_EDITABLE)
+            drafter.cards.append(card)
+    all_parts = []
+    for board_parts in parts:
+        all_parts += drafter.number_parts(board_parts)
+    frozen = core.next_id(record, "C-")
+    draft = draft_head(record, path, date, options["--by"])
+    draft.update({"step": "convert", "title": "Conversion of %s" % os.path.basename(path), "boards": boards,
+                  "items": drafter.items, "parts": all_parts, "cards": drafter.cards, "links": drafter.links,
+                  "frozen": frozen, "next": dict(drafter.next),
+                  "part_types": sorted(set(drafter.types.values()), key=str.casefold)})
+    draft["drafted"] = ([board["ID"] for board in boards] + [item["row"]["ID"] for item in drafter.items]
+                        + [part["ID"] for part in all_parts])
+    return record, draft, []
 
 
 def file_sha256(path):
@@ -733,37 +1147,53 @@ def file_sha256(path):
 # Step 2: the form and the copy box (rule 4o)
 # ---------------------------------------------------------------------------
 
+def board_rows(draft):
+    return ([draft["board"]] if draft.get("board") else []) + list(draft.get("boards", []))
+
+
 def form_fields(draft):
     """[(ID, column, value, editable, kind)] in form order; kind is "status",
-    "fixed", "same", "parttype" or "text"."""
+    "fixed", "same", "choice", "parttype" or "text"."""
     fields = []
-    board = draft["board"]
-    for column in ITEM_COLUMNS:
-        if column in ("ID", "Date", "By"):
-            fields.append((board["ID"], column, board[column], False, "fixed"))
-        elif column == "Status":
-            fields.append((board["ID"], column, board[column], True, "status"))
-        else:
-            fields.append((board["ID"], column, board[column], column in BOARD_EDITABLE, "text"))
+    for board in board_rows(draft):
+        for column in ITEM_COLUMNS:
+            if column in ("ID", "Date", "By"):
+                fields.append((board["ID"], column, board[column], False, "fixed"))
+            elif column == "Status":
+                fields.append((board["ID"], column, board[column], True, "status"))
+            else:
+                fields.append((board["ID"], column, board[column], column in BOARD_EDITABLE, "text"))
     by_id = dict((item["row"]["ID"], item["row"]) for item in draft["items"])
     for card in draft["cards"]:
-        row = by_id[card["id"]]
+        row = card.get("row") or by_id[card["id"]]
+        editable = card.get("editable", CARD_EDITABLE)
         for column in ITEM_COLUMNS:
-            if column in CARD_EDITABLE:
+            if column == "Status" and card.get("status_pick"):
+                fields.append((card["id"], column, row[column], True, "status"))
+            elif column in editable and column not in ("ID", "Date", "By"):
                 fields.append((card["id"], column, row[column], True, "parttype" if column == "Part Type" else "text"))
             else:
                 fields.append((card["id"], column, row[column], False, "fixed"))
         if card.get("same_as"):
             fields.append((card["id"], "Same as %s" % card["same_as"], "", True, "same"))
+        if card.get("choices"):
+            fields.append((card["id"], "Same as", "", True, "choice"))
     return fields
+
+
+def draft_title(draft):
+    return draft.get("title") or "Board %s" % draft["fzz"]["name"]
 
 
 def copy_box(draft):
     """The copy box: one "<ID> <column> = <value>" line per field the owner
     can change; card reasons as "#" lines."""
+    subject = draft["fzz"]["name"] if "title" not in draft else draft["title"]
     lines = ["# %s form for %s, drafted %s. Edit the values after \" = \" and send every line back."
-             % (NAME, draft["fzz"]["name"], draft["date"])]
+             % (NAME, subject, draft["date"])]
+    lines += ["# change: %s" % change for change in draft.get("changes", [])]
     reasons = dict((card["id"], card["reasons"]) for card in draft["cards"])
+    choices = dict((card["id"], card["choices"]) for card in draft["cards"] if card.get("choices"))
     shown = set()
     for record_id, column, value, editable, kind in form_fields(draft):
         if record_id in reasons and record_id not in shown:
@@ -777,7 +1207,12 @@ def copy_box(draft):
         if kind == "same":
             value = "Yes | No"
             lines.append("# %s: keep Yes or No" % record_id)
+        if kind == "choice":
+            value = " | ".join(choices[record_id])
+            lines.append("# %s: keep one" % record_id)
         lines.append("%s %s = %s" % (record_id, column, value))
+    if draft.get("step") == "update":
+        lines.append("# Hand-wired parts: none, or one line each: Same as HI-0xx, New: <name>, or Remove HI-0xx")
     lines.append("Hand-wired parts = none")
     return "\n".join(lines) + "\n"
 
@@ -810,21 +1245,27 @@ def form_html(draft):
     """The web form (rule 4o), with the copy box below it."""
     esc = html.escape
     reasons = dict((card["id"], card["reasons"]) for card in draft["cards"])
+    choices = dict((card["id"], card["choices"]) for card in draft["cards"] if card.get("choices"))
+    boards = set(board["ID"] for board in board_rows(draft))
     types = draft.get("part_types", [])
+    title = draft_title(draft)
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
-           "<title>Board %s</title><style>%s</style></head><body>" % (esc(draft["fzz"]["name"]), FORM_STYLE),
-           "<h1>Board %s</h1>" % esc(draft["fzz"]["name"]),
+           "<title>%s</title><style>%s</style></head><body>" % (esc(title), FORM_STYLE),
+           "<h1>%s</h1>" % esc(title),
            "<p>Made by %s %s from the draft of %s. ID, Date and By are set by the script.</p>"
            % (NAME, __version__, esc(draft["date"])),
            '<datalist id="types">%s</datalist>' % "".join('<option value="%s">' % esc(t) for t in types + [NONE])]
+    if draft.get("changes"):
+        out.append("<h2>Rows to be added, deleted or changed</h2><ul>%s</ul>"
+                   % "".join("<li>%s</li>" % esc(change) for change in draft["changes"]))
     current = None
     for record_id, column, value, editable, kind in form_fields(draft):
         if record_id != current:
             if current is not None:
                 out.append("</fieldset>")
             current = record_id
-            title = "The board's own row" if record_id == draft["board"]["ID"] else "Card"
-            out.append("<fieldset><legend>%s: %s</legend>" % (title, esc(record_id)))
+            legend = "The board's own row" if record_id in boards else "Card"
+            out.append("<fieldset><legend>%s: %s</legend>" % (legend, esc(record_id)))
             out += ['<p class="reason">%s</p>' % esc(reason) for reason in reasons.get(record_id, [])]
         attrs = 'data-id="%s" data-col="%s"' % (esc(record_id), esc(column))
         if kind == "status":
@@ -838,6 +1279,10 @@ def form_html(draft):
         elif kind == "same":
             out.append('<label>%s?<select %s data-start=""><option value="" selected>pick one</option>'
                        "<option>Yes</option><option>No</option></select></label>" % (esc(column), attrs))
+        elif kind == "choice":
+            out.append('<label>%s<select %s data-start=""><option value="" selected>pick one</option>%s</select>'
+                       "</label>" % (esc(column), attrs, "".join("<option>%s</option>" % esc(choice)
+                                                                  for choice in choices[record_id])))
         elif not editable:
             out.append('<label>%s<input %s value="%s" data-start="%s" readonly></label>'
                        % (esc(column), attrs if column != "Status" else 'data-fixed="1"', esc(value), esc(value)))
@@ -848,7 +1293,8 @@ def form_html(draft):
     if current is not None:
         out.append("</fieldset>")
     out.append('<fieldset><legend>Hand-wired parts</legend><p>none, or one line each: Same as HI-0xx, or New: '
-               '&lt;name&gt;</p><textarea id="hand" rows="3" cols="60">none</textarea></fieldset>')
+               '&lt;name&gt;%s</p><textarea id="hand" rows="3" cols="60">none</textarea></fieldset>'
+               % (", or Remove HI-0xx" if draft.get("step") == "update" else ""))
     out.append('<button onclick="send()">Send edits</button><button onclick="copyAll()">Copy</button>'
                '<button onclick="reset()">Reset</button><pre id="out"></pre>')
     added = [item["row"] for item in draft["items"] if item["row"]["ID"] not in reasons]
@@ -888,12 +1334,18 @@ def read_draft(path):
 
 
 def apply_answers(draft, text, problems):
-    """Return (board row, item rows, same-as answers, hand-wired lines)."""
-    board = dict(draft["board"])
-    items = dict((item["row"]["ID"], dict(item["row"])) for item in draft["items"])
+    """Return (rows on the form by ID, same-as answers, choice answers,
+    hand-wired lines)."""
+    rows = dict((board["ID"], dict(board)) for board in board_rows(draft))
+    rows.update((item["row"]["ID"], dict(item["row"])) for item in draft["items"])
     cards = dict((card["id"], card) for card in draft["cards"])
+    rows.update((card["id"], dict(card["row"])) for card in draft["cards"] if card.get("row"))
+    editable = dict((record_id, BOARD_EDITABLE) for record_id in (board["ID"] for board in board_rows(draft)))
+    for card in draft["cards"]:
+        editable[card["id"]] = tuple(card.get("editable", CARD_EDITABLE)) + (("Status",) if card.get("status_pick")
+                                                                              else ())
     drafted = set(draft["drafted"])
-    same, hand = {}, []
+    same, chosen, hand = {}, {}, []
     for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#") or line.startswith("Changed:"):
@@ -912,9 +1364,9 @@ def apply_answers(draft, text, problems):
             problems.append({"id": record_id, "column": column, "problem": "not an ID of this draft; IDs come from "
                              "the draft only (Record format rule 4i)"})
             continue
+        card = cards.get(record_id)
         same_column = _SAME_AS.fullmatch(column)
         if same_column:
-            card = cards.get(record_id)
             if card is None or card.get("same_as") != same_column.group(1):
                 problems.append({"id": record_id, "column": column, "problem": "this draft asks no such question"})
             elif value.casefold() not in ("yes", "no"):
@@ -922,12 +1374,18 @@ def apply_answers(draft, text, problems):
             else:
                 same[record_id] = value.casefold() == "yes"
             continue
-        row = board if record_id == board["ID"] else items.get(record_id)
+        if column == "Same as" and card is not None and card.get("choices"):
+            if value not in card["choices"]:
+                problems.append({"id": record_id, "column": column, "problem": "pick one of: %s"
+                                 % ", ".join(card["choices"])})
+            else:
+                chosen[record_id] = value
+            continue
+        row = rows.get(record_id)
         if row is None or column not in ITEM_COLUMNS:
             problems.append({"id": record_id, "column": column, "problem": "not a column the owner can change here"})
             continue
-        editable = BOARD_EDITABLE if row is board else CARD_EDITABLE if record_id in cards else ()
-        if column not in editable:
+        if column not in editable.get(record_id, ()):
             if value != row[column]:
                 problems.append({"id": record_id, "column": column, "problem": "can't be changed on this form"})
             continue
@@ -937,27 +1395,39 @@ def apply_answers(draft, text, problems):
         if column == "Part Type" and (core._not_known(value) or squash(value) == NONE):
             value = NONE
         row[column] = value
-    return board, items, same, hand
+    return rows, same, chosen, hand
 
 
-def check_rows(board, items, cards, same, types, problems):
+def check_rows(draft, rows, same, chosen, types, problems):
     """The checks of the rows before writing."""
-    if board["Status"] not in STATUS_WORDS:
-        problems.append({"id": board["ID"], "column": "Status", "problem": "pick one of: %s" % ", ".join(STATUS_WORDS)})
-    for card in cards:
-        row = items[card["id"]]
+    for board in board_rows(draft):
+        if rows[board["ID"]]["Status"] not in STATUS_WORDS:
+            problems.append({"id": board["ID"], "column": "Status", "problem": "pick one of: %s"
+                             % ", ".join(STATUS_WORDS)})
+    existing = set(card["id"] for card in draft["cards"] if card.get("existing"))
+    if draft.get("board_existing"):
+        existing.add(draft["board"]["ID"])
+    for card in draft["cards"]:
+        row = rows[card["id"]]
         if squash(row["Part Type"]) == "ask":
             problems.append({"id": card["id"], "column": "Part Type", "problem": "still ask: pick a Part Type, or none"})
         if card.get("same_as") and card["id"] not in same:
             problems.append({"id": card["id"], "column": "Same as %s" % card["same_as"], "problem": "answer Yes or No"})
-    for row in [board] + list(items.values()):
-        if row["Part Type"] not in (NONE, core.BOARD_PART_TYPE):
+        if card.get("choices") and card["id"] not in chosen:
+            problems.append({"id": card["id"], "column": "Same as", "problem": "pick one of: %s"
+                             % ", ".join(card["choices"])})
+        if card.get("status_pick") and row["Status"] not in STATUS_WORDS:
+            problems.append({"id": card["id"], "column": "Status", "problem": "pick one of: %s"
+                             % ", ".join(STATUS_WORDS)})
+    for record_id, row in rows.items():
+        if row["Part Type"] not in (NONE, core.BOARD_PART_TYPE) and squash(row["Part Type"]) != "ask":
             row["Part Type"] = types.setdefault(squash(row["Part Type"]), row["Part Type"])
         for column in ITEM_COLUMNS:
             value = row[column]
             if not value.strip() and column != "Status":
                 problems.append({"id": row["ID"], "column": column, "problem": "is empty; write none"})
-            elif len(value.replace("|", "\\|")) > core.LONG_CELL_CHARS:
+            elif len(value.replace("|", "\\|")) > core.LONG_CELL_CHARS and not (column == "Notes" and
+                                                                                record_id in existing):
                 problems.append({"id": row["ID"], "column": column, "problem": "is %d characters; a cell holds at "
                                  "most %d" % (len(value), core.LONG_CELL_CHARS)})
 
@@ -991,10 +1461,91 @@ def insert_rows(lines, title, columns, rows):
     return lines[:at] + ["## %s" % title, ""] + header + new + [""] + lines[at:]
 
 
+def add_to_notes_block(lines, record_id, text):
+    """Lines with text added at the end of ### <ID> notes under Hardware
+    items, the block made in ID order when missing (rules 4l and 10)."""
+    record = core.parse_text("\n".join(lines) + "\n", "")
+    section = next(s for s in record.sections(level=2) if s.title == core.ITEMS_LEDGER)
+    block = next((child for child in section.children if child.title.strip() == "%s notes" % record_id), None)
+    if block is not None:
+        end = block.last_line
+        while end > block.line and not lines[end - 1].strip():
+            end -= 1
+        return lines[:end] + ["", text] + lines[end:]
+    number = int(record_id[3:])
+    later = next((child for child in section.children if core._NOTES_HEADING.fullmatch(child.title.strip())
+                  and child.title.startswith("HI-") and int(child.title[3:].split()[0]) > number), None)
+    if later is not None:
+        at = later.line - 1
+        return lines[:at] + ["### %s notes" % record_id, "", text, ""] + lines[at:]
+    end = section.last_line
+    while end > section.line and not lines[end - 1].strip():
+        end -= 1
+    return lines[:end] + ["", "### %s notes" % record_id, "", text] + lines[end:]
+
+
+def overwrite(record, record_id, new, problems, notes_out):
+    """The row's line with changed cells overwritten in place (rule 4l):
+    never ID, Date or By; Notes only added to. Returns (line number, new
+    line, changed columns) or None when nothing changed."""
+    row = next(row for row in core.ledger_rows(record, core.ITEMS_LEDGER) if row["id"] == record_id)
+    if tuple(row["cells"]) != ITEM_COLUMNS:
+        problems.append({"id": record_id, "column": "", "problem": "its table's columns are not the Hardware items "
+                         "columns"})
+        return None
+    cells = dict(row["cells"])
+    changed = []
+    for column in ITEM_COLUMNS:
+        if column in ("ID", "Date", "By"):
+            continue
+        old = cell_value(cells[column])
+        value = new.get(column, old)
+        if value == old:
+            continue
+        if column == "Notes":
+            if not value.startswith(old) and squash(old) != NONE:
+                problems.append({"id": record_id, "column": "Notes", "problem": "Notes is only added to: keep its "
+                                 "text and add after it (Record format rule 4l)"})
+                continue
+            added = value[len(old):].lstrip(" ;") if squash(old) != NONE else value
+            if not added:
+                continue
+            value = added if squash(old) == NONE else old + "; " + added
+            if len(value.replace("|", "\\|")) > core.LONG_CELL_CHARS:
+                notes_out.append((record_id, added))
+                changed.append(column)
+                continue
+        cells[column] = value
+        changed.append(column)
+    if not changed:
+        return None
+    return row["line"], table_line(ITEM_COLUMNS, cells), changed
+
+
+def notes_block_lines(record, record_id):
+    """The line numbers of ### <ID> notes under Hardware items, with the
+    blank lines before it (a deleted row's overflow goes with it, rule 4n)."""
+    section = next(s for s in record.sections(level=2) if s.title == core.ITEMS_LEDGER)
+    block = next((child for child in section.children if child.title.strip() == "%s notes" % record_id), None)
+    if block is None:
+        return []
+    first, last = block.line, block.last_line
+    while last > first and not record.lines[last - 1].strip():
+        last -= 1
+    while first > 1 and not record.lines[first - 2].strip():
+        first -= 1
+    return range(first, last + 1)
+
+
+def amended(raw, text, date, by):
+    """A BI- cell with a rule 8 amendment holding its complete new value."""
+    return "%s **Amended %s** by %s: %s" % (raw, date, by, text)
+
+
 def write_record(path, options, output):
     """Step 3. Return the exit code."""
-    record = read_project(path)
     draft = read_draft(options["--draft"])
+    record = read_project(path, convert=draft.get("step") == "convert")
     if draft["record"]["sha256"] != record.sha256:
         raise Stop(1, "the record changed since the draft was made (SHA-256 %s, the draft's %s); draft it again"
                    % (record.sha256, draft["record"]["sha256"]))
@@ -1004,26 +1555,50 @@ def write_record(path, options, output):
     except OSError as error:
         raise Stop(2, "can't read the answers: %s" % (error.strerror or error))
     problems = output["problems"]
-    board, items, same, hand = apply_answers(draft, text, problems)
+    rows, same, chosen, hand = apply_answers(draft, text, problems)
     types = record_part_types(record)
-    check_rows(board, items, draft["cards"], same, types, problems)
+    check_rows(draft, rows, same, chosen, types, problems)
+    step = draft.get("step", "board")
     parts = [dict(part) for part in draft["parts"]]
+    new_ids = [board["ID"] for board in board_rows(draft) if not draft.get("board_existing")]
+    new_ids += [item["row"]["ID"] for item in draft["items"]]
+    dropped = set()
     for card in draft["cards"]:
-        if same.get(card["id"]):
-            del items[card["id"]]
+        target = card["same_as"] if same.get(card["id"]) else chosen.get(card["id"])
+        if target and target != NONE:
+            dropped.add(card["id"])
             for part in parts:
                 if part["Part ID"] == card["id"]:
-                    part["Part ID"] = card["same_as"]
-    known = set(row["id"] for row in core.ledger_rows(record, core.ITEMS_LEDGER)) | set(items) | {board["ID"]}
-    next_hi, next_bi = draft["next"]["HI-"], draft["next"]["BI-"]
-    hand_counts, new_hand = {}, []
+                    part["Part ID"] = target
+            if card.get("was") and target in rows:
+                rows[target]["Notes"] += "; was %s" % card["was"]
+    existing = [card["id"] for card in draft["cards"] if card.get("existing")]
+    if draft.get("board_existing"):
+        existing.insert(0, draft["board"]["ID"])
+    board_id = draft["board"]["ID"] if draft.get("board") else None
+    known = set(current_rows(record, core.ITEMS_LEDGER)) | set(new_ids)
+    next_hi, next_bi = draft["next"].get("HI-", 1), draft["next"].get("BI-", 1)
+    hand_counts, new_hand, removals = {}, [], []
+    hand_wired = dict((row["Part ID"], record_id) for record_id, row in current_rows(record, core.BOARD_PARTS_LEDGER)
+                      .items() if row.get("Board ID") == board_id and squash(row.get("Refs")) == NONE)
     for line in hand:
         if squash(line) in (NONE, ""):
             continue
-        found = re.fullmatch(r"Same as (HI-[0-9]{3,})", line, re.IGNORECASE)
+        if board_id is None:
+            problems.append({"id": "Hand-wired parts", "column": "", "problem": "this form has no board; only none"})
+            continue
+        found = re.fullmatch(r"(Same as|Remove) (HI-[0-9]{3,})", line, re.IGNORECASE)
+        if found and found.group(1).casefold() == "remove":
+            part_id = found.group(2).upper()
+            if step != "update" or part_id not in hand_wired:
+                problems.append({"id": "Hand-wired parts", "column": "", "problem": "%s is not a hand-wired part of "
+                                 "this board" % part_id})
+            else:
+                removals.append(hand_wired[part_id])
+            continue
         if found:
-            part_id = found.group(1).upper()
-            if part_id not in known or part_id == board["ID"]:
+            part_id = found.group(2).upper()
+            if part_id not in known or part_id == board_id:
                 problems.append({"id": "Hand-wired parts", "column": "", "problem": "%s is not a part of the record "
                                  "or this draft" % part_id})
             else:
@@ -1031,8 +1606,8 @@ def write_record(path, options, output):
             continue
         found = re.fullmatch(r"New: (.+)", line, re.IGNORECASE)
         if not found:
-            problems.append({"id": "Hand-wired parts", "column": "", "problem": 'not "none", "Same as HI-0xx" or '
-                             '"New: <name>": %s' % line[:80]})
+            problems.append({"id": "Hand-wired parts", "column": "", "problem": 'not "none", "Same as HI-0xx"%s or '
+                             '"New: <name>": %s' % (', "Remove HI-0xx"' if step == "update" else "", line[:80])})
             continue
         row = blank_item("HI-%03d" % next_hi, draft["date"], draft["by"])
         next_hi += 1
@@ -1041,15 +1616,68 @@ def write_record(path, options, output):
         new_hand.append(row)
         hand_counts[row["ID"]] = hand_counts.get(row["ID"], 0) + 1
     for part_id, count in hand_counts.items():
-        parts.append({"ID": "BI-%03d" % next_bi, "Date": draft["date"], "Board ID": board["ID"], "Part ID": part_id,
+        parts.append({"ID": "BI-%03d" % next_bi, "Date": draft["date"], "Board ID": board_id, "Part ID": part_id,
                       "Label": NONE, "Qty": str(count), "Refs": NONE, "Notes": NONE, "By": draft["by"]})
         next_bi += 1
+    delete_bi = sorted(set(draft.get("delete", [])) | set(removals))
+    kept_new = [record_id for record_id in new_ids if record_id not in dropped]
+    delete_hi, removed = item_fate(record, delete_bi, parts, kept_new) if delete_bi else ([], [])
+    unique = []
+    for problem in problems:
+        if problem not in unique:
+            unique.append(problem)
+    problems[:] = unique
     if problems:
         return 1
-    rows = [board] + [items[item["row"]["ID"]] for item in draft["items"] if item["row"]["ID"] in items] + new_hand
-    lines = insert_rows(list(record.lines), core.ITEMS_LEDGER, ITEM_COLUMNS, rows)
-    lines = insert_rows(lines, core.BOARD_PARTS_LEDGER, PART_COLUMNS, parts)
-    new_text = "\n".join(lines) + "\n"
+    # In-place edits, by line: overwrites, amendments, deletions, frozen lines.
+    lines = list(record.lines)
+    edits, notes_out, overwritten = {}, [], []
+    for record_id in existing + removed:
+        new = dict(rows.get(record_id, {}))
+        if record_id in removed:
+            new = dict(current_rows(record, core.ITEMS_LEDGER)[record_id])
+            new["Status"] = "Removed"
+        done = overwrite(record, record_id, new, problems, notes_out)
+        if done is not None:
+            edits[done[0]] = done[1]
+            overwritten.append(record_id)
+    bi_raw = dict((row["id"], row) for row in core.ledger_rows(record, core.BOARD_PARTS_LEDGER))
+    amended_ids = []
+    for entry in draft.get("amend", []):
+        row = bi_raw[entry["id"]]
+        cells = dict(row["cells"])
+        for column in ("Qty", "Refs"):
+            if column in entry:
+                cells[column] = amended(cells[column], entry[column][1], draft["date"], draft["by"])
+        edits[row["line"]] = table_line(PART_COLUMNS, cells)
+        amended_ids.append(entry["id"])
+    hi_lines = dict((row["id"], row["line"]) for row in core.ledger_rows(record, core.ITEMS_LEDGER))
+    for record_id in delete_bi:
+        edits[bi_raw[record_id]["line"]] = None
+    for record_id in delete_hi:
+        edits[hi_lines[record_id]] = None
+        for number in notes_block_lines(record, record_id):
+            edits[number] = None
+    if problems:
+        return 1
+    frozen_after = []
+    if draft.get("frozen"):
+        frozen_after = [s.line for s in record.sections(level=2) if s.title in core.FROZEN_SECTIONS]
+    out_lines = []
+    for number, line in enumerate(lines, 1):
+        if number in edits:
+            if edits[number] is not None:
+                out_lines.append(edits[number])
+        else:
+            out_lines.append(line)
+        if number in frozen_after:
+            out_lines += ["", "<!-- Frozen at %s; converted to HI-/BI- rows -->" % draft["frozen"]]
+    new_rows = [rows[record_id] for record_id in new_ids if record_id not in dropped] + new_hand
+    out_lines = insert_rows(out_lines, core.ITEMS_LEDGER, ITEM_COLUMNS, new_rows)
+    out_lines = insert_rows(out_lines, core.BOARD_PARTS_LEDGER, PART_COLUMNS, parts)
+    for record_id, added in notes_out:
+        out_lines = add_to_notes_block(out_lines, record_id, added)
+    new_text = "\n".join(out_lines) + "\n"
     edited = core.parse_text(new_text, record.path, len(new_text.encode("utf-8")), "")
     edited.bom = False
     before, after = finding_keys(core.check_format(record)), finding_keys(core.check_format(edited))
@@ -1063,11 +1691,22 @@ def write_record(path, options, output):
     data = new_text.encode("utf-8")
     with open(options["--out"], "xb") as handle:
         handle.write(data)
-    hi_ids = [row["ID"] for row in rows]
+    hi_ids = [row["ID"] for row in new_rows]
     bi_ids = [part["ID"] for part in parts]
+    wrote = " and ".join(text for text in (id_runs(hi_ids), id_runs(bi_ids)) if text)
+    segments = (["wrote %s" % wrote] if wrote else []) + (["overwrote %s" % id_runs(sorted(overwritten))]
+                                                          if overwritten else [])
+    segments += ["amended %s" % id_runs(sorted(amended_ids))] if amended_ids else []
+    deleted = " and ".join(text for text in (id_runs(delete_hi), id_runs(delete_bi)) if text)
+    segments += ["deleted %s" % deleted] if deleted else []
+    what = {"board": "board %s" % draft.get("fzz", {}).get("name"), "update": "board update %s"
+            % draft.get("fzz", {}).get("name"), "part": "part", "change": "change",
+            "convert": "conversion; Hardware and PCB boards frozen at %s" % draft.get("frozen")}[step]
     output.update({"out": options["--out"], "out_bytes": len(data), "written": hi_ids + bi_ids,
-                   "changelog": "%s %s wrote %s and %s (board %s)." % (NAME, __version__, id_runs(hi_ids),
-                                                                     id_runs(bi_ids), draft["fzz"]["name"])})
+                   "changelog": "%s %s %s (%s)." % (NAME, __version__, "; ".join(segments) or "changed nothing", what)})
+    if step != "board":
+        output.update({"overwritten": sorted(overwritten), "amended": sorted(amended_ids),
+                       "deleted": delete_hi + delete_bi})
     return 0
 
 
@@ -1093,21 +1732,29 @@ def write_new(path, text):
     return len(data)
 
 
+DRAFTERS = {"draft": make_draft, "part": make_part_draft, "change": make_change_draft, "convert": make_convert_draft}
+
+
 def run(step, options, paths, output):
     """Do one step; fill output; return the exit code."""
-    if step == "draft":
+    if step in DRAFTERS:
         if os.path.exists(options["--out"]):
             raise Stop(2, "the output file %s exists already" % options["--out"])
-        _record, draft, problems = make_draft(paths[0], options)
+        _record, draft, problems = DRAFTERS[step](paths[0], options)
         output["problems"] = problems
         if problems:
             return 1
         output["out_bytes"] = write_new(options["--out"], json.dumps(draft, indent=1, ensure_ascii=False,
                                                                      sort_keys=True) + "\n")
         output["out"] = options["--out"]
-        output["counts"] = {"hardware_items": 1 + len(draft["items"]), "pcb_board_parts": len(draft["parts"]),
+        output["counts"] = {"hardware_items": len(board_rows(draft)) + len(draft["items"]),
+                            "pcb_board_parts": len(draft["parts"]),
                             "cards": len(draft["cards"]), "links": len(draft["links"])}
+        if draft.get("board_existing"):
+            output["counts"]["hardware_items"] -= 1
         output["cards"] = [{"id": card["id"], "reasons": card["reasons"]} for card in draft["cards"]]
+        if "changes" in draft:
+            output["changes"] = draft["changes"]
         return 0
     if step == "form":
         draft = read_draft(options["--draft"])
@@ -1148,10 +1795,12 @@ def main(argv, out=print):
         for problem in output["problems"]:
             out("not written: %s%s: %s" % (problem["id"], " " + problem["column"] if problem["column"] else "",
                                            problem["problem"]))
-    elif step == "draft":
+    elif step in DRAFTERS:
         counts = output["counts"]
         out("draft written to %s: %d hardware item, %d board part rows, %d cards, %d links"
             % (output["out"], counts["hardware_items"], counts["pcb_board_parts"], counts["cards"], counts["links"]))
+        for change in output.get("changes", []):
+            out("change: %s" % change)
         for card in output["cards"]:
             out("card %s: %s" % (card["id"], "; ".join(card["reasons"])))
     elif step == "form":
@@ -1159,7 +1808,7 @@ def main(argv, out=print):
                                            output["out_bytes"]))
     else:
         out("record written to %s, %d bytes; rows %s" % (output["out"], output["out_bytes"],
-                                                        ", ".join(output["written"])))
+                                                        ", ".join(output["written"]) or "none added"))
         out("Changelog: %s" % output["changelog"])
     return code
 
