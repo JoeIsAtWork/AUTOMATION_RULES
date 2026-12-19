@@ -10,10 +10,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-12 17:15 |
-| Rules at last save | AIUPR-1.78, SHA-256 0b1b86119c557d0870564dd95104bdd3c07610b1b232b887a651d766bb99b9f4 |
+| Last saved | 2026-12-19 00:13 |
+| Rules at last save | AIUPR-1.88, SHA-256 18e239f55ba688d59e8d4a4e112358095e806b263387fce7e7470d03e9b32c9b |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rules 12 and 24; the command table), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
-| Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55); Owner RULES-014 (Done, AIUPR-1.73) |
+| Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55); Owner RULES-014 (Done, AIUPR-1.73); Owner REQ-005 (Open) |
 
 ## Idea
 
@@ -61,6 +61,7 @@ PCB board parts (`BI-`), one row per board, part and label:
 - Board ID and Part ID are Hardware items IDs.
 - Rows with the same Board ID, Part ID and Label are one row: identical parts on a board share it (for example five identical resistors: Qty 5, Refs `R1, R2, R3, R4, R5`).
 - Label is Fritzing's "part number" text word for word (for example `TO GIGA TALK HEADER`), or `none`. The same part with two labels on one board is two rows (for example the Camdenboss CTB0158-4 terminal block at J14, `TO GIGA TALK HEADER`, and at J17, `NANO & DRIVER HEADER`) [V] `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz`.
+- When the "part number" text is used as the Part MFR Number (no spaces, and it appears in the part's Fritzing ID or title), the Label is `none`: a Label holds only the owner's own wording. For example U4: Part MFR Number `MAX3490EPA`, Label `none` (the owner, 2026-12-19 00:04).
 - Qty is how many of that part, with that label, the board holds; Refs are their board designators from the `.fzz`.
 - Notes: `none`; notes on what each part does are not needed.
 - Each board has its own rows, because each has its own Refs and Qty; the part's details are written once, in its Hardware items row, never in the board rows.
@@ -88,6 +89,9 @@ Expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` [V] the file's inst
 - Q1 and Q2: the same Fritzing part with two labels (`5-12v To 3.3v Buck Converter`, `12v To 5v Buck Converter`): two items.
 - U3: the SN74AHCT125N socket with its chip is one item (the owner, 2026-12-09); Part Type `ask`.
 - MH1 to MH4: skipped.
+- U4 (`MAX3490EPA`): one item, Part MFR Number `MAX3490EPA`, Label `none` (the owner, 2026-12-19 00:04); Part Type `microcontroller` from the lookup table.
+- R8 (`120`): one item, written `120Ω`.
+- In all: 11 Hardware items rows (the board, 83.43 x 56.83 mm, 2 layers, included) and 13 PCB board parts rows, with one card (U3, Part Type `ask`); also skipped: Breadboard1, the five socket sub-parts (`Part1`, `U1_1` to `U1_4`) and every silkscreen text [V] the file's instances and the DATA files at commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230`, read by script 2026-12-19 00:00 to 00:09.
 
 Adding a part that is not on a board (from a shop link or the owner's text; the owner, 2026-12-10):
 - Command `AIUPR - ADD HARDWARE: <anything>`: the text after the colon can be a link only, a title and description with no link, or a title only (the owner, 2026-12-10 11:47). Standing approval, an exception to section 2 rule 12, for this one product only: the AI reads the owner's link without asking; when there is no link, or the page can't be read, it may use up to 3 other sources (search or page read), the maker's own site first. Read only, no downloads; facts are used only on an exact match, otherwise the owner's words stand; every source used is named in Notes; when nothing matches exactly, the editable form is filled from the owner's text. Any source beyond those 3 still needs a Yes first.
@@ -190,7 +194,7 @@ Order of work:
 | 2 | Yes | Rules change: the new tables, script-only writing, the record template, the lookup file in `DATA/` as the owner's file outside the manifest check, no hardware file at checkpoints | AIUPR_Rules |
 | 3 | Yes | The lookup-table scan script (built into the Page Creator, D-046) | MediaWiki_Hardware_Page_Creator |
 | 4 | Yes | Page Creator menu: update the lookup table, or push it only | MediaWiki_Hardware_Page_Creator |
-| 5 | No | `hardware_add.py` with its `.fzz` reader, the JSON form exchange, board updates and record conversion, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables; after step 9 | AIUPR_Scripts |
+| 5 | No | `hardware_add.py` with its `.fzz` reader, the JSON form exchange, board updates and record conversion, and the `record_core.py`, `record_check.py` and `hardware_build.py` updates for the new tables; after step 9 | ~~AIUPR_Scripts~~ AIUPR_Scripts; requested as Owner REQ-005 (Open, 2026-12-19 00:09) **(Edited By: Claude 2026-12-19 00:13)** |
 | 6 | No | Convert the current records to the new tables, with `hardware_add.py` | Each project's chat |
 | 7 | No | The import, on the owner's PC, reads the new hardware file | MediaWiki_Hardware_Page_Creator |
 | 8 | Yes | The Overrides file, kept by the lookup-table run (Page Creator v3.17.0, DATA commit `52e03fbd1f0f3ea97658631a2c0cd63dc05e5230`) | MediaWiki_Hardware_Page_Creator |
@@ -339,6 +343,8 @@ Request text for step 9, to send as it is:
 AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Order of work step 9): Fritzing ID column, Part URL full path, Part Type from the Overrides file and case, linking order, PCB tab only and what is skipped, Refs none for hand-wired parts, deleting unused items and BI- rows; AIUPR - ADD HARDWARE: command, with standing approval to read the owner's link and up to 3 other sources; editable form always first for parts the owner enters; board form with cards only for components that need an answer, board components In use; see BRAINSTORM/Hardware_Tables Decided
 ```
 
+Step 5 requested as Owner REQ-005 (2026-12-19 00:09; `SCRIPTS_REQUESTS/Owner_REQ-005.md`, commit `71fa5f227c0601358ad0a95c1c7c2e2388e24d4f`), checked against AIUPR-1.88, with the full expected rows for `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` and a test that the two old-format records give the same `record_check.py` and `hardware_build.py` output as on SCR-1.27. Next: AIUPR_Scripts takes up Owner REQ-005; then step 6 (convert each record, when the owner asks in its own project) and step 7 (the Page Creator import).
+
 ## References
 
 | File | Size | SHA-256 | Git SHA | Why |
@@ -378,3 +384,4 @@ AIUPR - REQUEST RULES: Hardware_Tables answers of 2026-12-09 and 2026-12-10 (Ord
 - 2026-12-12 15:16 by Claude (Opus 5.5): Step 9 done: Owner RULES-014 became AIUPR-1.73, and the rules audit's fixes AIUPR-1.74; Became gets Owner RULES-014; Order of work step 9 marked Yes; Next step names step 5 next; the audit line in Next step is struck and corrected (4 versions, not 3; the audit ran on AIUPR-1.73). Decided gets the audit's additions now in the rules (values from the checkpoint `.fzz`, Images and drawings rows kept as Removed, Qty and Refs by amendment, a missing old `.fzz` stops the script, deleted IDs in the Changelog) and the rules chat's answers (`BI-` Notes `none`, `u` not micro). Rules at last save set to AIUPR-1.76. Reference files: none added, replaced or removed.
 - 2026-12-12 16:59 by Claude (Opus 5.5): No change to the design since the 15:16 save. Checked against AIUPR-1.77 and SCR-1.21 (2026-12-12 16:57): rules 4b, 4c, 14j and 15c are word for word as in AIUPR-1.72, and the only script change since SCR-1.19 besides `rules_check.py` is `record_core.py` 2.5.0 (no rule 8a warning for a pointer value, Owner REQ-003), so unconverted records work as before; Owner RULES-018 and RULES-019 don't touch these tables. Rules at last save set to AIUPR-1.77. Reference files: none added, replaced or removed.
 - 2026-12-12 17:15 by Claude (Opus 5.5): No change to the design. AIUPR-1.78 (Owner RULES-020: a topic's State changes only by BRAINSTORM CLOSE or when the owner names it) doesn't touch these tables; rules 4b, 4c, 14j and 15c are still word for word as in AIUPR-1.72. Rules at last save set to AIUPR-1.78. Reference files: none added, replaced or removed.
+- 2026-12-19 00:13 by Claude (Opus 5.5): Step 5 requested as Owner REQ-005 (commit `71fa5f2`); Became gets Owner REQ-005 (Open); Decided gets the owner's Label decision (2026-12-19 00:04: "part number" text used as the Part MFR Number gives Label `none`) and the full expected rows for the reference `.fzz` (U4, R8, totals); Order of work step 5 names the request; Next step names what follows. Rules at last save set to AIUPR-1.88. Reference files: none added, replaced or removed.
