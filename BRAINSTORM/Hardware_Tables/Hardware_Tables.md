@@ -10,10 +10,10 @@ Anything an AI wrote without [M] or [A] is a verified fact.
 | Created By | Claude (Opus 5.5) |
 | State | Open |
 | Started | 2026-12-07 15:27 |
-| Last saved | 2026-12-19 01:35 |
+| Last saved | 2026-12-19 01:57 |
 | Rules at last save | AIUPR-1.88, SHA-256 18e239f55ba688d59e8d4a4e112358095e806b263387fce7e7470d03e9b32c9b |
 | Affects | AIUPR rules (section 5 Record format rules 4, 4b, 4c, 4g, 4h, 4j, 4l, 7, 14 and 15, the Hardware, PCB boards, Hardware items and PCB board parts tables; section 2 rules 12 and 24; the command table), the record template, the shared scripts (`record_core.py`, `record_check.py`, `hardware_build.py`, a new `hardware_add.py`), the archive rule (section 5 Record format rule 17a), the owner's `DATA/Fritzing_Part_Overrides.md` |
-| Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55); Owner RULES-014 (Done, AIUPR-1.73); Owner REQ-005 (Done, SCR-1.30) |
+| Became | Owner RULES-001 (Done, AIUPR-1.53); MediaWiki_Hardware_Page_Creator RULES-006 (Done, AIUPR-1.55); Owner RULES-014 (Done, AIUPR-1.73); Owner REQ-005 (Done, SCR-1.30); Owner REQ-006 (Open) |
 
 ## Idea
 
@@ -347,6 +347,8 @@ Step 5 requested as Owner REQ-005 (2026-12-19 00:09; `SCRIPTS_REQUESTS/Owner_REQ
 
 Step 5 is done: Owner REQ-005 is Done in SCR-1.28 to SCR-1.30 (`record_core.py` 2.6.0, `record_check.py` 1.5.0, `hardware_build.py` 1.5.0, `hardware_add.py` 1.1.0; SCR-1.30 commit `22a1f3276b0faf328fa401e049a71b4b9af8dbb5`) [V] the request's State cell and `SCRIPTS/MANIFEST.md` at commit `d7690fdb9c848d341acb3953a98ca7f01062bc71`. Acceptance tests run by Claude (Opus 5.5) on SCR-1.30, 2026-12-19 01:34: (a) `hardware_add.py draft` on `refs/DRIVER_SN74AHCT125N__MAX3490EPA.fzz` with the record template and DATA at that commit gave 11 Hardware items rows and 13 PCB board parts rows as in Decided, U4 with Part MFR Number `MAX3490EPA` and Label `none`, and one card (U3, Part Type `ask`); L2, passed; only the `draft` step was run, not `form` or `write`. (b) `record_check.py` and `hardware_build.py` on `refs/PROJECT_Rotary_Table.md` and `refs/PROJECT_Thermocouple_Reader.md` gave the same output as on SCR-1.27 apart from the script version numbers, the hardware files the same apart from their Script line; L2, passed. Next: step 6, converting each record with `hardware_add.py convert`, in each project's own chat when the owner asks there; and step 7, the Page Creator import reading the new hardware file.
 
+Owner REQ-006 (2026-12-19 01:54; `SCRIPTS_REQUESTS/Owner_REQ-006.md`, commit `1606d6e59edd085489626a96d18c689821c2327c`) asks for the header of `hardware_add.py` to describe everything the script does, behavior unchanged, so an AI reading only the header can say what each step will draft, ask and write. The 1.1.0 header leaves out, among other things, how `convert` sets a converted HW- row's Status: the code gives it the Status word its current State starts with, so Removed stays Removed, and a card when there is none [V] `hardware_add.py` 1.1.0, `make_convert_draft`, SCR-1.30. Step 6 doesn't wait for it.
+
 ## References
 
 | File | Size | SHA-256 | Git SHA | Why |
@@ -388,3 +390,4 @@ Step 5 is done: Owner REQ-005 is Done in SCR-1.28 to SCR-1.30 (`record_core.py` 
 - 2026-12-12 17:15 by Claude (Opus 5.5): No change to the design. AIUPR-1.78 (Owner RULES-020: a topic's State changes only by BRAINSTORM CLOSE or when the owner names it) doesn't touch these tables; rules 4b, 4c, 14j and 15c are still word for word as in AIUPR-1.72. Rules at last save set to AIUPR-1.78. Reference files: none added, replaced or removed.
 - 2026-12-19 00:13 by Claude (Opus 5.5): Step 5 requested as Owner REQ-005 (commit `71fa5f2`); Became gets Owner REQ-005 (Open); Decided gets the owner's Label decision (2026-12-19 00:04: "part number" text used as the Part MFR Number gives Label `none`) and the full expected rows for the reference `.fzz` (U4, R8, totals); Order of work step 5 names the request; Next step names what follows. Rules at last save set to AIUPR-1.88. Reference files: none added, replaced or removed.
 - 2026-12-19 01:35 by Claude (Opus 5.5): Owner REQ-005 Done in SCR-1.30; Became updated; Order of work step 5 marked done; Next step gets the acceptance test results on SCR-1.30 (draft step and old-record outputs, both passed) and names steps 6 and 7. Reference files: none added, replaced or removed.
+- 2026-12-19 01:57 by Claude (Opus 5.5): Owner REQ-006 posted (the hardware_add.py header to describe everything the script does); Became gets Owner REQ-006 (Open); Next step names it. Reference files: none added, replaced or removed.
