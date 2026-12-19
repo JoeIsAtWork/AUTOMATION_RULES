@@ -2,8 +2,8 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    hardware_build.py
-# Version: 1.4.0
-# Date:    2026-12-07
+# Version: 1.5.0
+# Date:    2026-12-19
 # Usage:   python3 -I hardware_build.py --out "<HARDWARE_X.md>" [--this-save "<C-nnn>"]
 #                  [--previous "<previous PROJECT_X.md>"] "<PROJECT_X.md>"
 #            --out     the output file; it must not exist yet. Name it
@@ -12,13 +12,17 @@
 #            --this-save, --previous  as for record_check.py 1.4.0: which
 #                      Hardware rows count as changed since the previous
 #                      save (record_core.hardware_form_findings).
-#          Needs record_core.py 2.3.0 or later in the same folder.
+#          Needs record_core.py 2.6.0 or later in the same folder.
+# Runs at: only on the owner's PC, by the Page Creator; never at AIUPR -
+#          CHECKPOINT [V] AIUPR-1.88 section 10, checkpoint .zip rule 7.
 # Output:  line 1: one JSON object (keys sorted); then a short text summary.
 # Exit:    0 file written; 1 not written, because the record defines an ID
 #          twice, a cell points to notes that aren't there, or a row that
 #          starts with "Shop: " doesn't follow rule 4b ("not_rule_4b"), or a
-#          row fails the row checks ("rule_4b_problems", see below);
-#          2 could not run.
+#          row fails the row checks ("rule_4b_problems", see below); in a
+#          converted record, also when a Hardware or PCB boards section is
+#          not frozen ("not_frozen") or a rule 14k check fails
+#          ("rule_14k_problems"); 2 could not run.
 # History: 1.0.0  2026-12-07  First version (AIUPR_Scripts UPD-065,
 #                             UPD-068, MediaWiki_Hardware_Page_Creator
 #                             REQ-001).
@@ -46,6 +50,14 @@
 #                             before writing, --this-save and --previous
 #                             (MediaWiki_Hardware_Page_Creator REQ-006 part
 #                             2, AIUPR_Scripts UPD-074). Claude (Opus 5.5)
+#          1.5.0  2026-12-19  A converted record (one with ## Hardware
+#                             items): Hardware is the Hardware items rows,
+#                             PCB board items the PCB board parts rows;
+#                             Hardware shops and PCB boards are left out;
+#                             Project, Notes and Pointers kept. Records not
+#                             converted are written as by 1.4.0 (Owner
+#                             REQ-005 part 3, AIUPR_Scripts UPD-087,
+#                             SCR-1.28). Claude (Opus 5.5)
 """Write the hardware file of a project record, for a program to read.
 
 MediaWiki_Hardware_Page_Creator REQ-001 asks for "every Hardware and PCB
@@ -128,6 +140,29 @@ the exit code is 1. Older rows ("pre-1.48") are passed through as written
 and nothing in them is guessed: Maker and Part number are EMPTY, Source
 notes is the whole Source cell, and they get no shop rows.
 
+Converted records (1.5.0; Owner REQ-005 part 3): a record with a
+## Hardware items section was converted by hardware_add.py [V] AIUPR-1.88
+section 5, Record format rules 4g, 4h and 15c. Its file holds the tag
+legend, the title, then exactly five tables:
+  ## Project              as above
+  ## Hardware             ITEM_COLUMNS: the Hardware items columns
+  ## PCB board items      BOARD_PART_COLUMNS: the PCB board parts columns
+  ## Notes                as above
+  ## Pointers             as above
+Each cell is at its current value, read as above (a Hardware items cell is
+overwritten in place, rule 4l, so it is usually its text as written; a Qty
+or Refs cell may hold amendments, rule 8). A row with a "### <ID> notes"
+block under its ledger also gets that block in ## Notes and one Pointers
+row: ID, Column "Notes", the ID, Kind "block" (rule 4l puts added Notes text
+there without a pointer in the cell), unless a cell of the row already
+points to it. The frozen Hardware and PCB boards sections are not read.
+Before writing: a ## Hardware or ## PCB boards section without the frozen
+line (rule 15c) is named under "not_frozen", and each rule 14k finding
+(record_core 2.6.0) is one entry of "rule_14k_problems"; then nothing is
+written and the exit code is 1. These two JSON keys, "converted" and the
+converted counts are only in the output of a converted record, so a record
+not converted gives the same output as with 1.4.0, apart from versions.
+
 The record is opened for reading only; the one file written is --out, which
 must be new. No clock, no network, standard library only.
 """
@@ -142,9 +177,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 NAME = "hardware_build.py"
-CORE_NEEDED = (2, 3)
+CORE_NEEDED = (2, 6)
 USAGE = ('usage: python3 -I hardware_build.py --out "<HARDWARE_X.md>" [--this-save "<C-nnn>"] '
          '[--previous "<previous PROJECT_X.md>"] "<PROJECT_X.md>"')
 LEGEND = ("<!--\nFact tags: [V] verified (source named) | [M] from memory, NOT verified | "
@@ -162,6 +197,9 @@ PCB_COLUMNS = ("ID", "File", "Board", "Size (W x H)", "Layers", "State")
 PCB_ITEM_COLUMNS = ("ID", "Item", "Value")
 NOTES_COLUMNS = ("Notes ID", "Value")
 POINTER_COLUMNS = ("ID", "Column", "Notes ID", "Kind")
+# [V] AIUPR-1.88 section 5, the ledger table (via record_core 2.6.0).
+ITEM_COLUMNS = next(l.columns for l in core.TEMPLATE_LEDGERS if l.section == core.ITEMS_LEDGER)
+BOARD_PART_COLUMNS = next(l.columns for l in core.TEMPLATE_LEDGERS if l.section == core.BOARD_PARTS_LEDGER)
 # The record's column names [V] AIUPR-1.48 section 5, Record format rule 4.
 HW_SOURCE = {"Part": "Part", "Where": "Where", "Power": "Power", "What it does": "What it does", "State": "State"}
 HW_MAKER = "Maker / part number"
@@ -361,6 +399,57 @@ def project_rows(record, reader):
             ["Script", "%s %s, record_core %s" % (NAME, __version__, core.__version__)]]
 
 
+def item_rows(record, reader, title, columns, state_column):
+    """The rows of one converted ledger at their current value, and the
+    notes blocks under it (see the module docstring)."""
+    section = next((s for s in record.sections(level=2) if s.name == title), None)
+    rows = []
+    if section is None:
+        return rows
+    blocks = set(child.title.strip() for child in section.children)
+    for tbl in section.tables()[:1]:
+        names = column_index(tbl.header)
+        for row in tbl.rows:
+            cells = list(row.cells)
+            row_id = core.visible_text(cells[0]).strip() if cells else ""
+            rows.append([row_id] + [reader.value(row_id, name, cell(cells, names, name), name == state_column)
+                                    for name in columns[1:]])
+            name = "%s notes" % row_id
+            if name in blocks and not any(entry[0] == row_id and entry[2] == row_id for entry in reader.pointers):
+                reader.pointers.append([row_id, "Notes", row_id, "block"])
+                if row_id not in [entry[0] for entry in reader.notes]:
+                    reader.notes.append([row_id, block_text(record, reader.blocks[name])])
+    return rows
+
+
+def is_converted(record):
+    """True when the record has a ## Hardware items section."""
+    return any(s.name == core.ITEMS_LEDGER for s in record.sections(level=2))
+
+
+def build_converted(record, output):
+    """The file of a converted record, or None when a pointer can't be
+    followed."""
+    reader = Reader(record)
+    project = project_rows(record, reader)
+    items = item_rows(record, reader, core.ITEMS_LEDGER, ITEM_COLUMNS, "Status")
+    parts = item_rows(record, reader, core.BOARD_PARTS_LEDGER, BOARD_PART_COLUMNS, "")
+    output["multiline_cells"] = reader.multiline
+    output["missing_notes"] = reader.missing
+    output["counts"] = {"hardware_items": len(items), "pcb_board_parts": len(parts), "notes": len(reader.notes),
+                        "pointers": len(reader.pointers)}
+    if reader.missing:
+        return None
+    name = project[0][1] or (record.title[len("PROJECT_"):] if record.title.startswith("PROJECT_") else record.title)
+    out = [LEGEND, "# HARDWARE_%s" % name]
+    for heading, columns, rows in (("Project", PROJECT_COLUMNS, project), ("Hardware", ITEM_COLUMNS, items),
+                                   ("PCB board items", BOARD_PART_COLUMNS, parts),
+                                   ("Notes", NOTES_COLUMNS, reader.notes),
+                                   ("Pointers", POINTER_COLUMNS, reader.pointers)):
+        out += ["", "## %s" % heading, ""] + table(columns, rows)
+    return "\n".join(out) + "\n"
+
+
 def build(record, output):
     """Return the file's text, or None when a pointer can't be followed."""
     reader = Reader(record)
@@ -433,13 +522,26 @@ def run(path, options, output):
         if reason:
             output["error"] = "--previous: %s" % reason
             return 2
-    text = build(record, output)
+    converted = is_converted(record)
+    if converted:
+        output["converted"] = True
+        text = build_converted(record, output)
+        frozen = core.frozen_sections(record)
+        output["not_frozen"] = [s.name for s in record.sections(level=2)
+                                if s.name in core.FROZEN_SECTIONS and s.name not in frozen]
+        output["rule_14k_problems"] = [{"line": f.line, "problem": f.text}
+                                       for f in core._hardware_items_findings(record)]
+    else:
+        text = build(record, output)
     output["record_bytes"] = record.size
-    output["rule_4b_problems"] = row_problems(record, output, this_save, previous)
+    if not converted:
+        output["rule_4b_problems"] = row_problems(record, output, this_save, previous)
     if twice:
         output["defined_twice"] = twice
         return 1
     if text is None or output["not_rule_4b"] or output["rule_4b_problems"]:
+        return 1
+    if converted and (output["not_frozen"] or output["rule_14k_problems"]):
         return 1
     if os.path.exists(options["out"]):
         output["error"] = "the output file %s exists already" % options["out"]
@@ -483,6 +585,17 @@ def main(argv, out=print):
                 % (output["path"], row["id"], row["column"]))
         for row in output["rule_4b_problems"]:
             out("%s:%d: not written: %s: %s" % (output["path"], row["line"], row["id"], row["problem"]))
+        for name in output.get("not_frozen", []):
+            out("%s: not written: the record is converted, but ## %s has no frozen line (Record format rule 15c)"
+                % (output["path"], name))
+        for row in output.get("rule_14k_problems", []):
+            out("%s:%d: not written: rule 14k: %s" % (output["path"], row["line"], row["problem"]))
+    elif output.get("converted"):
+        counts = output["counts"]
+        out("%s: hardware file of a converted record written to %s, %d bytes: %d hardware item, %d board part, "
+            "%d notes, %d pointer rows" % (output["path"], output["out"], output["out_bytes"],
+                                           counts["hardware_items"], counts["pcb_board_parts"], counts["notes"],
+                                           counts["pointers"]))
     else:
         counts = output["counts"]
         out("%s: hardware file written to %s, %d bytes: %d hardware, %d shop, %d board, %d board item, %d notes, "

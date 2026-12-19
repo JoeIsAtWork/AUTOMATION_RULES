@@ -2,8 +2,8 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_check.py
-# Version: 1.4.0
-# Date:    2026-12-07
+# Version: 1.5.0
+# Date:    2026-12-19
 # Usage:   python3 -I record_check.py [--summary] [--lines "<a,b-c>"] [--ids "<ID,ID>"]
 #                  [--by "<who>"] [--when "YYYY-MM-DD HH:MM"]
 #                  [--archive "<PROJECT_X_ARCHIVE.md>"] [--this-save "<C-nnn>"]
@@ -36,11 +36,18 @@
 #                      define, whatever its Date. Without it, a record that
 #                      gets item j gets one warning line. Only with one
 #                      record.
+#            --previous and --this-save together: every Hardware items
+#                      (HI-) or PCB board parts (BI-) row new, changed or
+#                      gone since the previous record that this save's
+#                      Changelog row doesn't name is a "hand edit" finding
+#                      (Record format rule 4i; record_core 2.6.0). A record
+#                      with such rows checked without both gets one warning
+#                      line.
 #          A record under AIUPR-1.41 or later also gets one warning line for
 #          each amendment that may not hold its cell's complete value
 #          (Record format rule 8a): "line <n>: ...". Warnings don't change
 #          the exit code; --lines and --ids select them as they do findings.
-#          Needs record_core.py 2.1.0 or later in the same folder.
+#          Needs record_core.py 2.6.0 or later in the same folder.
 # Output:  line 1: one JSON object (keys sorted); then a short text summary.
 # Exit:    0 passed, 1 findings, 2 could not run (bad arguments, a file that
 #          can't be read or is not a project record), 3 a finding that stops
@@ -76,6 +83,13 @@
 #          1.4.0  2026-12-07  --previous (MediaWiki_Hardware_Page_Creator
 #                             REQ-006, AIUPR_Scripts UPD-074); needs
 #                             record_core 2.3.0. Claude (Opus 5.5)
+#          1.5.0  2026-12-19  Owner REQ-005 part 2 (AIUPR_Scripts UPD-087,
+#                             SCR-1.28): the rule 14k checks, frozen
+#                             sections skipped and hand edits come from
+#                             record_core 2.6.0; a warning when HI-/BI- rows
+#                             are checked without --previous and
+#                             --this-save; needs record_core 2.6.0.
+#                             Claude (Opus 5.5)
 """Format check for project records (AIUPR-1.39 section 5, Record format rule 14).
 
 The files are opened for reading only. Nothing in this program writes,
@@ -94,10 +108,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 NAME = "record_check.py"
 # The oldest record_core.py this file works with.
-CORE_NEEDED = (2, 3)
+CORE_NEEDED = (2, 6)
 _WHEN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}")
 _RECORD_NAME = re.compile(r"(PROJECT_.+)\.md", re.IGNORECASE)
 _LINES = re.compile(r"[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*")
@@ -287,6 +301,10 @@ def check_file(path, options):
             and version_found >= core.HARDWARE_1_50_FROM and core.hardware_row_infos(record)):
         warnings.append("check item j can't see a new Hardware row dated before the previous save; give the "
                         "record as it was then with --previous")
+    if ((previous is None or this_save is None) and result["template"] is not None
+            and (core.ledger_rows(record, core.ITEMS_LEDGER) or core.ledger_rows(record, core.BOARD_PARTS_LEDGER))):
+        warnings.append("Hardware items and PCB board parts rows changed by hand can't be seen; give the record as "
+                        "it was at the previous save with --previous and this save's Changelog row with --this-save")
     shown = findings
     chosen = selected_lines(record, options, warnings)
     for line, text in core.partial_amendments(record):

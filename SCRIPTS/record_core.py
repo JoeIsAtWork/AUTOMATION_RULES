@@ -2,8 +2,8 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    record_core.py
-# Version: 2.5.0
-# Date:    2026-12-12
+# Version: 2.6.0
+# Date:    2026-12-19
 # Usage:   import record_core as core   (record_check.py does this)
 #          record = core.read_record(r"C:\path\PROJECT_My_Project.md")
 #          Not run on its own (2.0.0 has no command line).
@@ -234,6 +234,18 @@
 #                             complete value, in place of the shorter or
 #                             words-kept warning (_LINE_POINTER). "See ###"
 #                             amendments stay skipped. Claude (Opus 5.5)
+#          2.6.0  2026-12-19  Owner REQ-005 part 2 (AIUPR_Scripts UPD-087,
+#                             SCR-1.28): the Hardware items (HI-) and PCB
+#                             board parts (BI-) ledgers and sections of
+#                             AIUPR-1.88; the Record format rule 14k checks
+#                             ("hardware items"); a Hardware or PCB boards
+#                             section frozen at conversion (rule 15c) is
+#                             skipped; a deleted HI-/BI- ID named in the
+#                             Changelog is not a missing ID; with this_save
+#                             and previous, an HI-/BI- row new, changed or
+#                             gone since the previous record that this
+#                             save's Changelog row doesn't name is a "hand
+#                             edit" (rule 4i). Claude (Opus 5.5)
 """Parser and format check shared by the AIUPR scripts.
 
 Reads one project record (a Markdown file) and returns its sections and the
@@ -254,7 +266,7 @@ import zipfile
 from bisect import bisect_right
 from dataclasses import dataclass, field
 
-__version__ = "2.5.0"
+__version__ = "2.6.0"
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -945,12 +957,16 @@ FINDING_SIZE = "size"
 # stops the save (Record format rule 14j).
 FINDING_HARDWARE_FORM = "hardware form"
 FINDING_BOARD_MATCH = "board match"
+# AIUPR-1.88 Record format rules 14k and 4i (see _hardware_items_findings and
+# hand_edit_findings). Neither stops the save.
+FINDING_HARDWARE_ITEMS = "hardware items"
+FINDING_HAND_EDIT = "hand edit"
 STOP_KINDS = (FINDING_HARDWARE_FORM,)
 FINDING_KINDS = (FINDING_DUPLICATE, FINDING_MISSING, FINDING_DATE, FINDING_HEADER, FINDING_SECTION,
                  FINDING_COLUMNS, FINDING_ID_FORM, FINDING_STATE, FINDING_AMENDMENT, FINDING_TABLE,
                  FINDING_VERSIONS, FINDING_ENCODING, FINDING_TEMPLATE, FINDING_ONE_TABLE, FINDING_ID_ORDER,
                  FINDING_NOTES, FINDING_LONG_CELL, FINDING_ROUND, FINDING_SIZE, FINDING_HARDWARE_FORM,
-                 FINDING_BOARD_MATCH)
+                 FINDING_BOARD_MATCH, FINDING_HARDWARE_ITEMS, FINDING_HAND_EDIT)
 
 
 @dataclass
@@ -1061,7 +1077,8 @@ SECTION_NAMES_TEMPLATE = (
     ("Safety notes", False),
     ("Brief and project rules", True), ("Folders", False), ("Current versions", True), ("Update list", True),
     ("Request ledger", True), ("Decisions", True), ("Problems and risks", True), ("Review findings", False),
-    ("Error ledger", True), ("Hardware", False), ("PCB boards", False), ("Images and drawings", False),
+    ("Error ledger", True), ("Hardware items", False), ("PCB board parts", False), ("Hardware", False),
+    ("PCB boards", False), ("Images and drawings", False),
     ("Pin map, wiring, settings", False), ("How it works", False), ("Test record", True), ("Sources", True),
     ("Unverified claims", True), ("Changelog", True), ("Fix-the-rules list", True), ("Addendum", True),
     ("Project notes", False),
@@ -1076,9 +1093,28 @@ TEMPLATE_LEDGERS = tuple(FOLDERS_LEDGER_1_34 if ledger.section == "Folders" else
            ("Draft", "Built", "In use", "Retired"), "Board"),
     Ledger("Images and drawings", "IMG-", ("ID", "Date", "File", "What it shows", "For", "State", "By"), "State",
            ("Current", "Out of date", "Removed"), "What it shows"),
+    # [V] rules AIUPR-1.88 section 5 (the ledger table, Record format rules
+    # 4g and 4h): Status takes the place of State in Hardware items (rule 7).
+    Ledger("Hardware items", "HI-", ("ID", "Date", "Part Title", "Part Type", "Part MFR Number", "Part Description",
+                                     "Part Brand Name", "Part URL", "Part Vendor Name", "Part Vendor Number",
+                                     "Part Vendor URL", "Status", "Fritzing ID", "Notes", "By"), "Status",
+           ("Planned", "Have but Waiting", "In use", "Removed"), "Part Title"),
+    Ledger("PCB board parts", "BI-", ("ID", "Date", "Board ID", "Part ID", "Label", "Qty", "Refs", "Notes", "By"),
+           "", (), "Part ID"),
 )
 # The one ledger that may be split into group tables under ### headings.
 GROUPED_LEDGER = "Hardware"
+# AIUPR-1.88 [V] its section 5, Record format rules 4g to 4n, 14k and 15c.
+ITEMS_LEDGER = "Hardware items"
+BOARD_PARTS_LEDGER = "PCB board parts"
+BOARD_PART_TYPE = "PCB board"
+BOARD_FILE_END = ".fzz"
+# The two sections frozen at conversion, and the comment line directly under
+# each heading (rule 15c).
+FROZEN_SECTIONS = ("Hardware", "PCB boards")
+_FROZEN_MARK = re.compile(r"<!-- Frozen at (C-[0-9]{3,}); converted to HI-/BI- rows -->")
+# Changelog text naming a run of IDs, "HI-001 to HI-011" (hand_edit_findings).
+_ID_RUN = re.compile(r"(?<![\w-])((?:HI|BI)-)([0-9]{3,}) to \1([0-9]{3,})(?![\w-])")
 # AIUPR-1.50 [V] its section 5, Record format rules 4b, 4c and 14j: the
 # Hardware state word "Have but Waiting", check item j and the board match.
 HARDWARE_1_50_FROM = (1, 50)
@@ -2599,7 +2635,7 @@ def hardware_row_infos(record, record_section=None):
     date ("YYYY-MM-DD HH:MM" or "" when the Date cell can't be read that
     way) and times (the Date and every amendment time in the row)."""
     hardware = record_section or next((s for s in record.sections(level=2) if s.title == "Hardware"), None)
-    if hardware is None:
+    if hardware is None or (record_section is None and "Hardware" in frozen_sections(record)):
         return []
     start = amendment_rules_from(record)
     blocks = notes_blocks(record)
@@ -2719,6 +2755,148 @@ def _hardware_findings(record, this_save=None, previous=None, archive=None):
     return findings
 
 
+def frozen_sections(record):
+    """Return {title: C-ID} for each ## Hardware or ## PCB boards section
+    frozen at conversion: its first block, blank lines skipped, is exactly
+    the line "<!-- Frozen at <C-ID>; converted to HI-/BI- rows -->"
+    (Record format rule 15c). The scripts skip such a section."""
+    frozen = {}
+    for section in record.sections(level=2):
+        if section.title not in FROZEN_SECTIONS:
+            continue
+        first = next((block for block in section.blocks if block.kind != KIND_BLANK), None)
+        if first is not None and first.kind == KIND_COMMENT and len(first.lines) == 1:
+            found = _FROZEN_MARK.fullmatch(first.lines[0].strip())
+            if found:
+                frozen.setdefault(section.title, found.group(1))
+    return frozen
+
+
+def _frozen_lines(record):
+    """Return [(first line, last line)] of what is under each frozen
+    section's heading."""
+    frozen = frozen_sections(record)
+    return [(section.line + 1, section.last_line) for section in record.sections(level=2)
+            if section.title in frozen]
+
+
+def _squash(text):
+    """Text compared ignoring case and spaces (Record format rule 4j)."""
+    return re.sub(r"\s+", "", visible_text(text)).casefold()
+
+
+def ledger_rows(record, section_title):
+    """Return one dict per row of the first table under ## section_title:
+    id, line, cells (column name to the cell as written, stripped) and
+    values (column name to its current value as shown, Record format rules
+    8b and 8d). Empty when the record has no such section."""
+    section = next((s for s in record.sections(level=2) if s.title == section_title), None)
+    if section is None or section.title in frozen_sections(record):
+        return []
+    start = amendment_rules_from(record)
+    rows = []
+    for table in section.tables()[:1]:
+        names = [visible_text(cell).strip() for cell in table.header]
+        for row in table.rows:
+            cells = dict((name, row.cells[index].strip()) for index, name in enumerate(names) if index < len(row.cells))
+            values = dict((name, visible_text(current_cell_value(cell, start)).strip()) for name, cell in cells.items())
+            rows.append({"id": visible_text(row.cells[0]).strip() if row.cells else "", "line": row.line,
+                         "cells": cells, "values": values})
+    return rows
+
+
+def _hardware_items_findings(record):
+    """Record format rule 14k (FINDING_HARDWARE_ITEMS): every BI- Board ID
+    is the ID of an HI- row whose Part Type is "PCB board"; every BI- Part
+    ID is an HI- ID; no two BI- rows have the same Board ID, Part ID and
+    Label; a "PCB board" row's Part MFR Number ends in ".fzz". Part Types,
+    IDs and Labels are compared ignoring case and spaces (rule 4j)."""
+    findings = []
+    items = dict((row["id"], row) for row in ledger_rows(record, ITEMS_LEDGER))
+    board_type = _squash(BOARD_PART_TYPE)
+    for row in items.values():
+        if _squash(row["values"].get("Part Type", "")) == board_type:
+            number = row["values"].get("Part MFR Number", "")
+            if not number.casefold().endswith(BOARD_FILE_END):
+                findings.append(Finding(FINDING_HARDWARE_ITEMS, row["line"], '%s is a %s row, but its Part MFR Number '
+                                        '"%s" does not end in %s' % (row["id"], BOARD_PART_TYPE, number[:60],
+                                                                     BOARD_FILE_END)))
+    seen = {}
+    for row in ledger_rows(record, BOARD_PARTS_LEDGER):
+        board, part, label = (row["values"].get(name, "") for name in ("Board ID", "Part ID", "Label"))
+        if board not in items:
+            findings.append(Finding(FINDING_HARDWARE_ITEMS, row["line"], '%s: the Board ID "%s" is not an HI- row'
+                                    % (row["id"], board[:40])))
+        elif _squash(items[board]["values"].get("Part Type", "")) != board_type:
+            findings.append(Finding(FINDING_HARDWARE_ITEMS, row["line"], '%s: the Board ID %s is a row whose Part Type '
+                                    'is "%s", not %s' % (row["id"], board, items[board]["values"].get("Part Type", "")[:40],
+                                                        BOARD_PART_TYPE)))
+        if part not in items:
+            findings.append(Finding(FINDING_HARDWARE_ITEMS, row["line"], '%s: the Part ID "%s" is not an HI- row'
+                                    % (row["id"], part[:40])))
+        key = (_squash(board), _squash(part), _squash(label))
+        if key in seen:
+            findings.append(Finding(FINDING_HARDWARE_ITEMS, row["line"], "%s has the same Board ID, Part ID and Label "
+                                    "as %s; they are one row" % (row["id"], seen[key])))
+        else:
+            seen[key] = row["id"]
+    return findings
+
+
+def changelog_row(record, row_id):
+    """Return (line, the row's whole text) of one Changelog row, or None."""
+    section = next((s for s in record.sections(level=2) if s.title == "Changelog"), None)
+    for table in (section.tables()[:1] if section is not None else []):
+        for row in table.rows:
+            if row.cells and visible_text(row.cells[0]).strip() == row_id:
+                return row.line, " | ".join(row.cells)
+    return None
+
+
+def changelog_named_ids(text):
+    """Return the set of HI- and BI- IDs a Changelog text names: each ID
+    written out, and every ID of a run written "HI-001 to HI-011"."""
+    named = set(match.group(0) for match in _ID_TOKEN.finditer(text) if id_family(match.group(0)) in ("HI-", "BI-"))
+    for run in _ID_RUN.finditer(text):
+        low, high = int(run.group(2)), int(run.group(3))
+        width = len(run.group(2))
+        named.update("%s%0*d" % (run.group(1), width, number) for number in range(low, high + 1))
+    return named
+
+
+def hand_edit_findings(record, previous, this_save):
+    """FINDING_HAND_EDIT (Record format rule 4i: rows of Hardware items and
+    PCB board parts are written only by hardware_add.py). Every HI- or BI-
+    row that is new, changed (any cell as written differs) or gone since
+    previous, the record as it was at the previous save, must be named in
+    this save's own Changelog row, this_save, where hardware_add.py's
+    Changelog line names the IDs it wrote, overwrote and deleted. A row not
+    named there is a hand edit. An overwrite (rule 4l) and a deletion at a
+    board update (rule 4n) that are named are not findings."""
+    found = changelog_row(record, this_save)
+    if found is None:
+        return []
+    save_line, text = found
+    named = changelog_named_ids(text)
+    findings = []
+    for title in (ITEMS_LEDGER, BOARD_PARTS_LEDGER):
+        before = dict((row["id"], row) for row in ledger_rows(previous, title))
+        now = dict((row["id"], row) for row in ledger_rows(record, title))
+        changes = []
+        for row_id, row in now.items():
+            if row_id not in before:
+                changes.append((row["line"], row_id, "new"))
+            elif row["cells"] != before[row_id]["cells"]:
+                changes.append((row["line"], row_id, "changed"))
+        changes += [(save_line, row_id, "gone") for row_id in before if row_id not in now]
+        for line, row_id, how in changes:
+            if row_id not in named:
+                findings.append(Finding(FINDING_HAND_EDIT, line, "%s is %s since the previous record, but this save's "
+                                        "Changelog row %s does not name it; %s rows are written only by "
+                                        "hardware_add.py (rule 4i)" % (row_id, how, this_save, title)))
+    return findings
+
+
 def _template_findings(record, archive=None):
     """Check a record built from the record template for what the template
     adds to Record format rules 1 to 14.
@@ -2785,6 +2963,12 @@ def check_format(record, archive=None, this_save=None, previous=None):
     Brief and Sources tables, long cells, round closing and the size
     triggers. In such a record a converted row may have the Date "unknown".
 
+    Such a record is also checked for Record format rule 14k
+    (_hardware_items_findings) and, when previous and this_save are both
+    given, for HI- and BI- rows changed by hand (hand_edit_findings). What
+    is under a Hardware or PCB boards heading frozen at conversion is
+    skipped (frozen_sections), apart from IDs defined twice.
+
     From AIUPR-1.50 on, such a record is also checked by _hardware_findings:
     "Have but Waiting" is a Hardware state word, check item j (a finding of
     a kind in STOP_KINDS stops the save) and the board match. this_save is
@@ -2811,10 +2995,16 @@ def check_format(record, archive=None, this_save=None, previous=None):
             first_line[record_id] = line
     families = set(id_family(record_id) for record_id in list(first_line) + list(archived))
     seen_missing = set()
+    changelog = next((s for s in record.sections(level=2) if s.title == "Changelog"), None)
     for line, column, text, is_header in _checked_text(record):
         if not is_header:
+            # A deleted HI- or BI- ID stays named in its save's Changelog row
+            # (Record format rule 4n) and is never reused (rule 5).
+            deleted_ok = changelog is not None and changelog.line < line <= changelog.last_line
             for match in _ID_TOKEN.finditer(text):
                 token = match.group(0)
+                if deleted_ok and id_family(token) in ("HI-", "BI-"):
+                    continue
                 if (token not in first_line and token not in archived and id_family(token) in families
                         and not _AI_NAME_BEFORE.search(text[:match.start()]) and (line, token) not in seen_missing):
                     seen_missing.add((line, token))
@@ -2846,6 +3036,14 @@ def check_format(record, archive=None, this_save=None, previous=None):
                      + _see_notes_findings(record, template_ledgers_for(version), template=True))
         if version >= HARDWARE_1_50_FROM:
             findings += _hardware_findings(record, this_save, previous, archive)
+        findings += _hardware_items_findings(record)
+        if previous is not None and this_save is not None:
+            findings += hand_edit_findings(record, previous, this_save)
+    # A section frozen at conversion is skipped (Record format rule 15c): no
+    # finding inside it counts but an ID defined twice.
+    frozen = _frozen_lines(record)
+    findings = [f for f in findings if f.kind == FINDING_DUPLICATE
+                or not any(first <= f.line <= last for first, last in frozen)]
     # Rows before a Converted line's ID are exempt from rules 7 and 9 as a
     # whole: state words and every date or time finding (Record format rule
     # 15b; AIUPR_Scripts UPD-011).
