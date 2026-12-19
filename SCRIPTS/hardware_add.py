@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    hardware_add.py
-# Version: 1.1.0
+# Version: 1.1.1
 # Date:    2026-12-19
 # Usage:   Step 1, draft a board from its .fzz:
 #            python3 -I hardware_add.py draft --fzz "<board.fzz>" [--name "<upload name>"]
@@ -67,111 +67,377 @@
 #                             record conversion with frozen sections (convert,
 #                             rule 15c) (Owner REQ-005 part 3, UPD-087,
 #                             SCR-1.30). Claude (Opus 5.5)
-"""Write Hardware items (HI-) and PCB board parts (BI-) rows: adding a board.
+#          1.1.1  2026-12-19  Header only: every step, input, column value,
+#                             card, answer line, stop and Changelog text
+#                             described (Owner REQ-006, UPD-088, SCR-1.31);
+#                             behavior unchanged. Claude (Opus 5.5)
+r"""Write Hardware items (HI-) and PCB board parts (BI-) rows.
 
-[V] AIUPR-1.88 section 5, Record format rules 4g to 4o, and the topic
-BRAINSTORM/Hardware_Tables, Decided (where the rules and the topic differ,
-the rules win). This version adds a new board from its .fzz. Parts not on a
-board (AIUPR - ADD HARDWARE), board updates and record conversion came in
-1.1.0 (see "1.1.0 steps" below).
+[V] AIUPR-1.88 section 5, Record format rules 4g to 4o and 15c, section 2
+rules 12a and 24, and the topic BRAINSTORM/Hardware_Tables (where the rules
+and the topic differ, the rules win). This header describes everything the
+script does (Owner REQ-006); every quoted text is printed or written word
+for word, with <...> filled in. "Squashed" means compared ignoring case and
+spaces. "none" is the value written for a value that isn't known.
 
-Reading the .fzz (rule 4m). The .fzz is a zip with one .fz (XML) file. Only
-instances whose pcbView layer is copper0 or copper1 are parts. Skipped, and
-never listed: any instance whose Fritzing ID holds "logo" or "silkscreen"
-(case and spaces ignored), before anything else of it is read; the board
-outline (pcbView layer "board"), which gives the size (its width and height
-properties, in mm, written with one decimal) and layers; every instance on
-another layer (the breadboard, schematic sub-parts, wires, copper fill);
-vias, pads and copper fill by their Fritzing IDs (SKIP_IDS); any part with
-"hole" in its Fritzing ID or title, or "jumper" in its Fritzing ID, title or
-family. More than one board outline stops: nothing is written and the owner
-is asked (exit 1). The title and family come from the lookup file, else
-from the part's .fzp in the .fzz.
+STEPS
+  Step 1 makes a draft (JSON, a working file the owner never sees):
+    draft    a board .fzz: a new board, or an update of a board already in
+             the record (see BOARD UPDATE).
+    part     a part on no board (AIUPR - ADD HARDWARE).
+    change   one HI- row.
+    convert  a record that still has ## Hardware or ## PCB boards.
+  Step 2, form: the web form, or with --text the copy box, from a draft.
+  Step 3, write: the new record, from the draft and the owner's answers.
+  Every step writes exactly one new file, named by --out; the record is never
+  changed. No network; standard library only.
 
-Each part (rules 4g and 4j):
-  - Label: the "part number" property, or none. Part MFR Number: that text
-    when it has no spaces and appears in the Fritzing ID or title (case and
-    spaces ignored); then the Label is none.
-  - Values: the instance's other properties, without "pin spacing",
-    "voltageHigh" and the alternative-value lists (a name that ends in a
-    number and "mm", such as capacitance5mm). A resistance gets "Ω" unless it
-    ends in it. Value test: a capacitance, inductance, voltage or power must
-    end in a digit, an optional space, an optional prefix p, n, µ, m, k or M,
-    then F, H, V or W; one that doesn't gets a card. The values go into Part
-    Description, joined by ", ": resistance, capacitance, inductance,
-    voltage, power first, then the rest in file order; none when there are
-    none.
-  - Part Type: the Overrides file's, else the lookup file's; "ask" or none
-    gives a card. Compared ignoring case and spaces; the record's first
-    spelling is kept.
-  - Part Title: the Overrides Item for a grouped part; otherwise the
-    Fritzing title, except that a part with a resistance takes
-    "<resistance> Resistor" [A] (Fritzing's title of its resistor part holds
-    one fixed value, "220 Ω Resistor", whatever the drawn value).
-  - Fritzing ID: word for word; none for a grouped item.
-  - Status: In use. Brand, URL and vendor cells: none. Notes: "[V] <file>".
-One item per Overrides Item; else per Part MFR Number; else per Fritzing ID,
-values and Label. One BI- row per item and Label, Qty and Refs (natural
-order, ", ") from the file.
+WHICH RECORDS (every step but form)
+  - A file that can't be read: exit 2, "can't read the file: <reason>".
+    Not a record: exit 2 with the reason.
+  - No Template key: exit 2, "the record has no Template key; Hardware items
+    are in records built from the template".
+  - draft, part, change, and write of their drafts: a record whose ## Hardware
+    or ## PCB boards has no frozen line stops with exit 2, "the record still
+    has ## <section>[ and ## <section>], not frozen: it is not converted;
+    convert it first with hardware_add.py convert (Record format rule 15c)".
+  - convert, and write of a convert draft: a record with no ## Hardware and
+    no ## PCB boards that lacks the frozen line, or one that has Hardware
+    items rows already, stops with exit 2, "nothing to convert: the record
+    has no ## Hardware or ## PCB boards that is not frozen, or has Hardware
+    items rows already (Record format rule 15c)".
 
-Linking to items already in the record (rule 4j), first match wins: the
-same Overrides Item (an HI- row with that Part Title and Fritzing ID none);
-the same Part MFR Number; the same Fritzing ID with the same values and
-Label, read from the --board file of a board that uses the item. An item
-with that Fritzing ID on no board gets the card "Same as HI-0xx?". A board
-file that is needed and not given stops the run (exit 2) and names it.
+DATA (draft, part, convert)
+  --data is a folder with Fritzing_Part_Overrides.md (columns Fritzing part
+  ID, Item, Part Type) and Fritzing_Part_ID_LookupTable.md (columns Fritzing
+  part ID, Fritzing title, Family, Part Type). The first table of each file
+  with those columns is read; the first row of a Fritzing part ID (squashed)
+  counts. A file that can't be read, or has no such table: exit 2, "can't
+  read <path>: <reason>" or "<path> has no table with the columns <list>".
 
-The board's own row: Part Type "PCB board"; Part Title the upload name
-without its prefix and .fzz, underscores as spaces; Part MFR Number the name
-with .fzz; Part URL --path or the default; Part Description the size,
-layers, and what was checked and not; Brand and vendor cells, Fritzing ID:
-none; Status picked in the form.
+READING A .fzz (draft, convert; rule 4m)
+  The .fzz is a zip with exactly one .fz file at its top, at most 100 MiB;
+  otherwise exit 2: "can't read the .fzz <path>: <reason>", "the .fzz holds
+  <n> .fz files at its top; one is needed", "the .fz file is over <n>
+  bytes". XML with a DOCTYPE or ENTITY: exit 2, "the .fzz holds XML with a
+  DOCTYPE or ENTITY; not read". XML that can't be parsed: exit 2, "the .fz
+  file is not XML that can be read: <reason>". Each instance, in file order:
+  1. Fritzing ID (moduleIdRef) holding "logo" or "silkscreen" (squashed):
+     skipped before anything else of it is read.
+  2. pcbView layer "board": a board outline. Its width and height (mm) give
+     the size "<w> x <h> mm", one decimal each (none when either isn't a
+     number); its layers property gives the layers (none when empty).
+  3. Any other layer than copper0 or copper1, and the Fritzing IDs
+     WireModuleID, ViaModuleID, PadModuleID, GroundPlaneModuleID and
+     CopperBlockerModuleID (squashed): skipped.
+  4. The rest are parts, but a part is skipped when its Fritzing ID or title
+     holds "hole", or its Fritzing ID, title or family holds "jumper"
+     (squashed). Title and family come from the lookup file, else from the
+     part's part.<ID>.fzp in the .fzz.
+  Skipped parts are never listed. The ref (designator) is the instance's
+  title.
 
-IDs and Date (rules 4i and 4k): each new row takes the next free number,
-counting every HI-/BI- ID the record defines or its Changelog names, so a
-deleted ID is never used again; Date is the clock in the record's Time zone
-at the draft. The draft (JSON, a working file the owner never sees) holds
-every ID, Board ID, Part ID, Label, Qty and Refs, and the record's SHA-256.
-The form and the copy box (rule 4o) are made from it; "write" refuses a
-record whose SHA-256 differs and any line naming an ID the draft doesn't
-hold, and writes all rows or none, listing each problem by row and column.
-A "Hand-wired parts" line "Same as HI-0xx" adds a BI- row with Refs none;
-"New: <name>" adds an HI- row (Part Type none, Status In use) and its BI-
-row, numbered after the drafted IDs. The written record must have no
-format finding the old one lacked (as record_edit.py checks).
+ONE PART'S FACTS (rules 4g and 4j)
+  - "part number" property: when it has no spaces and its squashed text is
+    in the squashed Fritzing ID or title, it is the Part MFR Number and the
+    Label is none; otherwise the Label is that text (none when empty) and
+    the Part MFR Number is none.
+  - Values: every other property, except "pin spacing", "voltageHigh" and
+    names ending in a number and "mm" (such as capacitance5mm). A
+    resistance gets "Ω" added unless it ends in it. Order: resistance,
+    capacitance, inductance, voltage, power, then the rest in file order.
+    Part Description is the values joined by ", ", or none.
+  - Value test: a capacitance, inductance, voltage or power must end in a
+    digit, an optional space, an optional prefix p, n, µ, m, k or M, then F,
+    H, V or W. A failed value puts on the item's card: "<name> "<value>"
+    does not end in <unit> with an optional prefix p, n, µ, m, k or M".
+  - Part Type: the Overrides file's, else the lookup file's. Empty or "ask"
+    puts "ask" in the row and on the card: "Part Type is ask in the DATA
+    files: pick one, or none" (ask), or "Part Type is missing in the DATA
+    files: pick one, or none" (empty). A Part Type is written in the
+    record's first spelling (squashed match), else as given.
+  - Part Title: the Overrides Item (a grouped part); else, with a
+    resistance, "<resistance> Resistor" [A] (Fritzing's resistor title holds
+    one fixed value); else the Fritzing title; else the Fritzing ID.
+  - Fritzing ID: word for word; none for a grouped item (Overrides Item).
+  - Status: In use. Brand, URL, vendor cells: none. Notes: "[V] <board
+    file name>". Date: the draft's clock. By: --by.
+  One item per Overrides Item; else per Part MFR Number; else per Fritzing
+  ID, values and Label (squashed). Items are drafted in natural order of
+  their first ref (R2 before R10).
 
-Answers: lines "<ID> <column> = <value>", "<ID> Same as HI-0xx = Yes|No" and
-"Hand-wired parts = <none | Same as HI-0xx | New: <name>>"; blank lines,
-lines starting with "#" and the "Changed: ..." line are skipped. A value
-"n/a" (or another word for not known) in Part Type is written none.
+LINKING TO ITEMS ALREADY IN THE RECORD (rule 4j), first match wins:
+  1. Overrides Item: an HI- row with that Part Title and Fritzing ID none.
+  2. Part MFR Number: an HI- row with the same one.
+  3. Fritzing ID: an HI- row with the same one that a BI- row (Refs not
+     none) puts on a board; that board's .fzz (by its Part MFR Number, given
+     with --board) is read, the BI- row's first ref found, and the item
+     linked when its facts give the same item key. A needed board file not
+     given: exit 2, "give the checkpoint copy of <board.fzz> with --board: a
+     link needs its values (Record format rule 4j)".
+  4. An HI- row with that Fritzing ID on no board: the new item gets the
+     card "Same as HI-0xx? It has the same Fritzing ID and is on no board,
+     so its values can't be compared", answered "HI-0xx Same as HI-0yy =
+     Yes|No". Yes drops the new item and points its BI- rows at HI-0yy.
+  A linked part gets no card and no new HI- row; the form lists "<refs>
+  linked to HI-0xx, with no card."
 
-1.1.0 steps:
-  - part: a part on no board, from the facts JSON. Unbranded and Does Not
-    Apply are written none. Same Part MFR Number (or, with no MFR number and
-    no Fritzing ID, the same vendor name and number) as an HI- row: the draft
-    is a card for that row instead of a new one. Notes names each source
-    "[V] <source>, read <time>"; a page that couldn't be read gives "From
-    the owner's form, <date>; shop page not readable".
-  - change: one HI- row on a card; ID, Date and By never change; Notes is
-    only added to (rule 4l); a Notes over 500 characters puts the added text
-    in "### HI-0xx notes" (rule 10).
-  - draft with a .fzz whose name is a board row's Part MFR Number: a board
-    update (rule 4n). Needs --board with that board's old file. The form
-    lists every row to be added, deleted or amended; BI- rows of parts gone
-    are deleted, BI- Qty and Refs changes are rule 8 amendments; an item no
-    board uses any more is deleted, or kept with Status Removed when an
-    Images and drawings row names it. "Remove HI-0xx" on the Hand-wired line
-    deletes that hand-wired row.
-  - convert: every PCB- row becomes a board row (Status from its State,
-    Notes "; was PCB-0xx"); each HW- row joins the board it is (its Part
-    starts with the PCB- ID), or a board part with the same maker number, or
-    becomes a new item with a card asking whether it is one of the board
-    parts. ## Hardware and ## PCB boards get the frozen line naming the
-    conversion's save (the next C- ID) and are never written again.
+DRAFT, A NEW BOARD (rule 4j)
+  Inputs: --fzz the board's .fzz; --name the upload name when the file on
+  disk has another (default the --fzz name; an upload prefix of 8 hex digits
+  and "-" is taken off, rule 4g); --path the full path the owner gave;
+  --board other boards' .fzz from the checkpoint, once each; --data; --by;
+  --now (tests only). A name not ending in .fzz: exit 2, "the board file
+  name "<name>" does not end in .fzz". More or fewer than one board outline:
+  exit 1, nothing drafted, "the .fzz has <n> board outlines; one board per
+  .fzz: which one is the board? (Record format rule 4m)".
+  The board's own row: Part Title the name without .fzz, "_" as spaces;
+  Part Type "PCB board"; Part MFR Number the name; Part Description "<size>,
+  <layers> layers; checked: the parts on the copper layers, read by
+  hardware_add.py <version>; not checked: wiring and footprints"; Part URL
+  --path, else "N:\_ELECTRONICS\PCB\<name without .fzz>\<name>"; Brand,
+  vendor cells, Fritzing ID: none; Status empty, picked on the form; Notes
+  "[V] <name>, read <date>".
+  Then one HI- row per new item and one BI- row per item and Label: Board
+  ID the board's ID, Label, Qty the count, Refs in natural order joined by
+  ", ", Notes none. BI- rows in natural order of their first ref.
+  Cards only for: Part Type ask or missing, a failed value test, Same as.
 
-"write" prints the text for the save's Changelog row: the IDs written.
-The record is never changed: each run writes one new file named by --out.
-No network; standard library only.
+BOARD UPDATE (draft; rule 4n)
+  A --fzz whose name (prefix taken off) equals a board row's Part MFR
+  Number (squashed) is an update of that row, never a new board. The
+  board's own old .fzz must be given with --board (no SHA-256 check);
+  otherwise exit 2, "give the checkpoint copy of <name> with --board: this
+  is an update of HI-0xx; nothing is written until the old file is here
+  (Record format rule 4n)". The parts are drafted and linked as for a new
+  board (the old file gives the old values). Then, comparing the board's
+  BI- rows with Refs not none, by Part ID and Label (squashed):
+  - a new part: a new BI- row (and HI- row when it is a new item);
+  - a part still there whose Qty or Refs differ: each differing cell is
+    amended by rule 8, "<old> **Amended <date>** by <by>: <new value>";
+  - a BI- row whose part is gone: deleted. Its HI- row is deleted too when
+    no BI- row left uses it and it is not a PCB board, with its ### HI-0xx
+    notes block; an HI- row an Images and drawings row's For cell names is
+    kept instead, Status overwritten to Removed.
+  - hand-wired rows (Refs none) are never compared; "Remove HI-0xx" on the
+    Hand-wired parts line deletes that row (and its HI- row as above).
+  The form lists every change, each as "change: <text>": "the board outline
+  in the new file: <size>, <layers> layers", "add HI-0xx: <Part Title>
+  (<refs>)", "add BI-0xx: HI-0xx, Label <label>, Qty <n>, Refs <refs>",
+  "delete BI-0xx: HI-0xx, Label <label>, Refs <refs>", "delete HI-0xx:
+  <Part Title>, used by no board", "keep HI-0xx with Status Removed: an
+  Images and drawings row names it", "change BI-0xx by amendment: Qty <old>
+  to <new>, Refs <old> to <new>" (only the cells that differ). The board's
+  own row is on the form with its current values (Part Title, Part
+  Description, Part URL, Status, Notes editable) and overwritten at write.
+
+PART (AIUPR - ADD HARDWARE; rules 4g, 4j, section 2 rule 12a)
+  --facts is JSON: {"owner_text": text, "page_read": true|false, "read":
+  "YYYY-MM-DD HH:MM" (optional), "facts": [{"column", "value", "source"}]},
+  column one of Part Title, Part Type, Part MFR Number, Part Description,
+  Part Brand Name, Part URL, Part Vendor Name, Part Vendor Number, Part
+  Vendor URL, Fritzing ID; source not empty. Otherwise exit 2, "can't read
+  the facts <path>: <reason>", "the facts file needs "owner_text" (text),
+  "page_read" (true or false) and "facts" (a list)", or "each fact is
+  {"column": one of <columns>, "value": text, "source": text}: <fact>".
+  - Values: spaces squeezed; "Unbranded", "Does Not Apply" (squashed) or
+    empty become none; a later fact of a column wins.
+  - Part Type: the facts'; else, with a Fritzing ID, the Overrides then
+    lookup Part Type, else "ask"; else none.
+  - Notes: "[V] <source>, read <read>" per source in order, joined by "; ";
+    <read> is "read" when given as YYYY-MM-DD HH:MM, else the clock. With
+    page_read false: "From the owner's form, <YYYY-MM-DD>; shop page not
+    readable" before them (after "; ").
+  - The same product already in the record: the first HI- row with the same
+    Part MFR Number (facts' not none); or, with no Part MFR Number and no
+    Fritzing ID in the facts and both vendor cells not none, the same Part
+    Vendor Name and Part Vendor Number. Then no new row: a card for that row,
+    "The same product as HI-0xx (the same Part MFR Number|the same Part
+    Vendor Name and Part Vendor Number): the values below overwrite it; Notes
+    is only added to", with the facts' values (not a Part Type "ask") over
+    its own and the new Notes added after "; ".
+  - Else a new HI- row: the values above; Part Title the facts', else the
+    first line of owner_text (spaces squeezed, at most 200 characters);
+    every other cell none; Status empty, picked on the form. Its card: "A
+    part on no board: check every value before it is written", and "Part
+    Type is ask in the DATA files: pick one, or none" when ask.
+  Both cards let every column but ID, Date and By be changed; Status is a
+  pick of the four words.
+
+CHANGE (rule 4l)
+  --id HI-0xx (not an HI- ID: exit 2; not a row: exit 2, "HI-0xx is not a
+  Hardware items row of this record"). The card: "Change any value; Notes is
+  only added to (Record format rule 4l)", with the row's current values;
+  every column but ID, Date and By can change (for a PCB board row also not
+  Part Type, Part MFR Number, Fritzing ID); Status is a pick.
+
+CONVERT (rule 15c)
+  Tables read: the first table under ## PCB boards (each row's ID, its File
+  cell's current value, rule 8, without code span and folder, and its State
+  cell's current state, rule 7), and every Hardware table, the ### group
+  tables included, at current values (amendments, Moved marks and rule 8c
+  pointers to notes blocks followed; line breaks in a value become spaces).
+  The per-board ### PCB-0xx: <name> blocks are not read: board parts come
+  from the .fzz only.
+  1. Every PCB- row's file must be given with --board (upload name,
+     squashed); otherwise exit 2, "give every board .fzz of the record with
+     --board; missing: <files> (Record format rule 15c)". A file with more
+     or fewer than one outline: exit 1, nothing drafted, "<file> has <n>
+     board outlines; one board per .fzz: which one is the board? (Record
+     format rule 4m)".
+  2. Each PCB- row, in table order, becomes a board row as in DRAFT, A NEW
+     BOARD (Part URL the default path), with Notes "[V] <file>, read <date>;
+     was PCB-0xx" and Status from its State: Draft to Planned, Built to Have
+     but Waiting, In use to In use, Retired to Removed (the word the State
+     starts with); any other State leaves Status empty, to be picked on the
+     form. Its parts are drafted as for a new board.
+  3. Each HW- row, in order:
+     a. Its Part starts with the ID of a PCB- row: it is that board's own
+        row; only "; was HW-0xx" is added to the board row's Notes.
+     b. Else its Maker / part number gives a part number equal (squashed)
+        to a drafted board part's Part MFR Number: only "; was HW-0xx" is
+        added to that part's Notes.
+     In a and b nothing else of the HW- row, its State included, is kept.
+     c. Else it becomes its own HI- row: Part Title its Part (or none);
+        Part Brand Name and Part MFR Number from Maker / part number
+        ("<maker> `<number>`", or an older plain value cut at its last
+        space; none and none when it can't be cut); Part Vendor Name, Part
+        Vendor Number, Part Vendor URL the first shop item of a Source that
+        starts with a rule 4b Shop part (each none when empty; all none
+        otherwise); Part Description "<What it does>; Where: <Where>; Power:
+        <Power>", or only What it does (or none) when that is over 500
+        characters; Status the word its current State starts with
+        (Planned, Have but Waiting, In use, Removed; Removed stays
+        Removed), else empty; Notes "was HW-0xx; <the rest of Source after
+        the Shop part, or the whole Source when there is no Shop part>"
+        ("was HW-0xx" when that is empty or none), or "was HW-0xx; its Source
+        is in the frozen Hardware row" when over 500 characters; Part Type,
+        Part URL and Fritzing ID none.
+        Its card, when any of these hold, lets every column but ID, Date
+        and By change:
+        - the boards have parts: "HW-0xx matched no board part by maker
+          number: is it one of them? Pick its HI- ID, or none to keep it as
+          its own item", choices none and each drafted board part's HI- ID,
+          answered "HI-0xx Same as = none|HI-0yy". An HI- ID drops the new
+          row and adds "; was HW-0xx" to HI-0yy's Notes; that HI- ID is not
+          written or named in the Changelog.
+        - empty Status: "HW-0xx's State has no Status word: pick one", a
+          pick of the four words.
+        - a cell over 500 characters: "<column> is over 500 characters:
+          shorten it".
+  4. ### HW-0xx notes and ### PCB-0xx notes blocks are not copied: they
+     stay, unchanged, inside the frozen sections (pointers to them are
+     followed for the values in 3c).
+  5. At write, the line "<!-- Frozen at C-0xx; converted to HI-/BI- rows -->"
+     goes directly under the ## Hardware and ## PCB boards headings, after
+     one blank line. C-0xx is the record's next free C- ID: the AI writes
+     the conversion's Changelog row with that ID in the same save.
+  Left to the AI: that Changelog row; the owner's Test record row naming
+  it; and, at the first save after a Passed Test record row, moving both
+  frozen sections whole to the archive (rule 15c). The scripts skip frozen
+  sections from then on.
+
+IDS AND DATE (rules 4i and 4k)
+  Each new row takes the next free number of its prefix, counting every HI-
+  or BI- ID the record defines or its Changelog names (a deleted ID is never
+  used again); BI- IDs follow the HI- IDs. Date is the clock in the record's
+  Time zone at the draft (--now for tests): exit 2, "the clock can't be read
+  in the record's Time zone "<zone>" here", when the zone can't be read and
+  isn't America/New_York. The draft holds every ID, Board ID, Part ID,
+  Label, Qty and Refs, and the record's SHA-256.
+
+FORM (rule 4o)
+  --draft and --out (--text for the copy box). Not a draft of this script:
+  exit 2, "<path> is not a hardware_add.py draft". The form's title: "Board
+  <name>" (new board), "Board update <name>", "Part: <Part Title>", "Change
+  HI-0xx", or "Conversion of <record file name>". The web form: one field
+  per column the owner can change; ID, Date and By shown, read only; Status
+  a pick of Planned, Have but Waiting, In use, Removed on a board's own row
+  and on the cards of part, change and convert; on a board component's card
+  it shows In use and can't be changed, and a component with no card isn't
+  on the form (rule 4o); card reasons in red;
+  Part Type a field with the record's Part Types listed; the change list of
+  an update; a Hand-wired parts box; Send edits (posts the lines, with a
+  "Changed: <fields>" line first), Copy and Reset; the rows added with no
+  card, the links, the BI- rows, and the copy box. The copy box: first
+  "# hardware_add.py form for <board name or draft title>, drafted <date>.
+  Edit the values after " = " and send every line back.", then "# change:
+  <text>" lines, "# <ID> card: <reason>" lines, then one "<ID> <column> =
+  <value>" line per field; a Status not yet picked shows "Planned | Have but
+  Waiting | In use | Removed" after "# <ID> Status: keep one of the four
+  words", a Same as question "Yes | No" after "# <ID>: keep Yes or No", a
+  choice "none | HI-0xx | ..." after "# <ID>: keep one"; for an update "#
+  Hand-wired parts: none, or one line each: Same as HI-0xx, New: <name>, or
+  Remove HI-0xx"; last "Hand-wired parts = none". A draft that can't be
+  read: exit 2, "can't read the draft <path>: <reason>".
+
+WRITE
+  --draft, --answers (the owner's lines, word for word), --out, the record.
+  The record's SHA-256 must be the draft's; otherwise exit 1, "the record
+  changed since the draft was made (SHA-256 <now>, the draft's <then>);
+  draft it again". Answers can't be read: exit 2.
+  Answer lines: "<ID> <column> = <value>", "<ID> Same as HI-0xx = Yes|No",
+  "<ID> Same as = <choice>", "Hand-wired parts = <none | Same as HI-0xx |
+  New: <name> | Remove HI-0xx>"; blank lines, "#" lines and the "Changed:"
+  line are skipped. A Part Type that is a word for not known, or none, is
+  written none. Problems (each "not written: <ID> <column>: <problem>",
+  exit 1, nothing written): 'line <n>: not "<ID> <column> = <value>":
+  <line>'; "not an ID of this draft; IDs come from the draft only (Record
+  format rule 4i)"; "this draft asks no such question"; 'answer Yes or No,
+  not "<value>"'; "pick one of: <choices>"; "not a column the owner can
+  change here"; "can't be changed on this form" (a changed value in a
+  column not on the form); "is empty; write none"; a board Status not one
+  of the four words, "pick one of: Planned, Have but Waiting, In use,
+  Removed"; "still ask: pick a Part Type, or none"; "answer Yes or No"
+  and "pick one of: ..." for unanswered questions; a Status pick not
+  answered; "is <n> characters; a cell holds at most 500" (Notes of a row
+  already in the record goes to its notes block instead); "its table's
+  columns are not the Hardware items columns"; "Notes is only added to:
+  keep its text and add after it (Record format rule 4l)".
+  Hand-wired parts (boards only; other forms: "this form has no board; only
+  none"): "Same as HI-0xx" adds one BI- row per item, Label none, Qty the
+  number of such lines, Refs none, for an HI- ID of the record or the draft
+  ("HI-0xx is not a part of the record or this draft" otherwise); "New:
+  <name>" adds an HI- row (Part Title the name, Status In use, Notes "From
+  the owner's form, <date>", the rest none) and its BI- row; "Remove
+  HI-0xx", updates only, see BOARD UPDATE ("HI-0xx is not a hand-wired part
+  of this board" otherwise); anything else: 'not "none", "Same as HI-0xx"[,
+  "Remove HI-0xx"] or "New: <name>": <line>'.
+  Overwriting a row already in the record (rule 4l): each changed cell is
+  written in place; ID, Date and By never; Notes only added to: the new
+  value must start with the old one (a Notes "none" is replaced), the added
+  text goes after "; ", and when that would pass 500 characters the added
+  text goes to the row's ### HI-0xx notes block (made in ID order when
+  missing) and the cell stays.
+  New rows go at the end of their tables; a missing ## Hardware items or ##
+  PCB board parts section is made in template order. The written record
+  must have no format finding (numbers ignored) more than the old one:
+  otherwise exit 1, "the rows add a finding: <kind>: <text>". --out that
+  exists: exit 2. Then it prints "Changelog: hardware_add.py <version>
+  <segments> (<what>).", segments joined by "; ": "wrote <HI- IDs> and
+  <BI- IDs>", "overwrote <IDs>", "amended <IDs>", "deleted <HI- IDs> and
+  <BI- IDs>" (each only when it has IDs; runs of three or more as "<first>
+  to <last>"), or "changed nothing"; <what> is "board <name>", "board update
+  <name>", "part", "change", or "conversion; Hardware and PCB boards frozen
+  at C-0xx".
+
+OUTPUT AND EXIT
+  Line 1: one JSON object (keys sorted), then a short text summary. Exit 0:
+  the file was written. Exit 1: not written, every problem listed. Exit 2:
+  could not run, with "could not run: <reason>" (and the usage after a bad
+  argument): "name the step first: draft, part, change, convert, form or
+  write", "<option> needs a value", "<option> is given twice", "unknown
+  option <option> for <step>", "<step> needs <option>", "name exactly one
+  record" (form: "name no record"), '--now is not "YYYY-MM-DD HH:MM"', '--id
+  "<value>" is not an HI- ID', '--by "<value>" is not Owner or <AI name>
+  (<model>)', "record_core.py is <version>; this script needs 2.6 or
+  later", "the output file <path> exists already", "can't read the answers:
+  <reason>", and the reading stops above. Text printed after line 1: for a
+  draft, "draft written to <out>: <n> hardware item, <n> board part rows,
+  <n> cards, <n> links", then "change: <text>" and "card <ID>: <reasons>"
+  lines; for form, "form|copy box written to <out>, <n> bytes"; for write,
+  "record written to <out>, <n> bytes; rows <IDs or none added>" and the
+  Changelog line; for exit 1, one "not written: ..." line per problem.
 """
 
 import datetime
@@ -188,7 +454,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 NAME = "hardware_add.py"
 CORE_NEEDED = (2, 6)
 USAGE = ('usage: python3 -I hardware_add.py draft --fzz "<board.fzz>" [--name "<upload name>"] [--path "<path>"] '
