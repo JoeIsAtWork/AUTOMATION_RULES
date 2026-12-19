@@ -2,7 +2,7 @@
 # Anything an AI wrote without [M] or [A] is a verified fact.
 #
 # Name:    hardware_add.py
-# Version: 1.1.1
+# Version: 1.1.2
 # Date:    2026-12-19
 # Usage:   Step 1, draft a board from its .fzz:
 #            python3 -I hardware_add.py draft --fzz "<board.fzz>" [--name "<upload name>"]
@@ -71,6 +71,11 @@
 #                             card, answer line, stop and Changelog text
 #                             described (Owner REQ-006, UPD-088, SCR-1.31);
 #                             behavior unchanged. Claude (Opus 5.5)
+#          1.1.2  2026-12-19  write puts new HI- and BI- rows in ascending
+#                             ID order; convert splits only AIUPR-1.48 form
+#                             maker cells, an older value goes whole to Part
+#                             Brand Name with a card (Thermocouple_Reader
+#                             REQ-001, UPD-089, SCR-1.32). Claude (Opus 5.5)
 r"""Write Hardware items (HI-) and PCB board parts (BI-) rows.
 
 [V] AIUPR-1.88 section 5, Record format rules 4g to 4o and 15c, section 2
@@ -294,14 +299,16 @@ CONVERT (rule 15c)
   3. Each HW- row, in order:
      a. Its Part starts with the ID of a PCB- row: it is that board's own
         row; only "; was HW-0xx" is added to the board row's Notes.
-     b. Else its Maker / part number gives a part number equal (squashed)
-        to a drafted board part's Part MFR Number: only "; was HW-0xx" is
+     b. Else its Maker / part number, in the AIUPR-1.48 form, gives a part
+        number equal (squashed) to a drafted board part's Part MFR Number: only "; was HW-0xx" is
         added to that part's Notes.
      In a and b nothing else of the HW- row, its State included, is kept.
      c. Else it becomes its own HI- row: Part Title its Part (or none);
-        Part Brand Name and Part MFR Number from Maker / part number
-        ("<maker> `<number>`", or an older plain value cut at its last
-        space; none and none when it can't be cut); Part Vendor Name, Part
+        Part Brand Name and Part MFR Number from Maker / part number: only
+        the AIUPR-1.48 form "<maker> `<number>`" is split; none, "none
+        none", "not recorded" or another word for not known gives none and
+        none; any other value goes whole to Part Brand Name, Part MFR
+        Number none, with a card; Part Vendor Name, Part
         Vendor Number, Part Vendor URL the first shop item of a Source that
         starts with a rule 4b Shop part (each none when empty; all none
         otherwise); Part Description "<What it does>; Where: <Where>; Power:
@@ -321,6 +328,9 @@ CONVERT (rule 15c)
           answered "HI-0xx Same as = none|HI-0yy". An HI- ID drops the new
           row and adds "; was HW-0xx" to HI-0yy's Notes; that HI- ID is not
           written or named in the Changelog.
+        - a Maker / part number not in the AIUPR-1.48 form (and not a word
+          for not known): 'HW-0xx's Maker / part number "<value>" is not in
+          the AIUPR-1.48 form: check Part Brand Name and Part MFR Number'.
         - empty Status: "HW-0xx's State has no Status word: pick one", a
           pick of the four words.
         - a cell over 500 characters: "<column> is over 500 characters:
@@ -409,7 +419,8 @@ WRITE
   text goes after "; ", and when that would pass 500 characters the added
   text goes to the row's ### HI-0xx notes block (made in ID order when
   missing) and the cell stays.
-  New rows go at the end of their tables; a missing ## Hardware items or ##
+  New rows go at the end of their tables, HI- rows and BI- rows each in
+  ascending ID order, whatever order they were drafted in; a missing ## Hardware items or ##
   PCB board parts section is made in template order. The written record
   must have no format finding (numbers ignored) more than the old one:
   otherwise exit 1, "the rows add a finding: <kind>: <text>". --out that
@@ -454,7 +465,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record_core as core  # noqa: E402
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 NAME = "hardware_add.py"
 CORE_NEEDED = (2, 6)
 USAGE = ('usage: python3 -I hardware_add.py draft --fzz "<board.fzz>" [--name "<upload name>"] [--path "<path>"] '
@@ -1297,6 +1308,25 @@ def make_change_draft(path, options):
     return record, draft, []
 
 
+NOT_RECORDED = ("none", "none none", "not recorded")
+
+
+def old_maker(value):
+    """(Part Brand Name, Part MFR Number, True when the value needs the
+    owner's check) from an old Maker / part number cell: only the AIUPR-1.48
+    form "<maker> `<number>`" is split; a word for not known gives none and
+    none; any other value goes whole to Part Brand Name (Thermocouple_Reader
+    REQ-001)."""
+    cut = core.split_maker_part(value)
+    if cut is not None and cut[2]:
+        return (" ".join(core.visible_text(cut[0]).split()) or NONE,
+                " ".join(core.visible_text(cut[1]).split()) or NONE, False)
+    whole = " ".join(core.visible_text(value).split())
+    if not whole or whole.casefold() in NOT_RECORDED or core._not_known(whole):
+        return NONE, NONE, False
+    return whole, NONE, True
+
+
 def make_convert_draft(path, options):
     """Convert a record (rule 15c): every PCB- board from its .fzz, then the
     HW- rows; the old sections frozen at the conversion's save."""
@@ -1348,9 +1378,7 @@ def make_convert_draft(path, options):
         if own and own.group(1) in by_pcb:
             by_pcb[own.group(1)]["Notes"] += "; was %s" % info["id"]
             continue
-        cut = core.split_maker_part(info["values"].get("Maker / part number", ""))
-        maker, number = (" ".join(core.visible_text(cut[0]).split()), " ".join(core.visible_text(cut[1]).split())) \
-            if cut else (NONE, NONE)
+        maker, number, plain = old_maker(info["values"].get("Maker / part number", ""))
         if number != NONE and squash(number) in by_mfr:
             by_mfr[squash(number)]["Notes"] += "; was %s" % info["id"]
             continue
@@ -1380,6 +1408,9 @@ def make_convert_draft(path, options):
                            "keep it as its own item" % info["id"])
             card["choices"] = [NONE] + [component["ID"] for component in components]
             card["was"] = info["id"]
+        if plain:
+            reasons.append('%s\'s Maker / part number "%s" is not in the AIUPR-1.48 form: check Part Brand Name and '
+                           "Part MFR Number" % (info["id"], maker))
         if not state:
             reasons.append("%s's State has no Status word: pick one" % info["id"])
             card["status_pick"] = True
@@ -1938,7 +1969,9 @@ def write_record(path, options, output):
             out_lines.append(line)
         if number in frozen_after:
             out_lines += ["", "<!-- Frozen at %s; converted to HI-/BI- rows -->" % draft["frozen"]]
-    new_rows = [rows[record_id] for record_id in new_ids if record_id not in dropped] + new_hand
+    new_rows = sorted([rows[record_id] for record_id in new_ids if record_id not in dropped] + new_hand,
+                      key=lambda row: int(row["ID"][3:]))
+    parts.sort(key=lambda part: int(part["ID"][3:]))
     out_lines = insert_rows(out_lines, core.ITEMS_LEDGER, ITEM_COLUMNS, new_rows)
     out_lines = insert_rows(out_lines, core.BOARD_PARTS_LEDGER, PART_COLUMNS, parts)
     for record_id, added in notes_out:
