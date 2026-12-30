@@ -1,7 +1,7 @@
 # AIUPR CHILD: REVIEWS
 
-**Rules version:** AIUPR-1.88
-**Date:** December 13, 2026
+**Rules version:** AIUPR-1.89
+**Date:** December 29, 2026
 **Parent:** `UNIVERSAL_AI_PROJECT_RULES/UNIVERSAL_AI_PROJECT_RULES_UAPR.md` (AI UNIVERSAL PROJECT RULES), the same version
 
 ---

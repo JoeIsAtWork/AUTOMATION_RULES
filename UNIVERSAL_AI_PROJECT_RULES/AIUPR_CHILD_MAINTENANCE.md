@@ -1,7 +1,7 @@
 # AIUPR CHILD: MAINTENANCE
 
-**Rules version:** AIUPR-1.88
-**Date:** December 13, 2026
+**Rules version:** AIUPR-1.89
+**Date:** December 29, 2026
 **Parent:** `UNIVERSAL_AI_PROJECT_RULES/UNIVERSAL_AI_PROJECT_RULES_UAPR.md` (AI UNIVERSAL PROJECT RULES), the same version
 
 ---
@@ -33,6 +33,7 @@
        1. One change, one origin. A change with a `Synced from:` line holds only what came from that source. Anything the AI adds while syncing goes in a separate change of its own, with no `Synced from:` line, so the other AIs can sync it.
        2. Shared behavior is never a platform part. Anything every AI should do the same way (file names, commit messages, version-bump rules, record formats) is written as shared text, in the change itself and in `AIs/AIPM Changes TEMPLATE.md` or these rules. `Platform parts:` lists only what really differs between AIs, such as folder names, tools and buttons.
        3. Exact text, not descriptions. `New text:` gives the literal words to use (for example the exact commit message), never "the AI's choice".
+    f. **Sync build in its own chat (Owner RULES-028).** When the owner approves `AIPM - SYNC` changes in any project's chat (the exception in parent section 2 rule 22a), the AI builds them into its own skill and pushes it in that chat, as rules a to e say (standing approval, rule 10: this push). It first loads and checks this child (rule 13l). Every change in that build carries its `Synced from:` line, and nothing else is added to it. One commit to `AIs/<AI>/` holds the skill, its changes file and `Synced.txt`, and is read back at the new commit. Nothing about the build is written to that project's files (rule 22b): the changes file, the sync record and the commit are its log, and the AIUPR_Rules project records the push from them (rule 22g).
 25. **Cleaning the rules folder (rules 25b to 25f).** Rule 25's opening and rule a are in the parent.
     b. **Which files.** Only files directly in `UNIVERSAL_AI_PROJECT_RULES/` on `main` whose whole name is `UNIVERSAL_AI_PROJECT_RULES_UAPR-1.<n>.md` or the early form `UNIVERSAL AI PROJECT RULES UAPR-1.<n>.md`, `<n>` being digits. Never `UNIVERSAL_AI_PROJECT_RULES_UAPR.md`, the changelog file, a child file (section 0, "Rules set"), `RULES_AUDIT.md` (rule 26), the record template, `.gitattributes` or any other file, and never a file in another folder.
     c. **What stays.** The files are sorted by version as numbers (1.100 is higher than 1.99). The two highest versions stay, and so does the version in use (rule 2), whatever its place; every other matching file is deleted.
