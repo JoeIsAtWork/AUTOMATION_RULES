@@ -1,0 +1,59 @@
+Claude v9 Change 1 - Already have
+Claude v9 Change 2 - Already have
+Claude v10 Change 1 - Already have
+Claude v11 Change 1 - Already have
+Claude v13 Change 1 - Already have
+Claude v13 Change 2 - Already have
+Claude v14 Change 1 - Already have
+Claude v14 Change 2 - Already have
+Claude v15 Change 1 - Already have
+Claude v15 Change 2 - Already have
+Claude v15 Change 3 - Already have
+Claude v15 Change 4 - Already have
+Claude v16 Change 1 - Already have
+Claude v17 Change 1 - Already have
+Claude v17 Change 2 - Already have
+Claude v18 Change 1 - Already have
+Claude v19 Change 1 - Already have
+Claude v20 Change 1 - Already have
+Claude v20 Change 2 - Already have
+Claude v21 Change 1 - Already have
+Claude v22 Change 1 - Already have
+Claude v23 Change 1 - Already have
+Claude v24 Change 1 - Already have
+Claude v25 Change 1 - Already have
+Claude v25 Change 2 - Already have
+Claude v26 Change 1 - Already have
+Claude v27 Change 1 - Already have
+Claude v28 Change 1 - Applied (ChatGPT UPD-001)
+Claude v29 Change 1 - Applied (ChatGPT UPD-002)
+Grok v3 Change 1 - Already have
+Perplexity v1.10 Change 1 - Already have
+Perplexity v1.10 Change 2 - Applied (ChatGPT UPD-005)
+Perplexity v1.11 Change 1 - Already have
+Perplexity v1.12 Change 1 - Already have
+Perplexity v1.13 Change 1 - Already have
+Perplexity v1.14 Change 1 - Already have
+Perplexity v1.15 Change 1 - Already have
+Perplexity v1.16 Change 1 - Already have
+Perplexity v1.17 Change 1 - Already have
+Perplexity v1.17 Change 2 - Already have
+Perplexity v1.19 Change 1 - Already have
+Perplexity v1.19 Change 2 - Already have
+Perplexity v1.19 Change 3 - Already have
+Perplexity v1.19 Change 4 - Already have
+Perplexity v1.20 Change 1 - Already have
+Perplexity v1.21 Change 1 - Already have
+Perplexity v1.22 Change 1 - Already have
+Perplexity v1.22 Change 2 - Already have
+Perplexity v1.22 Change 3 - Declined
+Perplexity v1.22 Change 4 - Already have
+Perplexity v1.22 Change 5 - Already have
+Perplexity v1.22 Change 6 - Already have
+Perplexity v1.22 Change 7 - Declined
+Perplexity v1.23 Change 1 - Already have
+Perplexity v1.25 Change 1 - Declined
+Perplexity v1.25 Change 2 - Already have
+Perplexity v1.25 Change 3 - Already have
+Perplexity v1.25 Change 4 - Declined
+Perplexity v1.26 Change 1 - Already have
