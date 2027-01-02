@@ -1,7 +1,7 @@
 # AI UNIVERSAL PROJECT RULES
 
-**Rules version:** AIUPR-1.90
-**Date:** December 29, 2026
+**Rules version:** AIUPR-1.91
+**Date:** January 2, 2027
 **Prepared by:** Perplexity Computer, for the owner
 **Built from:** four combined proposals: `AIs-general-project-rules-Grok.md`, `AIs-general-project-rules-ChatGpt.md` (GPR-0.2), `AIs-general-project-rules-Claude.md` (GPR-0.2) and `AIs-General-Project-Rules-Perplexity-Computer.md` (GPR-C-0.1)
 **Works with:** any AI (Claude, ChatGPT, Grok, Perplexity, Gemini, Copilot, local models)
@@ -33,10 +33,10 @@
 
 | File | Holds | Size | SHA-256 | Read by |
 |---|---|---|---|---|
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_BRAINSTORM.md` | Section 2 rule 23 (brainstorm topics), apart from section 2 rule 23j | 16818 | `2a77641cc1f1dc6c1af53cb141899b189af92f7066195119bd4994620cdac6b3` | Any `AIUPR - BRAINSTORM` command |
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_MAINTENANCE.md` | Section 2 rules 14a to 14g (publishing), 16 (skill push), 25b to 25f (`AIUPR - CLEAN REPO`), and 26b to 26e and 26h (rules audit) | 12678 | `5e3b8c2d8781b13b03a436983d8e8036384a55999ff38476b1e19739a4280e20` | `AIUPR - SAVE AIUPR`, `AIUPR - PUBLISH RULES`, `AIUPR - RULES AUDIT`, `AIUPR - CLEAN REPO`, and an approved build of an AI PROJECT MANAGER skill, in any chat (section 2 rule 16) |
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_REQUESTS.md` | Section 2 rules 21a to 21e (script requests) and 22c to 22f (rules requests) | 6253 | `8d3f1401c65592106d66041bef5b79597ec3d536c85a83a8a2433f178a66f999` | `AIUPR - REQUEST SCRIPTS`, `AIUPR - REQUEST RULES`, `AIUPR - CHECK REQUESTS`, and an `AIUPR - SAVE`, `AIUPR - CHECKPOINT`, `AIUPR - SAVE AIUPR` or release that pushes a request's State or Answer (section 2 rules 21d and 22f) |
-| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_REVIEWS.md` | Section 8 from Review rules on (review rules, findings, responses, review files) | 4246 | `4715622ca935ec0ead8e89ca3d87fe8666d87591ae77a3b7085bcab0d5751606` | `AIUPR - REVIEW CODE`, `AIUPR - DEEP REVIEW`, `AIUPR - CHECK REVIEWS`, `AIUPR - UPDATE FROM REVIEWS`, `AIUPR - VERIFY FIXES` |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_BRAINSTORM.md` | Section 2 rule 23 (brainstorm topics), apart from section 2 rule 23j | 16816 | `bf9d2072be0691ad175c2e6408b5c4cb676fda118c2356e833a0a95035d8a378` | Any `AIUPR - BRAINSTORM` command |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_MAINTENANCE.md` | Section 2 rules 14a to 14g (publishing), 16 (skill push), 25b to 25f (`AIUPR - CLEAN REPO`), and 26b to 26e and 26h (rules audit) | 12676 | `5a0e3cabb4c32092222fb71e8f0f0e5db0d97366445e5002030fae76a4a4e45e` | `AIUPR - SAVE AIUPR`, `AIUPR - PUBLISH RULES`, `AIUPR - RULES AUDIT`, `AIUPR - CLEAN REPO`, and an approved build of an AI PROJECT MANAGER skill, in any chat (section 2 rule 16) |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_REQUESTS.md` | Section 2 rules 21a to 21e (script requests) and 22c to 22f (rules requests) | 6251 | `e6c246f1ba6bc043f4b5266dbc0ecb6c119f7481e9efe38ef1db7779e78bc730` | `AIUPR - REQUEST SCRIPTS`, `AIUPR - REQUEST RULES`, `AIUPR - CHECK REQUESTS`, and an `AIUPR - SAVE`, `AIUPR - CHECKPOINT`, `AIUPR - SAVE AIUPR` or release that pushes a request's State or Answer (section 2 rules 21d and 22f) |
+| `UNIVERSAL_AI_PROJECT_RULES/AIUPR_CHILD_REVIEWS.md` | Section 8 from Review rules on (review rules, findings, responses, review files) | 4244 | `b2b91d1e4d135580639ac3a5c7a25d45c76b791c02d0334563399f96358936a6` | `AIUPR - REVIEW CODE`, `AIUPR - DEEP REVIEW`, `AIUPR - CHECK REVIEWS`, `AIUPR - UPDATE FROM REVIEWS`, `AIUPR - VERIFY FIXES` |
 
 ---
 
@@ -305,6 +305,7 @@ If an AI limits how long its instructions can be, paste only this section and at
 | `AIUPR - CLEAN PROJECT` | For now only lists the files in the checkpoint .zip attached in this chat, or else the one made by the last `AIUPR - CHECKPOINT` in this chat, each with its name and size; says so when there is none | Any change |
 | `AIUPR - PUBLISH RULES` | Publishes the newest attached rules file to GitHub (section 2 rule 14); used to retry a failed publish or to publish a version not drafted in this chat and not found missing by the upload check | Pushing anything else; publishing a file that isn't attached |
 | `AIUPR - CHECKPOINT` | Updates `PROJECT_<Project>.md`, writes the handoff file and packs the checkpoint .zip (section 10) | New work |
+| `AIUPR - DLED` | Sent by the owner after downloading a checkpoint: replies with only the three-line download note of the checkpoint .zip, for comparing with the Windows Properties box (section 10, Download note) | Any change |
 | `AIUPR - RESUME` | Also starts automatically when the owner attaches a checkpoint .zip with no command (section 0 rule 4). Checks the rules against GitHub first (section 2 rule 13g) and loads the shared scripts (section 2 rule 20). Always in full mode, for this task only (section 3). Unpacks an attached checkpoint .zip (if any), reads the handoff and `PROJECT_<Project>.md`, checks file versions and hashes, reads the files in full and re-runs the checks in section 10, continues | Repeating settled debates, fixing anything, installing or downloading anything other than the rules check |
 | `AIUPR - FREEZE` / `AIUPR - UNFREEZE` | No file changes until `AIUPR - UNFREEZE` | — |
 | `AIUPR - UNDO` | Restores the previous delivered version from the backup copy | — |
@@ -719,7 +720,7 @@ The review rules (Review rules, Each finding contains, Responding to another AI'
 ### Replies
 
 1. Results first. No recap, no repeated text, no re-sending what the owner already has.
-2. Every reply to a command starts with a check line: `Rules: <version> | Mode: <budget|full>`.
+2. Every reply to a command starts with a check line: `Rules: <version> | Mode: <budget|full>`. The one exception is `AIUPR - DLED`, whose reply is only its code box (section 10, Download note).
 3. Replies to `AIUPR - REVIEW CODE`, `AIUPR - DEEP REVIEW`, `AIUPR - CHECK REVIEWS`, `AIUPR - UPDATE FROM REVIEWS`, `AIUPR - VERIFY FIXES`, `AIUPR - BUILD`, `AIUPR - EDITS:` (when it applies changes), a section 4 rule 9 request (when it applies changes), `AIUPR - CHECK UPDATED CODE`, `AIUPR - TEST`, `AIUPR - PACKAGE RELEASE`, `AIUPR - CHECKPOINT`, `AIUPR - ANYTHING MISSED`, `AIUPR - SAVE AIUPR`, `AIUPR - PUBLISH RULES`, `AIUPR - RULES AUDIT`, `AIUPR - CLEAN REPO` and `AIUPR - LOAD RULES` use the full check line: `Rules: <version>, read from <file name>, SHA-256 <hash> | Scripts: <SCR-version>, GitHub <commit> | Mode: <budget|full>`, or `Scripts: none loaded` (section 2 rule 20f). `AIUPR - LOAD SCRIPTS`, `AIUPR - REQUEST SCRIPTS`, `AIUPR - REQUEST RULES` and `AIUPR - CHECK REQUESTS` use it too. Rules loaded from the rules link show `read from GitHub <commit ID or "main">` in place of the file name, and rules read by the blob check show `Git blob <sha>, read as text` in place of the SHA-256 (section 2 rule 13j). The hash comes from a command; without a tool, write "Not computed (no tool available)".
 4. Separate what is known, assumed, proposed, changed, tested and still unknown. Label AI analysis as analysis.
 5. Recommend one approach instead of making the owner choose between equal options, with its case against ("Honesty" rule 3 below).
@@ -749,7 +750,7 @@ These rules keep an AI from telling the owner what the owner may want to hear (C
 1. Markdown for anything an AI reads; code stays in its own format; PDF only on request or when a project addendum requires it. A PDF is always made from its Markdown and checked to match word for word.
 2. Underscores instead of spaces in project file and folder names, unless the owner names a file explicitly. Stable names (`<project>_<part>.<ext>`), the version in the header, old versions in an archive folder. Never `final.md`, `final_fixed2.md` and the like.
 3. Prefixes: `MOCKUP_`, `SIM_`, `DEMO_`, `TEST_`. These are never mixed with production files.
-4. Before saying a file is ready: create it, check it exists, isn't empty, opens or parses, and has the right title, attribution, version and name. Attach it with the platform's real delivery method. Never invent a download link; a private workspace path is not a download, and an attachment is not a public link. Every file is delivered as a file the owner can download and save (section 12, "Sending files"): never only shown in a preview, a side panel or a rendered page, and never only pasted into the reply when a file was asked for. The file group is the last part of every reply that delivers files: the save-to lines (rule 10) first, then the files directly under them, with no caption or description and nothing else between or after them. Every other part of the reply, next-command boxes, the suggested chat title and questions included, comes above the file group. In an app that shows every file card after the reply's text, the save-to lines are therefore the reply's last text. When files go to more than one folder, the save-to groups are listed in the order the files are sent; in such an app all the path boxes come first and all the cards after them. The files are named in the reply's text (rule 5).
+4. Before saying a file is ready: create it, check it exists, isn't empty, opens or parses, and has the right title, attribution, version and name. Attach it with the platform's real delivery method. Never invent a download link; a private workspace path is not a download, and an attachment is not a public link. Every file is delivered as a file the owner can download and save (section 12, "Sending files"): never only shown in a preview, a side panel or a rendered page, and never only pasted into the reply when a file was asked for. The file group is the last part of every reply that delivers files: the save-to lines (rule 10) first, then the files directly under them, with no caption or description and nothing else between or after them. Every other part of the reply, next-command boxes, the suggested chat title and questions included, comes above the file group. The one exception is the `AIUPR - DLED` button or copy box that ends an `AIUPR - CHECKPOINT` reply (section 10, Checkpoint .zip rule 8): it comes after the file group, as the very last thing in the reply, or as the reply's last text in an app that shows every file card after the text. In an app that shows every file card after the reply's text, the save-to lines are therefore the reply's last text. When files go to more than one folder, the save-to groups are listed in the order the files are sent; in such an app all the path boxes come first and all the cards after them. The files are named in the reply's text (rule 5).
 5. List every file sent by name. Send only changed or requested files. A multi-file project normally goes as one .zip plus a short summary, without secrets, caches or build output.
 6. When revising a report, keep the full substantive record unless the owner asks for a shorter one. If an earlier file is unavailable, say so; never present a shortened rebuild as the same file.
 7. Preparing a download never means publishing, deploying, buying, installing on the owner's device or flashing hardware.
@@ -829,6 +830,25 @@ Name: `Checkpoint_<Project>.zip`, with no date, made after the handoff file. Its
 5. An AI that can't make a .zip says so in one line and lists the files the owner must attach one by one instead.
 6. With the .zip, the AI also delivers `PROJECT_<Project>.md` and `Handoff_<Project>.md` as two separate files, byte-identical to the copies inside the .zip, and says so. The .zip stays the file to attach in a new chat.
 7. **Hardware file.** From AIUPR-1.53 no checkpoint makes `HARDWARE_<Project>.md`. It is made only on the owner's PC, by the MediaWiki Hardware Page Creator running `hardware_build.py` when the owner imports, never by hand and never in a chat, and is never edited (Owner RULES-001).
+8. **Download note.** After the files are sent, the reply ends with `AIUPR - DLED`, as the very last thing in the post: a button or card that sends it where the app has one, otherwise a copy box holding only `AIUPR - DLED` (an exception to section 9, Files rule 4) (ShopMath_-_Android RULES-001).
+
+### Download note (`AIUPR - DLED`)
+
+The owner sends `AIUPR - DLED` after downloading a checkpoint .zip, to compare it with the Windows Properties box (ShopMath_-_Android RULES-001).
+
+1. The reply is only this block, in a code box, with no check line (section 9, Replies rule 2) and no other text. The labels, their order, the spaces after them and the number and date forms never change:
+
+   ```text
+   DOWNLOADED: Checkpoint_<Project>.zip
+   Size:       7.23 MB (7,585,540 bytes)
+   Modified:   Saturday, January 2, 2027, 1:38:59 PM
+   ```
+
+2. **Which file.** The .zip made by the last `AIUPR - CHECKPOINT` in this chat, or else the newest checkpoint .zip attached in this chat. With neither, the reply is one line saying so.
+3. **Size.** As Windows shows it: 1 KB is 1,024 bytes, 1 MB is 1,048,576 bytes and 1 GB is 1,073,741,824 bytes; below 1 KB in bytes, below 1 MB in KB, below 1 GB in MB, otherwise in GB; three significant digits, cut off, never rounded (7,585,540 bytes is 7.23 MB); then the exact byte count with commas, in brackets.
+4. **Modified.** For a .zip the AI made: the time it made it, read from the file itself, in the owner's time zone (America/New_York), with seconds. For a .zip the owner attached, whose own time is only the upload time: the `Made` time of the handoff inside it, in the same form without seconds (for example `Saturday, January 2, 2027, 1:38 PM`). Windows may show a time a few minutes later, the time of the download.
+5. **Source.** The three lines are copied word for word from the output of the shared script `dled_note.py` (ShopMath_-_Android REQ-001) where it is loaded (section 2 rule 20); where it isn't, the AI fills in the same layout by hand.
+6. It changes no file, and nothing is written to the project record.
 
 ### Receiving AI (`AIUPR - RESUME` or a new chat)
 
@@ -926,4 +946,4 @@ The full changelog, one row per version, oldest first, is in the repo next to th
 
 | Version | Date | Change |
 |---|---|---|
-| AIUPR-1.90 | 2026-12-29 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project (UPD-078, Owner RULES-029). Core Card rule 23 and section 2 rules 22, 22a and 22b: each AI's AI PROJECT MANAGER skill is its own and is not rules work; an AI may build and push any change the owner approves to it, synced or not, in any chat, with or without a project open, and nothing about it is written to any project's files; the 1.89 sync-only exception is replaced. Section 2 rule 22g: the `Skill pushes:` report is removed. Maintenance child: rule 16's opening covers any approved skill build in any chat; rule 16f is now "Conflict with the rules" (the AI stops and tells the owner). Section 0 Rules set table: the maintenance child's Read by. The other three children: only their Rules version lines and the Size and SHA-256 in their rows. |
+| AIUPR-1.91 | 2027-01-02 | Drafted by Claude (Opus 5.5) for the owner in the AIUPR_Rules project (UPD-079, ShopMath_-_Android RULES-001). New command `AIUPR - DLED` (section 4 row; section 10, new Download note): replies with only a three-line code box (file name, size as Windows shows it, modified time) for the checkpoint .zip, copied from `dled_note.py` where loaded. Section 10 Checkpoint .zip rule 8: a checkpoint reply ends with `AIUPR - DLED`. Section 9 Replies rule 2 and Files rule 4: the DLED reply has no check line, and the DLED button or box is the one item after the file group. Children: only their Rules version and Date lines and the Size and SHA-256 in their rows. |
